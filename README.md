@@ -73,7 +73,7 @@ L'accueil affiche l'heure, la météo, la reprise de la dernière vidéo, les ap
 (RTS, RTP, Sport, 20 minutes) réordonnables.
 
 > [!IMPORTANT]
-> Netflix, Disney+, Sunrise TV, Spotify et une partie de Play RTS utilisent la DRM Widevine, fournie par
+> Netflix, Disney+, Sunrise TV, Spotify et une partie de Play RTS ainsi qu'une partie de RTP Play utilisent la DRM Widevine, fournie par
 > **Google Chrome** et absente de Chromium. Construisez l'ISO avec `-Chrome` : sans Chrome, ces services
 > chargent en boucle sans rien afficher.
 
