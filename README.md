@@ -72,11 +72,6 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 L'accueil affiche l'heure, la météo, la reprise de la dernière vidéo, les applications et des widgets
 (RTS, RTP, Sport, 20 minutes) réordonnables.
 
-> [!IMPORTANT]
-> Netflix, Disney+, Sunrise TV, Spotify et une partie de Play RTS ainsi qu'une partie de RTP Play utilisent la DRM Widevine, fournie par
-> **Google Chrome** et absente de Chromium. Construisez l'ISO avec `-Chrome` : sans Chrome, ces services
-> chargent en boucle sans rien afficher.
-
 ## Démarrage rapide
 
 ### Essayer sous Windows, sans iMac (mode développement)
