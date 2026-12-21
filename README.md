@@ -2,7 +2,7 @@
   <img src="shell/assets/logo.svg" width="96" alt="Logo Chablais OS">
 </p>
 
-<h1 align="center">Chablais OS</h1>
+<h1 align="center">Chablais OSf</h1>
 
 <p align="center">
   <b>Un système TV complet pour redonner vie à un iMac de 2007.</b><br>
