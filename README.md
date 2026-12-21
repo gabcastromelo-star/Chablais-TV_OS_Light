@@ -30,7 +30,7 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 
 ## Sommaire
 
-- [Captures d'écran](#captures-décran)
+- [Aperçu](#aperçu)
 - [Applications](#applications)
 - [Démarrage rapide](#démarrage-rapide)
 - [Architecture](#architecture)
@@ -38,7 +38,7 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 - [Sécurité](#sécurité)
 - [Licences](#licences)
 
-## Captures d'écran
+## Aperçu
 
 | | |
 |---|---|
