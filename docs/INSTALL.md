@@ -1,65 +1,9 @@
-# Installer Chablais OS sur l'iMac mid-2007
+# Installer Chablais OS TV Light
 
-Matériel visé : **iMac7,1** (20" ou 24", aluminium, mi-2007). Core 2 Duo T7300/T7700, 4 Go max reconnus,
-Radeon HD 2600 Pro, Wi-Fi Atheros AR5418, Bluetooth Broadcom, récepteur infrarouge Apple Remote.
 
-## 1. Le point délicat : l'EFI 32 bits
+## 3. Préparer la clé usb
 
-Les iMac 2006–2008 ont un **processeur 64 bits mais un firmware EFI 32 bits**. La plupart des ISO Linux
-64 bits ne contiennent qu'un chargeur EFI 64 bits (`BOOTX64.EFI`) et l'iMac ne les voit pas.
-
-L'ISO Chablais OS contient les trois chemins de démarrage :
-
-| Chemin | Fichier | Utilisé par |
-|---|---|---|
-| EFI ia32 | `/EFI/boot/bootia32.efi` (GRUB i386-efi) | **iMac 2006–2008**, VirtualBox `efi32` |
-| EFI x64 | `/EFI/boot/bootx64.efi` | PC et Mac récents |
-| BIOS | isolinux | PC anciens, mode Boot Camp/CSM |
-
-GRUB 32 bits charge sans problème un noyau **amd64** : tout le système est en 64 bits.
-Le script de construction vérifie à la fin que `bootia32.efi` est bien présent.
-
-## 2. Construire l'ISO
-
-Sous Windows, avec Docker Desktop (backend WSL 2) :
-
-```powershell
-.\build\build.ps1 -Chrome    # recommandé : Google Chrome intégré à l'ISO
-.\build\build.ps1            # sans Chrome (installé au premier démarrage avec Internet)
-```
-
-Sous Linux, macOS ou WSL : `./build/build-docker.sh`. Sur une Debian native : `sudo ./build/build.sh`.
-
-> **Pourquoi `-Chrome` ?** Netflix, Disney+, Sunrise TV, Spotify et les contenus protégés de Play RTS exigent le
-> module Widevine, fourni par Google Chrome et absent de Chromium. Sans Chrome intégré, il s'installe au premier
-> démarrage **seulement si la TV a Internet** ; en session live il disparaît à chaque redémarrage. En attendant,
-> ces services chargent en boucle sans rien afficher.
-
-Ce que fait la construction :
-- une image Docker d'outils, `chablais-builder` (live-build, cmake, bibliothèques de développement), créée à la
-  première construction puis réutilisée : plus d'installation d'outils à chaque fois
-- **UxPlay 1.71.1** compilé une seule fois et gardé en cache (volume `chablais-build-cache`), puis copié dans
-  `/usr/local/bin/uxplay` : c'est la version qui accepte un code (`-pin`). Le paquet Debian (1.62, sans code) reste
-  installé pour ses bibliothèques et greffons GStreamer
-- `live-build` dans un conteneur privilégié, amd64, dépôts `main contrib non-free non-free-firmware`
-- firmware : `firmware-amd-graphics` (HD 2600), `firmware-atheros`, `firmware-misc-nonfree`, `intel-microcode`
-- Xorg nu + Chromium en kiosque, mpv, PipeWire, NetworkManager, avahi (`chablais.local`)
-- serveur Python dans `/opt/chablais` avec un venv (`yt-dlp` à jour) et **deno** (requis par yt-dlp pour YouTube)
-- services systemd, thème Plymouth, montage automatique des clés USB, installateur sur disque
-- dépôt Google Chrome configuré. Chrome est installé **au premier démarrage avec réseau** (`chablais-firstboot`),
-  ou intégré à l'ISO avec `.\build\build.ps1 -Chrome`
-
-- système de fichiers compressé en **zstd niveau 15** (80 s au lieu de 154 s au niveau 19, pour 6 Mo de plus),
-  pas de fichier zsync (inutile pour une clé USB)
-
-Résultat : `build\out\chablais-os-<version>-amd64.iso` (par exemple `chablais-os-1.0.0-stable-amd64.iso`,
-≈ 1,3 Go sans Chrome, 1,5 Go avec) + `.sha256`. Durée : **≈ 12 min** une fois
-l'image d'outils et le cache prêts. Les étapes sont horodatées dans `build\out\build.log` (`[+ 750s] P: …`) pour
-repérer ce qui prend du temps. Les paquets Debian sont gardés dans le cache entre deux constructions.
-
-## 3. Préparer la clé USB
-
-Clé de 4 Go minimum. Avec [balenaEtcher](https://etcher.balena.io/) : choisir l'ISO, la clé, « Flash ».
+Clé de 8 Go minimum. Avec [balenaEtcher](https://etcher.balena.io/) : choisir l'ISO, la clé, « Flash ».
 Avec Rufus : choisir **mode DD** quand il le propose (pas le mode ISO).
 
 ## 4. Démarrer l'iMac sur la clé
