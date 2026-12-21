@@ -1,12 +1,12 @@
 # Installer Chablais OS TV Light
 
 
-## 3. Préparer la clé usb
+## 1. Préparer la clé usb
 
 Clé de 8 Go minimum. Avec [balenaEtcher](https://etcher.balena.io/) : choisir l'ISO, la clé, « Flash ».
 Avec Rufus : choisir **mode DD** quand il le propose (pas le mode ISO).
 
-## 4. Démarrer l'iMac sur la clé
+## 2. Démarrer l'iMac sur la clé
 
 1. Brancher la clé (de préférence directement sur l'iMac, pas sur le clavier).
 2. Allumer en maintenant **Alt (⌥)** jusqu'à l'apparition du sélecteur de démarrage.
@@ -27,7 +27,7 @@ sélecteur de démarrage sur ce modèle, utilisez un clavier filaire.
 
 En session live, tout fonctionne mais rien n'est conservé à l'arrêt.
 
-## 5. Installer sur le disque interne
+## 3. Installer sur le disque interne
 
 Tout se fait à la télécommande, dans l'interface Chablais : aucun écran Debian. Deux façons d'ouvrir
 l'assistant :
@@ -77,7 +77,7 @@ choisir le disque dans le sélecteur en maintenant **Ctrl** au moment de cliquer
 > Garder macOS à côté : l'installateur prend le disque entier. Pour un double démarrage, partitionnez d'abord
 > depuis l'Utilitaire de disque de macOS, puis installez rEFInd côté macOS (voir ci-dessous).
 
-## 6. rEFInd (facultatif)
+## 4. rEFInd (facultatif)
 
 [rEFInd](https://www.rodsbooks.com/refind/) remplace le sélecteur Alt par un menu graphique. C'est utile en
 double démarrage macOS / Chablais OS.
@@ -89,7 +89,7 @@ double démarrage macOS / Chablais OS.
   supporté officiellement), donc aucune manipulation de csrutil n'est nécessaire.
 - Pour démarrer Chablais OS sans menu, mettre `timeout 3` et `default_selection "Chablais"` dans `refind.conf`.
 
-## 7. Matériel de l'iMac
+## 5. Matériel de l'iMac
 
 | Élément | État | Remarque |
 |---|---|---|
