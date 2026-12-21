@@ -99,18 +99,6 @@ simulé (volume, Wi-Fi, alimentation, bibliothèque de démonstration, assistant
 
 ## Architecture
 
-```
-┌──────────────────── iMac ────────────────────┐        ┌── téléphone ──┐
-│ Xorg (sans WM) ─ Chromium --kiosk            │  Wi-Fi │  /remote      │
-│      └─ shell HTML/JS/CSS  ◀── WS ──┐        │◀──────▶│  croix, pavé, │
-│ mpv (vidéo native, OSC thémé)       │        │  code  │  texte, envoi │
-│ Google Chrome (Netflix, Disney+…)   │        │        │  de photos    │
-│ UxPlay (recopie AirPlay, avec code) │        │        └───────────────┘
-│ chablais-server (Python aiohttp) ───┘        │
-│   API · yt-dlp · RTS/RTP · médias · système  │
-└──────────────────────────────────────────────┘
-```
-
 | Dossier | Rôle |
 |---|---|
 | [`shell/`](shell) | interface TV : modules ES sans framework, navigation spatiale, applications (`shell/js/apps/`) |
