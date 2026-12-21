@@ -15,14 +15,14 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/installation.png" width="880" alt="L'application Téléphone : recopie AirPlay et envoi de photos">
+  <img src="docs/images/installation.png" width="880" alt="Menu d'installation">
 </p>
 
-Chablais OS transforme un **iMac mid-2007** par exemple,
+Chablais OS transforme un **iMac mi-2007** par exemple,
 en télévision connectée. Aucun bureau, aucun gestionnaire de fenêtres : Debian démarre directement sur une
 interface plein écran claire, vert et orange, conçue pour être pilotée à distance.
 
-- **YouTube, Play RTS, RTP Play** intégrés nativement, **Netflix, Disney+, Sunrise TV, Spotify** dans Google Chrome
+- **YouTube, Play RTS, RTP Play** intégrés nativement, **Netflix, Disney+, Sunrise TV, Spotify** dans Google Chrome discret
 - **Radio et podcasts**, **IPTV**, **médias locaux** (musique, vidéos, photos, clés USB)
 - **Recopie AirPlay** d'un iPhone et envoi de photos, vidéos et liens depuis n'importe quel téléphone
 - **Télécommande sur le téléphone** (page web, sans application), protégée par un code
