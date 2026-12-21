@@ -90,20 +90,6 @@ Ouvrez <http://localhost:8080/> (la TV) et <http://localhost:8080/remote/> (le t
 simulé (volume, Wi-Fi, alimentation, bibliothèque de démonstration, assistant d'installation sur
 <http://localhost:8080/?install>) ; YouTube, radio, météo et podcasts sont réels si le PC a Internet.
 
-Touches : flèches · Entrée = OK · Échap = retour · Origine ou F1 = accueil · Espace = lecture/pause.
-
-### Construire l'ISO
-
-Prérequis : Docker Desktop (backend WSL 2) sous Windows, ou Docker sous Linux/macOS.
-
-```powershell
-.\build\build.ps1 -Chrome    # recommandé : intègre Google Chrome
-```
-
-Sous Linux, macOS ou WSL : `./build/build-docker.sh`. Résultat : `build/out/chablais-os-1.0.0-stable-amd64.iso`
-(≈ 1,5 Go avec Chrome) et son `.sha256`, en ≈ 12 min une fois les outils en cache. L'ISO est hybride
-BIOS + EFI x64 + **EFI ia32** (indispensable pour les iMac 2006–2008).
-
 ### Installer sur l'iMac
 
 1. Gravez l'ISO sur une clé USB (balenaEtcher, ou Rufus en mode DD).
