@@ -2,7 +2,7 @@
   <img src="shell/assets/logo.svg" width="96" alt="Logo Chablais OS">
 </p>
 
-<h1 align="center">Chablais OS</h1>
+<h1 align="center">Chablais OS Light</h1>
 
 <p align="center">
   <b>Un système TV complet pour redonner vie à d'ancien appareil qui ont toujours un bonne écran.</b><br>
