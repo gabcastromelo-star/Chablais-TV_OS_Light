@@ -1,0 +1,103 @@
+# Base système
+live-boot
+live-config
+live-config-systemd
+systemd-sysv
+sudo
+locales
+console-setup
+keyboard-configuration
+tzdata
+ca-certificates
+curl
+gnupg
+unzip
+rsync
+squashfs-tools
+zstd
+less
+nano
+pciutils
+
+# Firmware iMac mid-2007 (Radeon HD 2600 Pro, Atheros AR5418 sans firmware, Broadcom BT) + microcode
+# + clés Wi-Fi USB courantes (Realtek, Atheros, Broadcom)
+firmware-amd-graphics
+firmware-atheros
+firmware-linux-free
+firmware-realtek
+firmware-brcm80211
+intel-microcode
+
+# Affichage : Xorg nu (aucun gestionnaire de fenêtres, aucun bureau)
+xserver-xorg-core
+xserver-xorg-video-radeon
+xserver-xorg-video-ati
+xserver-xorg-video-fbdev
+xserver-xorg-input-libinput
+xinit
+x11-xserver-utils
+xdotool
+# coin actif « Quitter » au-dessus des apps plein écran (Tk, très léger)
+python3-tk
+unclutter-xfixes
+mesa-va-drivers
+mesa-vdpau-drivers
+libgl1-mesa-dri
+
+# Moteur d'affichage du shell (Chromium Debian ; Google Chrome ajouté pour la DRM)
+chromium
+chromium-sandbox
+fonts-inter
+fonts-noto-color-emoji
+fonts-dejavu-core
+
+# Lecture vidéo native (mpv embarque les bibliothèques FFmpeg)
+mpv
+
+# Son
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+alsa-utils
+
+# Réseau
+network-manager
+avahi-daemon
+# Projection AirPlay (recopie d'écran iPhone/iPad/Mac)
+uxplay
+gstreamer1.0-libav
+gstreamer1.0-plugins-bad
+gstreamer1.0-plugins-good
+gstreamer1.0-x
+gstreamer1.0-pulseaudio
+libnss-mdns
+openssh-server
+
+# Serveur Chablais (Python système + venv pour yt-dlp)
+python3
+python3-venv
+python3-aiohttp
+python3-qrcode
+python3-mutagen
+
+# Clés USB, disques, installation sur disque
+ntfs-3g
+exfatprogs
+dosfstools
+e2fsprogs
+parted
+gdisk
+grub-efi-ia32-bin
+grub-efi-amd64-bin
+grub-pc-bin
+grub-common
+grub2-common
+
+# Démarrage graphique
+plymouth
+plymouth-label
+
+# Fiabilité : mémoire compressée et protection contre les gels mémoire
+zram-tools
+earlyoom

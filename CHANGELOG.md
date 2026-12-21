@@ -1,0 +1,38 @@
+# Historique des versions
+
+Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
+[SemVer](https://semver.org/lang/fr/).
+
+## [1.0.0-stable] — 2026-12-21
+
+Première version publique.
+
+### Système
+- ISO Debian 12 hybride BIOS / EFI x64 / **EFI ia32** pour l'iMac mid-2007, construite avec live-build dans
+  Docker (≈ 12 min avec les outils en cache), Google Chrome intégré en option (`-Chrome`).
+- Démarrage direct sur l'interface (Xorg sans gestionnaire de fenêtres, Chromium en kiosque), écran de
+  démarrage Plymouth et menu GRUB aux couleurs de Chablais.
+- Assistant d'installation piloté à la télécommande (langue, Wi-Fi, nom, disque), **mise à jour sans
+  effacement**, GRUB EFI 32 bits, option rEFInd.
+- Veille prolongée (hibernation) et économiseur d'écran.
+- Touches multimédia et Apple Remote infrarouge, clavier Mac et PC, clavier virtuel suisse romand.
+
+### Applications
+- **YouTube** natif : accueil par thèmes, recherche, chaînes, abonnements et historique sans compte, reprise,
+  sous-titres, vitesse ; lecteur intégré ou mpv, qualité de 360p à 1440p.
+- **Play RTS** et **RTP Play** natifs ; **Sunrise TV, Netflix, Disney+, Spotify** dans Google Chrome,
+  ouverture en ≈ 0,1 s.
+- **Médias** (musique, vidéos, photos, fichiers, clés USB), **Radio** avec **Podcasts**, **TV** IPTV.
+- **Téléphone** : recopie AirPlay (UxPlay 1.71.1) dans un cadre ou en plein écran, envoi de photos, vidéos
+  et liens, télécommande sur le téléphone appairée par QR code.
+- **Jeux** : Serpent, Blocs, Memory, Solitaire. **Météo**, **Horloge**, **Navigateur**, **Paramètres**,
+  **Infos système**.
+- Accueil avec widgets RTS, RTP, Sport et 20 minutes ; cinq fonds d'écran ; trois niveaux d'effets
+  (Économie choisi automatiquement sur l'iMac).
+
+### Sécurité
+- Code d'accès à 4 chiffres pour les téléphones et la recopie AirPlay, jetons révocables.
+- Protection contre les requêtes d'autres sites (Origin) et le DNS rebinding.
+- SSH désactivé, `sudo` limité, gestionnaire de mots de passe de Chrome désactivé.
+
+[1.0.0-stable]: ../../releases/tag/v1.0.0-stable

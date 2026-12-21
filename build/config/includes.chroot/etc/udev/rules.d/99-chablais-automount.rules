@@ -1,0 +1,3 @@
+# Montage automatique des partitions USB dans /media (Chablais OS)
+KERNEL=="sd[a-z][0-9]*", SUBSYSTEMS=="usb", ACTION=="add", ENV{ID_FS_USAGE}=="filesystem", RUN+="/usr/local/bin/chablais-automount add /dev/%k"
+KERNEL=="sd[a-z][0-9]*", SUBSYSTEMS=="usb", ACTION=="remove", RUN+="/usr/local/bin/chablais-automount remove /dev/%k"

@@ -1,0 +1,25 @@
+[Unit]
+Description=Chablais OS — serveur (API, télécommande, YouTube, médias)
+# pas d'attente du réseau : l'interface démarre aussi hors ligne
+After=network.target user@1000.service
+StartLimitIntervalSec=0
+
+[Service]
+User=chablais
+Group=chablais
+WorkingDirectory=/opt/chablais/server
+Environment=CHABLAIS_DATA=/var/lib/chablais
+Environment=CHABLAIS_HOME=/home/chablais
+Environment=DISPLAY=:0
+Environment=PATH=/opt/chablais/venv/bin:/usr/local/bin:/usr/bin:/bin
+# la session utilisateur (linger) fournit PipeWire et /run/user/UID
+ExecStart=/bin/sh -c 'export XDG_RUNTIME_DIR=/run/user/$(id -u); exec /opt/chablais/venv/bin/python -m chablais --port 8080'
+Restart=always
+RestartSec=2
+TimeoutStopSec=5
+MemoryHigh=600M
+OOMScoreAdjust=-500
+Nice=-2
+
+[Install]
+WantedBy=multi-user.target

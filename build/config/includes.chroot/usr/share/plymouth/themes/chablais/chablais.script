@@ -1,0 +1,41 @@
+# Fond dégradé clair vert/orange, logo qui respire, barre de progression verte.
+Window.SetBackgroundTopColor(0.93, 0.97, 0.94);
+Window.SetBackgroundBottomColor(1.00, 0.94, 0.88);
+
+logo.image = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.x = Window.GetWidth() / 2 - logo.image.GetWidth() / 2;
+logo.y = Window.GetHeight() / 2 - logo.image.GetHeight() / 2 - 40;
+logo.sprite.SetPosition(logo.x, logo.y, 10);
+
+title.image = Image.Text("Chablais OS", 0.09, 0.15, 0.12, 1, "Sans Bold 28");
+title.sprite = Sprite(title.image);
+title.sprite.SetPosition(Window.GetWidth() / 2 - title.image.GetWidth() / 2, logo.y + logo.image.GetHeight() + 28, 10);
+
+bar_w = 280; bar_h = 6;
+bar_y = logo.y + logo.image.GetHeight() + 90;
+bar_x = Window.GetWidth() / 2 - bar_w / 2;
+fill = Sprite();
+
+t = 0;
+fun refresh() {
+  t++;
+  logo.sprite.SetOpacity(0.75 + 0.25 * Math.Sin(t / 18));
+}
+Plymouth.SetRefreshFunction(refresh);
+
+fun progress(duration, progress) {
+  w = Math.Int(bar_w * progress);
+  if (w < 2) w = 2;
+  img = Image.Text(" ", 0.18, 0.70, 0.42, 1);
+  fill.SetImage(img.Scale(w, bar_h));
+  fill.SetPosition(bar_x, bar_y, 20);
+}
+Plymouth.SetBootProgressFunction(progress);
+
+fun message(text) {
+  m = Image.Text(text, 0.3, 0.35, 0.32, 1, "Sans 12");
+  msg = Sprite(m);
+  msg.SetPosition(Window.GetWidth() / 2 - m.GetWidth() / 2, Window.GetHeight() - 60, 30);
+}
+Plymouth.SetMessageFunction(message);

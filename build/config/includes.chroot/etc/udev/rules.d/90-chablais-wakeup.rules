@@ -1,0 +1,2 @@
+# Réveil de la veille prolongée par le clavier, la souris (USB/Bluetooth) ou la télécommande Apple.
+ACTION=="add", SUBSYSTEM=="usb", DRIVER=="usb", ATTR{power/wakeup}=="disabled", ATTR{power/wakeup}="enabled"

@@ -1,0 +1,109 @@
+#!/usr/bin/python3
+"""Coin actif de Chablais OS pour les apps plein écran (Netflix, Disney+, Spotify…).
+
+Lancé par chablais-server tant qu'une fenêtre de navigateur externe est ouverte.
+Amener la souris tout en haut à gauche ouvre une petite bulle « Quitter » ;
+un clic ferme l'app et ramène l'interface Chablais.
+
+Tk lit la position du pointeur sans lancer de processus (contrairement à xdotool) :
+quelques microsecondes toutes les 120 ms, aucune charge mesurable.
+Usage : chablais-corner "Netflix" [url_de_fermeture]
+"""
+import sys
+import tkinter as tk
+import urllib.request
+
+NAME = sys.argv[1] if len(sys.argv) > 1 else "l'application"
+CLOSE_URL = sys.argv[2] if len(sys.argv) > 2 else "http://127.0.0.1:8080/api/browser/close"
+
+CORNER = 4          # zone active : carré de 4 px en haut à gauche
+DWELL_MS = 250      # temps à passer dans le coin avant d'ouvrir la bulle
+POLL_MS = 120
+GREEN, GREEN_D, INK, CARD = "#2fb36b", "#1d9152", "#18261e", "#ffffff"
+
+
+class Corner:
+    def __init__(self):
+        self.root = tk.Tk()
+        self.root.withdraw()
+        self.pop = None
+        self.inside_since = None
+        self.away_ticks = 0
+        self.root.after(POLL_MS, self.tick)
+
+    # ------------------------------------------------------------ bulle
+    def show(self):
+        if self.pop:
+            return
+        p = tk.Toplevel(self.root, bg=GREEN_D)
+        p.overrideredirect(True)            # pas de cadre (et aucun gestionnaire de fenêtres de toute façon)
+        p.geometry("+14+14")
+        card = tk.Frame(p, bg=CARD, padx=20, pady=16)
+        card.pack(padx=2, pady=2)           # liseré vert de 2 px
+        tk.Label(card, text=f"Quitter {NAME} ?", bg=CARD, fg=INK,
+                 font=("Inter", 17, "bold")).pack(anchor="w")
+        tk.Label(card, text="Retour à l'accueil de Chablais", bg=CARD, fg="#5b6b61",
+                 font=("Inter", 12)).pack(anchor="w", pady=(2, 12))
+        row = tk.Frame(card, bg=CARD)
+        row.pack(fill="x")
+        quit_b = tk.Label(row, text="  Quitter  ", bg=GREEN, fg="white", font=("Inter", 14, "bold"),
+                          padx=14, pady=8, cursor="hand2")
+        quit_b.pack(side="left")
+        stay_b = tk.Label(row, text="  Rester  ", bg="#e9efeb", fg=INK, font=("Inter", 14, "bold"),
+                          padx=14, pady=8, cursor="hand2")
+        stay_b.pack(side="left", padx=(10, 0))
+        for w, enter, leave in ((quit_b, GREEN_D, GREEN), (stay_b, "#d6e2da", "#e9efeb")):
+            w.bind("<Enter>", lambda e, w=w, c=enter: w.config(bg=c))
+            w.bind("<Leave>", lambda e, w=w, c=leave: w.config(bg=c))
+        quit_b.bind("<Button-1>", lambda e: self.quit_app())
+        stay_b.bind("<Button-1>", lambda e: self.hide())
+        p.bind("<Escape>", lambda e: self.hide())
+        self.pop = p
+        self.away_ticks = 0
+        p.lift()
+
+    def hide(self):
+        if self.pop:
+            self.pop.destroy()
+            self.pop = None
+        self.inside_since = None
+
+    def quit_app(self):
+        try:
+            req = urllib.request.Request(CLOSE_URL, data=b"{}", method="POST",
+                                         headers={"Content-Type": "application/json"})
+            urllib.request.urlopen(req, timeout=4).read()
+        except OSError:
+            pass
+        self.root.destroy()
+
+    # ------------------------------------------------------------ suivi du pointeur
+    def tick(self):
+        try:
+            x, y = self.root.winfo_pointerxy()
+        except tk.TclError:
+            return
+        now = self.root.tk.call("clock", "milliseconds")
+        if x <= CORNER and y <= CORNER:
+            if self.inside_since is None:
+                self.inside_since = now
+            elif now - self.inside_since >= DWELL_MS:
+                self.show()
+        else:
+            self.inside_since = None
+        if self.pop:
+            self.pop.lift()                 # rester au-dessus de la fenêtre plein écran
+            # la souris s'éloigne franchement sans cliquer : la bulle se referme après ~3 s
+            px, py = self.pop.winfo_rootx(), self.pop.winfo_rooty()
+            far = x > px + self.pop.winfo_width() + 160 or y > py + self.pop.winfo_height() + 160
+            self.away_ticks = self.away_ticks + 1 if far else 0
+            if self.away_ticks * POLL_MS > 3000:
+                self.hide()
+        self.root.after(POLL_MS, self.tick)
+
+
+if __name__ == "__main__":
+    try:
+        Corner().root.mainloop()
+    except tk.TclError as exc:           # pas d'affichage X
+        sys.exit(f"chablais-corner: {exc}")

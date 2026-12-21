@@ -1,0 +1,190 @@
+<p align="center">
+  <img src="shell/assets/logo.svg" width="96" alt="Logo Chablais OS">
+</p>
+
+<h1 align="center">Chablais OS</h1>
+
+<p align="center">
+  <b>Un système TV complet pour redonner vie à un iMac de 2007.</b><br>
+  Debian 12 · interface web plein écran · télécommande Apple, clavier ou téléphone
+</p>
+
+<p align="center">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.0.0--stable-2fb36b">
+  <img alt="Debian 12" src="https://img.shields.io/badge/Debian-12%20bookworm-a80030">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.11%2B-3776ab">
+  <img alt="Licence GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-blue">
+  <img alt="Matériel" src="https://img.shields.io/badge/iMac-mi--2007%20(EFI%2032%20bits)-ff8a3d">
+</p>
+
+<p align="center">
+  <img src="docs/images/telephone.png" width="880" alt="L'application Téléphone : recopie AirPlay et envoi de photos">
+</p>
+
+Chablais OS transforme un **iMac mid-2007** (Core 2 Duo 2 GHz, 4 Go, Radeon HD 2600 Pro, EFI 32 bits)
+en télévision connectée. Aucun bureau, aucun gestionnaire de fenêtres : Debian démarre directement sur une
+interface plein écran claire, vert et orange, conçue pour être pilotée à distance.
+
+- **YouTube, Play RTS, RTP Play** intégrés nativement, **Netflix, Disney+, Sunrise TV, Spotify** dans Google Chrome
+- **Radio et podcasts**, **IPTV**, **médias locaux** (musique, vidéos, photos, clés USB)
+- **Recopie AirPlay** d'un iPhone et envoi de photos, vidéos et liens depuis n'importe quel téléphone
+- **Télécommande sur le téléphone** (page web, sans application), protégée par un code
+- Jeux, météo, horloge et réveil, navigateur, veille prolongée, installation et mises à jour à la télécommande
+
+## Sommaire
+
+- [Captures d'écran](#captures-décran)
+- [Applications](#applications)
+- [Démarrage rapide](#démarrage-rapide)
+- [Architecture](#architecture)
+- [Documentation](#documentation)
+- [Sécurité](#sécurité)
+- [Licences](#licences)
+
+## Captures d'écran
+
+| | |
+|---|---|
+| <img src="docs/images/media.png" alt="Médias"> | <img src="docs/images/parametres.png" alt="Paramètres"> |
+| **Médias** : musique, vidéos, photos et fichiers | **Paramètres** : réseau, son, affichage, lecture… |
+| <img src="docs/images/solitaire.png" alt="Solitaire"> | <img src="docs/images/telecommande.png" alt="Télécommande du téléphone" height="420"> |
+| **Jeux** : Serpent, Blocs, Memory, Solitaire | **Télécommande** sur le téléphone |
+
+*Captures prises en mode développement, avec des données de démonstration.*
+
+## Applications
+
+| Application | Contenu |
+|---|---|
+| **YouTube** (natif) | accueil par thèmes, recherche avec suggestions, chaînes, abonnements et historique sans compte, reprise de lecture ; qualité réglable de 360p à 1440p |
+| **Play RTS** (natif) | directs RTS Info et Couleur 3, à la une, plus vus, émissions A–Z, thèmes, recherche ; contenus protégés ouverts dans Play RTS |
+| **RTP Play** (natif) | TV et radios en direct, programmes et épisodes |
+| **Sunrise TV, Netflix, Disney+, Spotify** | sites officiels en plein écran dans Google Chrome (DRM Widevine), connexion mémorisée, ouverture en ≈ 0,1 s |
+| **Médias** | onglets Musique, Vidéos, Photos et Fichiers ; clés USB montées automatiquement ; diaporama |
+| **Radio** | stations populaires, favoris, genres, recherche (Radio Browser) et onglet **Podcasts** |
+| **TV** | chaînes IPTV (liste M3U, iptv-org par défaut) |
+| **Téléphone** | **Projection** (recopie AirPlay dans un cadre ou en plein écran, envoi de médias) et **Télécommande** (appairage par QR code) |
+| **Jeux** | Serpent, Blocs, Memory, Solitaire — à la télécommande, au clavier ou à la souris |
+| **Météo, Horloge, Navigateur** | Open-Meteo, horloges du monde, réveil et minuteur, navigateur avec mode lecture |
+| **Paramètres, Infos système** | réseau, son, affichage et effets, veille, lecture, région, widgets d'accueil, système |
+
+L'accueil affiche l'heure, la météo, la reprise de la dernière vidéo, les applications et des widgets
+(RTS, RTP, Sport, 20 minutes) réordonnables.
+
+> [!IMPORTANT]
+> Netflix, Disney+, Sunrise TV, Spotify et une partie de Play RTS utilisent la DRM Widevine, fournie par
+> **Google Chrome** et absente de Chromium. Construisez l'ISO avec `-Chrome` : sans Chrome, ces services
+> chargent en boucle sans rien afficher.
+
+## Démarrage rapide
+
+### Essayer sous Windows, sans iMac (mode développement)
+
+```powershell
+pip install -r server/requirements.txt
+.\dev.ps1
+```
+
+Ouvrez <http://localhost:8080/> (la TV) et <http://localhost:8080/remote/> (le téléphone). Le système est
+simulé (volume, Wi-Fi, alimentation, bibliothèque de démonstration, assistant d'installation sur
+<http://localhost:8080/?install>) ; YouTube, radio, météo et podcasts sont réels si le PC a Internet.
+
+Touches : flèches · Entrée = OK · Échap = retour · Origine ou F1 = accueil · Espace = lecture/pause.
+
+### Construire l'ISO
+
+Prérequis : Docker Desktop (backend WSL 2) sous Windows, ou Docker sous Linux/macOS.
+
+```powershell
+.\build\build.ps1 -Chrome    # recommandé : intègre Google Chrome
+```
+
+Sous Linux, macOS ou WSL : `./build/build-docker.sh`. Résultat : `build/out/chablais-os-1.0.0-stable-amd64.iso`
+(≈ 1,5 Go avec Chrome) et son `.sha256`, en ≈ 12 min une fois les outils en cache. L'ISO est hybride
+BIOS + EFI x64 + **EFI ia32** (indispensable pour les iMac 2006–2008).
+
+### Installer sur l'iMac
+
+1. Gravez l'ISO sur une clé USB (balenaEtcher, ou Rufus en mode DD).
+2. Démarrez l'iMac en maintenant **Alt (⌥)**, choisissez « EFI Boot ».
+3. Dans le menu Chablais, prenez **« Installer Chablais OS sur ce Mac »** : l'assistant se pilote à la
+   télécommande. Sur une installation existante, il propose de **mettre à jour sans rien effacer**.
+
+### Tester dans VirtualBox
+
+```powershell
+.\build\vm\create-vm.ps1
+```
+
+VM bridée pour ressembler à l'iMac : EFI 32 bits, 2 cœurs à 25 %, 4 Go, disque à 60 Mo/s, écran 1680×1050.
+
+## Architecture
+
+```
+┌──────────────────── iMac ────────────────────┐        ┌── téléphone ──┐
+│ Xorg (sans WM) ─ Chromium --kiosk            │  Wi-Fi │  /remote      │
+│      └─ shell HTML/JS/CSS  ◀── WS ──┐        │◀──────▶│  croix, pavé, │
+│ mpv (vidéo native, OSC thémé)       │        │  code  │  texte, envoi │
+│ Google Chrome (Netflix, Disney+…)   │        │        │  de photos    │
+│ UxPlay (recopie AirPlay, avec code) │        │        └───────────────┘
+│ chablais-server (Python aiohttp) ───┘        │
+│   API · yt-dlp · RTS/RTP · médias · système  │
+└──────────────────────────────────────────────┘
+```
+
+| Dossier | Rôle |
+|---|---|
+| [`shell/`](shell) | interface TV : modules ES sans framework, navigation spatiale, applications (`shell/js/apps/`) |
+| [`remote/`](remote) | télécommande du téléphone (PWA) |
+| [`server/`](server) | `chablais-server` : API REST et WebSocket (aiohttp), yt-dlp, RTS/RTP, mpv, Chrome, AirPlay, système |
+| [`build/`](build) | construction de l'ISO (live-build dans Docker), configuration Debian, systemd, Plymouth, installateur, VM |
+| [`docs/`](docs) | documentation |
+
+Pas de framework ni d'étape de compilation pour l'interface : le navigateur charge directement les modules.
+
+## Documentation
+
+| Document | Pour qui | Contenu |
+|---|---|---|
+| [**GUIDE.md**](docs/GUIDE.md) | utilisateurs | mode d'emploi : télécommandes, chaque application, projection, réglages, veille |
+| [**INSTALL.md**](docs/INSTALL.md) | installateurs | construire l'ISO, firmware de l'iMac, installation, VirtualBox, dépannage |
+| [**DESIGN.md**](docs/DESIGN.md) | développeurs | architecture, choix techniques, performances, sécurité |
+| [**API.md**](docs/API.md) | développeurs | API REST et messages WebSocket du serveur |
+| [**DEVELOPPEMENT.md**](docs/DEVELOPPEMENT.md) | développeurs | environnement de développement, organisation du code, ajouter une application |
+| [**CHANGELOG.md**](CHANGELOG.md) | tous | contenu de chaque version |
+
+## Sécurité
+
+- Les téléphones saisissent un **code à 4 chiffres** affiché sur la TV (une fois par appareil) ; les iPhone
+  aussi pour la recopie AirPlay. « Nouveau code » déconnecte tous les appareils.
+- Le serveur refuse les noms d'hôte inconnus (DNS rebinding) et les requêtes venues d'autres sites (en-tête
+  Origin) : une page web ouverte sur la TV ne peut pas le piloter.
+- SSH désactivé par défaut, droits administrateur limités à quelques commandes, gestionnaire de mots de
+  passe de Chrome désactivé.
+
+Détails dans [DESIGN.md](docs/DESIGN.md#sécurité) et [SECURITY.md](SECURITY.md).
+
+Le projet n'accepte pas de contributions extérieures (issues et pull requests désactivées). Vous pouvez
+en revanche en faire votre propre copie et la modifier dans le cadre de la licence GPL-3.0.
+
+## Licences
+
+Copyright © 2026 gabcastromelo-star.
+
+Chablais OS est un logiciel libre distribué sous **GNU GPL version 3** ([LICENSE](LICENSE)) : vous pouvez
+l'utiliser, le modifier et le redistribuer, à condition que toute version redistribuée, modifiée ou non,
+reste sous GPL-3.0 et soit accompagnée de son code source. Il est fourni **sans aucune garantie**.
+
+Composants tiers :
+
+| Composant | Licence | Inclusion |
+|---|---|---|
+| hls.js | Apache-2.0 | dans le dépôt (`shell/vendor/`, licence jointe) |
+| Debian, Chromium, mpv, GStreamer | licences libres respectives | installés à la construction de l'ISO |
+| yt-dlp | Unlicense | installé à la construction, mis à jour chaque jour |
+| UxPlay 1.71.1 | GPL-3.0 | compilé depuis les sources à la construction |
+| deno | MIT | installé à la construction (signatures YouTube) |
+| Google Chrome | conditions d'utilisation de Google | intégré avec `-Chrome` pour un usage personnel, sinon téléchargé au premier démarrage |
+
+Chablais OS n'est affilié à aucun des services cités (YouTube, RTS, RTP, Netflix, Disney+, Sunrise, Spotify,
+Apple). Leurs noms et logos appartiennent à leurs propriétaires respectifs.

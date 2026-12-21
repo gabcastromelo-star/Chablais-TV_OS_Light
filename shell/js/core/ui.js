@@ -1,0 +1,250 @@
+// Composants d'interface partagés : toasts, modales, clavier virtuel, OSD, etc.
+import { h, $ } from './dom.js';
+import { icon } from './icons.js';
+import { pushLayer, popLayer, focus, focused } from './nav.js';
+import { bus, api } from './api.js';
+
+const overlays = () => $('#overlays');
+
+// ------------------------------------------------------------------ toasts
+export function toast(text, { kind = 'ok', ico = 'check', ms = 3200 } = {}) {
+  let box = $('.toasts');
+  if (!box) { box = h('div.toasts'); overlays().append(box); }
+  const t = h('div.toast.glass.glass-strong' + (kind === 'warn' ? '.warn' : ''), {},
+    h('div.ti', { html: icon(kind === 'warn' ? 'info' : ico) }), h('span', { text }));
+  box.append(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, ms);
+}
+
+// ------------------------------------------------------------------ états
+export const spinner = () => h('div.loading', {}, h('div.spinner'));
+export function empty(ico, title, sub = '', ...extra) {
+  return h('div.empty', {}, h('div', { html: icon(ico) }), h('div.t', { text: title }), sub ? h('div.s', { text: sub }) : null, ...extra);
+}
+
+export function button(label, { ico, cls = '', onClick, autofocus, title } = {}) {
+  const b = h('button.btn.f' + (cls ? '.' + cls.split(' ').join('.') : ''), { onclick: onClick, 'data-autofocus': autofocus || null, title },
+    ico ? h('span', { html: icon(ico), style: { display: 'contents' } }) : null, label ? h('span', { text: label }) : null);
+  if (!label) b.classList.add('icon');
+  return b;
+}
+
+export function tabs(items, selected, onSelect) {
+  const wrap = h('div.tabs.glass', { 'data-group': '' });
+  const render = (sel) => {
+    [...wrap.children].forEach((c) => c.classList.toggle('selected', c.dataset.id === sel));
+  };
+  for (const it of items) {
+    const b = h('button.tab.f', { dataset: { id: it.id }, onclick: () => { render(it.id); onSelect(it.id); } },
+      it.icon ? h('span', { html: icon(it.icon), style: { display: 'contents' } }) : null, it.label);
+    wrap.append(b);
+  }
+  render(selected);
+  wrap.select = (id) => { render(id); };
+  return wrap;
+}
+
+export function toggleRow({ title, sub, ico, value, onChange }) {
+  const tg = h('div.toggle' + (value ? '.on' : ''));
+  const row = h('button.item.f', {
+    onclick: () => { value = !value; tg.classList.toggle('on', value); onChange(value); },
+  }, ico ? h('div.lead', { html: icon(ico) }) : null, h('div.txt', {}, h('div.t', { text: title }), sub ? h('div.s', { text: sub }) : null), tg);
+  return row;
+}
+
+// ------------------------------------------------------------------ modales
+export function modal(content, { wide = false, onClose, cls = '' } = {}) {
+  const box = h('div.modal.glass.glass-strong.blur' + (wide ? '.wide' : '') + (cls ? '.' + cls : ''), {}, content);
+  const scrim = h('div.scrim', {}, box);
+  overlays().append(scrim);
+  let closed = false;
+  const close = (val) => {
+    if (closed) return;
+    closed = true;
+    scrim.remove();
+    popLayer(layer);
+    onClose && onClose(val);
+  };
+  const layer = pushLayer({ root: box, onBack: () => close(null) });
+  scrim.addEventListener('click', (e) => { if (e.target === scrim) close(null); });
+  return { close, box, layer };
+}
+
+export function confirm(title, text, { ok = 'Confirmer', cancel = 'Annuler', danger = false } = {}) {
+  return new Promise((resolve) => {
+    let m;
+    const content = h('div', {}, h('h2', { text: title }), text ? h('p', { text }) : null,
+      h('div.actions', {},
+        button(cancel, { onClick: () => m.close(false) }),
+        button(ok, { cls: danger ? 'accent' : 'primary', autofocus: true, onClick: () => m.close(true) })));
+    m = modal(content, { onClose: (v) => resolve(!!v) });
+  });
+}
+
+export function choose(title, options, { current } = {}) {
+  return new Promise((resolve) => {
+    let m;
+    const list = h('div.choices');
+    for (const o of options) {
+      const sel = o.value === current;
+      list.append(h('button.item.f', { 'data-autofocus': sel || null, onclick: () => m.close(o.value) },
+        o.icon ? h('div.lead', { html: icon(o.icon) }) : null,
+        h('div.txt', {}, h('div.t', { text: o.label }), o.sub ? h('div.s', { text: o.sub }) : null),
+        sel ? h('div.trail', { html: icon('check') }) : null));
+    }
+    m = modal(h('div', {}, h('h2', { text: title }), list), { onClose: (v) => resolve(v) });
+  });
+}
+
+// ------------------------------------------------------------------ clavier virtuel
+// Suisse romand (QWERTZ CH-FR) : è é à à leur place, ü ö ä en majuscules comme sur le clavier
+const ROWS = {
+  lower: ['1234567890\'?', 'qwertzuiopè@', 'asdfghjkléà.', 'yxcvbnm,-êç/'],
+  upper: ['+"*%&()=$!_:', 'QWERTZUIOPü#', 'ASDFGHJKLöä,', 'YXCVBNM;ÉÈÀ€'],
+};
+// touches mortes du clavier physique suisse romand (^ ` ¨ ´ puis la voyelle)
+const DEAD = {
+  '^': { a: 'â', e: 'ê', i: 'î', o: 'ô', u: 'û', A: 'Â', E: 'Ê', I: 'Î', O: 'Ô', U: 'Û' },
+  '`': { a: 'à', e: 'è', i: 'ì', o: 'ò', u: 'ù', A: 'À', E: 'È', I: 'Ì', O: 'Ò', U: 'Ù' },
+  '¨': { a: 'ä', e: 'ë', i: 'ï', o: 'ö', u: 'ü', y: 'ÿ', A: 'Ä', E: 'Ë', I: 'Ï', O: 'Ö', U: 'Ü' },
+  '´': { a: 'á', e: 'é', i: 'í', o: 'ó', u: 'ú', A: 'Á', E: 'É', I: 'Í', O: 'Ó', U: 'Ú' },
+};
+function deadChar(e) {
+  // la touche morte ne dit pas laquelle : on la déduit de sa position (clavier CH)
+  if (e.code === 'Equal') return e.altKey || e.getModifierState?.('AltGraph') ? '´' : e.shiftKey ? '`' : '^';
+  if (e.code === 'BracketRight') return '¨';
+  return null;
+}
+
+export function openKeyboard(input, { label, onSubmit, suggest } = {}) {
+  let mode = 'lower';
+  const val = h('div.val', { text: input.value });
+  const sugBox = h('div.suggest', { 'data-group': '' });
+  const keys = h('div.keys', { 'data-group': '' });
+  const setVal = (v) => {
+    input.value = v;
+    val.textContent = v;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    refreshSuggest();
+  };
+  const refreshSuggest = async () => {
+    if (!suggest) return;
+    const list = await suggest(input.value);
+    sugBox.replaceChildren(...(list || []).slice(0, 6).map((s) => h('button.chip.f', { onclick: () => { setVal(s); submit(); } }, s)));
+  };
+  const build = () => {
+    keys.replaceChildren();
+    for (const row of ROWS[mode]) for (const ch of row) keys.append(h('button.key.f', { onclick: () => setVal(input.value + ch) }, ch));
+    keys.append(
+      h('button.key.f.mod.w2', { onclick: () => { mode = mode === 'lower' ? 'upper' : 'lower'; build(); } , html: icon('shift') }),
+      h('button.key.f.w4', { onclick: () => setVal(input.value + ' '), html: icon('space') }),
+      h('button.key.f.mod.w2', { onclick: () => setVal(input.value.slice(0, -1)), html: icon('backspace') }),
+      h('button.key.f.mod.w2', { onclick: () => setVal(''), text: 'Effacer' }),
+      h('button.key.f.go.w2', { onclick: () => submit(), html: icon('check') }),
+    );
+  };
+  build();
+  const osk = h('div.osk.glass.glass-strong.blur', {},
+    h('div.preview', {}, label ? h('span.label', { text: label }) : null, val), sugBox, keys);
+  const wrap = h('div.osk-wrap', {}, osk);
+  overlays().append(wrap);
+  const prev = focused();
+  const layer = pushLayer({
+    root: osk,
+    onBack: () => close(),
+    onKey: (a) => {
+      if (a === 'playpause') { setVal(input.value + ' '); return true; }
+      return false;
+    },
+  });
+  // Clavier physique : on peut taper directement, en même temps que le clavier à l'écran
+  // (les flèches et OK continuent de naviguer sur les touches virtuelles).
+  let typed = false, dead = null;
+  const onPhys = (e) => {
+    if (e.ctrlKey || e.metaKey || e.isComposing) return;
+    let ch = null;
+    if (e.key === 'Dead') { dead = deadChar(e); e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (e.key.length === 1) {
+      ch = e.key;
+      if (dead) { ch = DEAD[dead]?.[ch] || (ch === ' ' ? dead : dead + ch); dead = null; }
+    } else if (e.key === 'Backspace' && input.value) {
+      setVal(input.value.slice(0, -1));
+    } else if (e.key === 'Delete') {
+      setVal('');
+    } else if (e.key === 'Enter' && typed) {
+      submit();
+    } else return;                                   // flèches, Échap, OK… : navigation normale
+    if (ch !== null) { typed = true; setVal(input.value + ch); }
+    e.preventDefault(); e.stopImmediatePropagation();
+  };
+  window.addEventListener('keydown', onPhys, true);
+  const onText = (m) => setVal(m.replace ? m.text : input.value + m.text);   // téléphone : le texte remplace la requête
+  const onBs = () => setVal(input.value.slice(0, -1));
+  const onEnter = () => submit();
+  const offs = [bus.on('remote:text', onText), bus.on('remote:backspace', onBs), bus.on('remote:enter', onEnter)];
+  // clic à côté du clavier (une vidéo des résultats, un autre onglet…) : le clavier s'en va
+  const onDown = (e) => { if (!osk.contains(e.target)) close(true); };
+  document.addEventListener('pointerdown', onDown, true);
+  // une vidéo ou une autre fenêtre s'ouvre par-dessus : idem
+  const watch = new MutationObserver(() => {
+    if ([...overlays().children].some((n) => n !== wrap && n.matches('.player, .photo-viewer'))) close(true);
+  });
+  watch.observe(overlays(), { childList: true });
+  let closed = false;
+  function close(away = false) {
+    if (closed) return;
+    closed = true;
+    offs.forEach((f) => f());
+    document.removeEventListener('pointerdown', onDown, true);
+    window.removeEventListener('keydown', onPhys, true);
+    watch.disconnect();
+    wrap.remove();
+    popLayer(layer);
+    if (!away && prev && prev.isConnected) focus(prev);
+  }
+  function submit() {
+    close();
+    input.dispatchEvent(new CustomEvent('submit', { bubbles: true }));
+    onSubmit && onSubmit(input.value);
+  }
+  refreshSuggest();
+  return { close };
+}
+
+bus.on('osk:open', (input) => openKeyboard(input, { label: input.dataset.label || input.placeholder, suggest: input._suggest }));
+
+// ------------------------------------------------------------------ OSD volume
+let osdTimer;
+export function showVolume(vol) {
+  let el = $('.osd-volume');
+  if (!el) {
+    el = h('div.osd-volume.glass.glass-strong', {}, h('div.ico'), h('div.track', {}, h('i')), h('div.v'));
+    overlays().append(el);
+  }
+  el.querySelector('.ico').innerHTML = icon(vol.muted || vol.level === 0 ? 'mute' : vol.level < 45 ? 'volumeLow' : 'volume');
+  el.querySelector('.track i').style.height = (vol.muted ? 0 : vol.level) + '%';
+  el.querySelector('.v').textContent = vol.muted ? 'Muet' : vol.level;
+  el.classList.add('show');
+  clearTimeout(osdTimer);
+  osdTimer = setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+// ------------------------------------------------------------------ alimentation
+export function powerMenu() {
+  let m;
+  const act = async (action, label) => {
+    m.close();
+    const r = await api.post('/api/system/power', { action });
+    toast(r.simulated ? `${label} (simulation en mode dev)` : label, { ico: 'power' });
+  };
+  const btn = (ico, label, action, off) => h('button.pbtn.f' + (off ? '.off' : ''), { onclick: () => act(action, label) },
+    h('div.pi', { html: icon(ico) }), h('span', { text: label }));
+  m = modal(h('div', {},
+    h('h2', { text: 'Alimentation' }), h('p', { text: 'Que voulez-vous faire ?' }),
+    h('div.power-grid', { 'data-group': '' },
+      btn('moon', 'Mettre en veille', 'suspend'),
+      btn('tv', 'Éteindre l\'écran', 'screen_off'),
+      btn('refresh', 'Relancer l\'interface', 'restart_shell'),
+      btn('restart', 'Redémarrer', 'reboot', true),
+      btn('power', 'Éteindre', 'poweroff', true))), { wide: true });
+}

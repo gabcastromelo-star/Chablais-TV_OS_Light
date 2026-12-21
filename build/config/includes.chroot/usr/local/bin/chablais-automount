@@ -1,0 +1,20 @@
+#!/bin/sh
+# Monte les clés USB / disques externes dans /media/<label> (lecture pour l'app Fichiers).
+# Appelé par udev : chablais-automount add|remove /dev/sdX1
+ACTION="$1"; DEV="$2"; NAME="$(basename "$DEV")"
+case "$ACTION" in
+  add)
+    LABEL="$(blkid -o value -s LABEL "$DEV" 2>/dev/null | tr ' /' '__')"; LABEL="${LABEL:-$NAME}"
+    DIR="/media/$LABEL"; mkdir -p "$DIR"
+    UIDN="$(id -u chablais)"; GIDN="$(id -g chablais)"
+    TYPE="$(blkid -o value -s TYPE "$DEV")"
+    case "$TYPE" in
+      vfat|exfat|ntfs|ntfs3) OPTS="uid=$UIDN,gid=$GIDN,umask=022" ;;
+      *) OPTS="" ;;
+    esac
+    systemd-mount --no-block --collect -o "${OPTS:-defaults},noatime" "$DEV" "$DIR" ;;
+  remove)
+    systemd-umount "$DEV" 2>/dev/null
+    for d in /media/*; do [ -d "$d" ] && ! mountpoint -q "$d" && rmdir "$d" 2>/dev/null; done ;;
+esac
+exit 0

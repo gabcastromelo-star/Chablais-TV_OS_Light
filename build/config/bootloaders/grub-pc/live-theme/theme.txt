@@ -1,0 +1,81 @@
+# Thème GRUB « Chablais » : clair, vert et orange, comme l'interface.
+desktop-image: "splash.png"
+desktop-color: "#f4faf5"
+title-text: ""
+terminal-font: "DejaVu Sans Regular 16"
+
++ label {
+	top = 30%
+	left = 0
+	width = 100%
+	height = 52
+	align = "center"
+	text = "Chablais OS"
+	font = "DejaVu Sans Bold 40"
+	color = "#18261e"
+}
+
++ label {
+	top = 30%+58
+	left = 0
+	width = 100%
+	height = 28
+	align = "center"
+	text = "La télévision de votre iMac"
+	font = "DejaVu Sans Regular 20"
+	color = "#5b6b62"
+}
+
++ boot_menu {
+	left = 32%
+	width = 36%
+	top = 47%
+	height = 36%
+	item_font = "DejaVu Sans Regular 20"
+	selected_item_font = "DejaVu Sans Bold 20"
+	item_color = "#18261e"
+	selected_item_color = "#ffffff"
+	item_height = 46
+	item_padding = 20
+	item_spacing = 8
+	icon_width = 0
+	icon_height = 0
+	item_icon_space = 0
+	selected_item_pixmap_style = "select_*.png"
+	scrollbar = false
+}
+
++ progress_bar {
+	id = "__timeout__"
+	left = 40%
+	width = 20%
+	top = 86%
+	height = 6
+	show_text = false
+	fg_color = "#2fb36b"
+	bg_color = "#dbe8df"
+	border_color = "#dbe8df"
+}
+
++ label {
+	id = "__timeout__"
+	top = 86%+14
+	left = 0
+	width = 100%
+	height = 24
+	align = "center"
+	text = "Démarrage automatique dans %d s"
+	font = "DejaVu Sans Regular 16"
+	color = "#5b6b62"
+}
+
++ label {
+	top = 100%-44
+	left = 0
+	width = 100%
+	height = 24
+	align = "center"
+	text = "↑ ↓  choisir     ·     Entrée  démarrer     ·     maintenez Alt au démarrage du Mac pour revenir ici"
+	font = "DejaVu Sans Regular 16"
+	color = "#8a978f"
+}

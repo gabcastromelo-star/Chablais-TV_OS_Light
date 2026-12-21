@@ -1,0 +1,120 @@
+#!/bin/sh
+# Configuration de l'image Chablais OS (exécuté dans le chroot par live-build).
+set -e
+echo "[chablais] configuration du système"
+
+# --- utilisateur kiosque (live-config crée aussi « chablais » en session live)
+if ! id chablais >/dev/null 2>&1; then
+  useradd -m -s /bin/bash -G audio,video,input,render,plugdev,netdev chablais
+  echo 'chablais:chablais' | chpasswd
+fi
+mkdir -p /home/chablais/Vidéos /home/chablais/Musique /home/chablais/Images /home/chablais/Documents
+chown -R chablais:chablais /home/chablais
+install -d -o chablais -g chablais /var/lib/chablais
+# linger : session utilisateur (PipeWire, /run/user/UID) active dès le boot
+mkdir -p /var/lib/systemd/linger && touch /var/lib/systemd/linger/chablais
+
+# --- langue, clavier suisse romand, fuseau
+sed -i 's/^# *\(fr_CH.UTF-8\)/\1/; s/^# *\(fr_FR.UTF-8\)/\1/; s/^# *\(en_US.UTF-8\)/\1/' /etc/locale.gen
+locale-gen
+update-locale LANG=fr_CH.UTF-8
+ln -sf /usr/share/zoneinfo/Europe/Zurich /etc/localtime
+# clavier Apple suisse romand (disposition Macintosh) : console et X, copié aussi sur le disque installé
+cat > /etc/default/keyboard <<'KBD'
+XKBMODEL="pc105"
+XKBLAYOUT="ch"
+XKBVARIANT="fr_mac"
+XKBOPTIONS=""
+BACKSPACE="guess"
+KBD
+
+# --- venv Python : modules Debian + yt-dlp à jour (YouTube change souvent)
+python3 -m venv --system-site-packages /opt/chablais/venv
+# [default] ajoute yt-dlp-ejs : scripts de déchiffrement YouTube exécutés par deno (sans eux, plus de vidéo)
+/opt/chablais/venv/bin/pip install --no-cache-dir -U "yt-dlp[default]"
+chown -R chablais:chablais /opt/chablais/venv
+
+# --- deno : moteur JavaScript utilisé par yt-dlp pour les signatures YouTube
+DENO_URL="https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip"
+if curl -fsSL "$DENO_URL" -o /tmp/deno.zip; then
+  unzip -o -q /tmp/deno.zip -d /usr/local/bin && chmod 755 /usr/local/bin/deno && rm /tmp/deno.zip
+else
+  echo "[chablais] deno indisponible : yt-dlp fonctionnera en mode dégradé"
+fi
+
+# --- UxPlay 1.71 (code AirPlay) : compilé par build.sh dans /usr/local/bin ; le paquet
+# Debian (1.62) reste installé pour ses bibliothèques et greffons GStreamer.
+if [ -x /usr/local/bin/uxplay ] && ldd /usr/local/bin/uxplay | grep -q 'not found'; then
+  echo "[chablais] UxPlay compilé incompatible : version Debian, sans code"; rm -f /usr/local/bin/uxplay
+fi
+
+# --- dépôt Google Chrome (Widevine pour Netflix, Disney+, Sunrise TV, Play RTS protégé)
+install -d -m 0755 /etc/apt/keyrings
+if curl -fsSL https://dl.google.com/linux/linux_signing_key.pub | gpg --dearmor -o /etc/apt/keyrings/google-chrome.gpg 2>/dev/null \
+   || curl -fsSL https://dl.google.com/linux/linux_signing_key.pub -o /etc/apt/keyrings/google-chrome.asc; then
+  KEY=/etc/apt/keyrings/google-chrome.gpg; [ -s "$KEY" ] || KEY=/etc/apt/keyrings/google-chrome.asc
+  echo "deb [arch=amd64 signed-by=$KEY] https://dl.google.com/linux/chrome/deb/ stable main" > /etc/apt/sources.list.d/google-chrome.list
+  if [ -f /etc/chablais/.bake-chrome ]; then
+    apt-get update && apt-get install -y google-chrome-stable && rm -f /etc/chablais/.bake-chrome
+  fi
+fi
+
+# --- services
+systemctl enable chablais-server.service chablais-kiosk.service chablais-firstboot.service \
+  chablais-ytdlp-update.timer NetworkManager.service avahi-daemon.service
+systemctl disable getty@tty1.service || true
+systemctl set-default graphical.target
+# ssh désactivé par défaut (activable dans Paramètres > Système ou avec systemctl)
+systemctl disable ssh.service || true
+
+# --- sudo sans mot de passe pour les seules commandes dont le serveur a besoin
+cat > /etc/sudoers.d/chablais <<'EOF'
+chablais ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot, /usr/bin/systemctl suspend, /usr/bin/systemctl hibernate, /usr/bin/systemctl restart chablais-kiosk.service, /usr/local/bin/chablais-install
+EOF
+chmod 0440 /etc/sudoers.d/chablais
+
+# --- Plymouth : thème Chablais par défaut
+plymouth-set-default-theme chablais || true
+sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3 vt.global_cursor_default=0"/' /etc/default/grub 2>/dev/null || true
+
+# --- services superflus pour une TV (allègent le démarrage et les réveils disque)
+systemctl enable zramswap.service earlyoom.service || true
+for u in apt-daily.timer apt-daily-upgrade.timer man-db.timer e2scrub_all.timer e2scrub_reap.service \
+         NetworkManager-wait-online.service; do
+  systemctl disable "$u" 2>/dev/null || true
+done
+
+# --- allègement : documentation, pages de manuel, traductions inutiles
+# (règle dpkg conservée pour les paquets ajoutés plus tard, ex. Google Chrome)
+cat > /etc/dpkg/dpkg.cfg.d/01-chablais-allege <<'EOF'
+path-exclude /usr/share/doc/*
+path-include /usr/share/doc/*/copyright
+path-exclude /usr/share/man/*
+path-exclude /usr/share/info/*
+path-exclude /usr/share/lintian/*
+path-exclude /usr/share/locale/*
+path-include /usr/share/locale/fr/*
+path-include /usr/share/locale/pt/*
+path-include /usr/share/locale/en/*
+path-include /usr/share/locale/de/*
+path-include /usr/share/locale/it/*
+path-include /usr/share/locale/locale.alias
+EOF
+find /usr/share/doc -mindepth 1 ! -type d ! -name copyright -delete 2>/dev/null || true
+find /usr/share/doc -mindepth 1 -type d -empty -delete 2>/dev/null || true
+find /usr/share/man /usr/share/info /usr/share/lintian /usr/share/help -mindepth 1 -delete 2>/dev/null || true
+find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name fr ! -name pt ! -name en ! -name de ! -name it \
+  -exec rm -r {} + 2>/dev/null || true
+# traductions de Chromium : on garde celles de l'interface
+if [ -d /usr/lib/chromium/locales ]; then
+  find /usr/lib/chromium/locales -name '*.pak' ! -name 'fr.pak' ! -name 'pt-PT.pak' ! -name 'en-US.pak' \
+    ! -name 'de.pak' ! -name 'it.pak' -delete
+fi
+# caches
+find /opt/chablais -name '__pycache__' -type d -prune -exec rm -r {} + 2>/dev/null || true
+apt-get clean
+# précompilation Python (démarrage du serveur plus rapide sur un système en lecture seule)
+python3 -m compileall -q /opt/chablais/server >/dev/null 2>&1 || true
+
+chmod 755 /usr/local/bin/chablais-* /usr/lib/systemd/system-sleep/chablais /etc/grub.d/42_chablais_sans_echec
+echo "[chablais] terminé"

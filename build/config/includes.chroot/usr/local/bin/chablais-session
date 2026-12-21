@@ -1,0 +1,113 @@
+#!/bin/bash
+# Session X de Chablais OS : aucun bureau, aucun gestionnaire de fenêtres.
+# Un seul client plein écran : le shell HTML servi par chablais-server.
+. /etc/chablais/kiosk.conf 2>/dev/null || true
+ENGINE="${ENGINE:-chromium}"; URL="${URL:-http://localhost:8080/}"
+# entrée « Mode sans échec » du menu de démarrage : rendu logiciel
+grep -qw "chablais.safe=1" /proc/cmdline && GPU=0
+
+# pas d'extinction automatique (gérée par le shell), mais DPMS actif : « Éteindre l'écran » fonctionne
+xset s off s noblank +dpms dpms 0 0 0
+xsetroot -solid '#000000' 2>/dev/null
+xhost +SI:localuser:chablais >/dev/null # le serveur (même utilisateur) pilote X : mpv, xset, xdotool
+[ -n "$MODE" ] && xrandr --output "$(xrandr | awk '/ connected/{print $1; exit}')" --mode "$MODE"
+[ "${HIDE_CURSOR_AFTER:-2}" != 0 ] && unclutter --timeout "${HIDE_CURSOR_AFTER:-2}" --jitter 5 --ignore-scrolling &
+
+# Sans gestionnaire de fenêtres, Chromium ne peut pas se mettre en plein écran tout
+# seul (--kiosk demande le plein écran au gestionnaire, absent) : il garde une
+# fenêtre par défaut, souvent sur une partie de l'écran. On lui donne donc
+# explicitement la position et la taille réelles de l'écran.
+screen_size() {
+  xrandr 2>/dev/null | sed -n 's/.* current \([0-9]*\) x \([0-9]*\),.*/\1,\2/p' | head -1
+}
+SIZE="$(screen_size)"
+[ -n "$SIZE" ] || SIZE="$(xwininfo -root 2>/dev/null | awk '/Width:/{w=$2} /Height:/{h=$2} END{if(w)print w","h}')"
+SIZE="${SIZE:-1920,1080}"
+PROFILE="$HOME/.local/share/chablais/shell"
+# mots de passe enregistrés par le navigateur : supprimés (gestionnaire désactivé par politique)
+rm -f "$PROFILE"/*/"Login Data"* 2>/dev/null || true
+# oublier la taille de fenêtre mémorisée par Chromium : elle primerait sur --window-size
+forget_placement() {
+  local prefs="$PROFILE/Default/Preferences"
+  [ -f "$prefs" ] || return 0
+  python3 - "$prefs" <<'PY' 2>/dev/null || true
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d.get("browser", {}).pop("window_placement", None)
+d.get("browser", {}).pop("app_window_placement", None)
+json.dump(d, open(p, "w"))
+PY
+}
+
+server_up() { curl -fs --max-time 3 -o /dev/null "${URL}api/state"; }
+# attendre le serveur : premier démarrage sur un disque dur lent, installation de
+# Google Chrome en parallèle… jusqu'à 2 minutes (sinon la page resterait en erreur)
+for _ in $(seq 1 240); do server_up && break; sleep 0.5; done
+
+GPU_FLAGS="--ignore-gpu-blocklist --enable-gpu-rasterization --enable-zero-copy --enable-features=VaapiVideoDecoder,CanvasOopRasterization"
+[ "${GPU:-1}" = 0 ] && GPU_FLAGS="--disable-gpu"
+COMMON="--kiosk --app=$URL --start-fullscreen --window-position=0,0 --window-size=$SIZE
+  --force-device-scale-factor=1 --no-first-run --noerrdialogs --disable-infobars --disable-translate
+  --disable-features=Translate,MediaRouter,OptimizationHints,AutofillServerCommunication,InterestFeedContentSuggestions,GlobalMediaControls,HardwareMediaKeyHandling,SpareRendererForSitePerProcess,CalculateNativeWinOcclusion,DialMediaRouteProvider,site-per-process,IsolateOrigins
+  --disable-session-crashed-bubble
+  --check-for-update-interval=31536000 --autoplay-policy=no-user-gesture-required
+  --overscroll-history-navigation=0 --disable-pinch --password-store=basic
+  --user-data-dir=$PROFILE --disk-cache-size=33554432 --media-cache-size=16777216
+  --renderer-process-limit=2 --disable-background-networking --disable-sync --disable-breakpad
+  --disable-component-update --no-default-browser-check
+  --disable-site-isolation-trials --process-per-site --disable-extensions --disable-default-apps
+  --disable-domain-reliability --disable-client-side-phishing-detection --metrics-recording-only
+  --no-pings --disable-hang-monitor --disable-print-preview --disable-speech-api
+  --js-flags=--max-old-space-size=512"
+
+launch() {
+  case "$ENGINE" in
+    cog)    exec cog --platform=x11 "$URL" ;;
+    chrome) exec google-chrome-stable $COMMON $GPU_FLAGS ;;
+    *)      exec chromium $COMMON $GPU_FLAGS ;;
+  esac
+}
+
+software() {
+  [ "$GPU_FLAGS" = "--disable-gpu" ] && return
+  logger -t chablais-session "$1 : passage en rendu logiciel"
+  GPU_FLAGS="--disable-gpu"
+}
+
+# Relance automatique. Le shell signale qu'il est affiché (/api/shell/ready) :
+# sans ce signal après 2 minutes (écran blanc : page d'erreur si le serveur est
+# arrivé trop tard, rendu bloqué), le moteur web est relancé ; si le serveur
+# répond mais que l'interface ne s'affiche toujours pas, on passe en rendu
+# logiciel. Après 3 plantages rapides aussi (pilote Radeon capricieux).
+FAILS=0; BLANK=0
+while true; do
+  START=$(date +%s)
+  forget_placement
+  launch &
+  PID=$!
+  shown=0
+  for _ in $(seq 1 120); do
+    kill -0 "$PID" 2>/dev/null || break
+    t="$(curl -fs --max-time 2 "${URL}api/shell/ready" 2>/dev/null)"
+    if [ -n "$t" ] && [ "$t" -ge "$START" ] 2>/dev/null; then shown=1; break; fi
+    sleep 1
+  done
+  if [ $shown = 0 ] && kill -0 "$PID" 2>/dev/null; then
+    if server_up; then
+      BLANK=$((BLANK + 1))
+      logger -t chablais-session "interface non affichée après 2 min ($BLANK) : relance de $ENGINE"
+      [ "$BLANK" -ge 2 ] && software "écran blanc répété"
+    else
+      logger -t chablais-session "serveur injoignable : relance de $ENGINE"
+    fi
+    kill "$PID" 2>/dev/null
+    for _ in 1 2 3 4 5; do kill -0 "$PID" 2>/dev/null || break; sleep 1; done
+    kill -9 "$PID" 2>/dev/null
+  fi
+  [ $shown = 1 ] && BLANK=0
+  wait "$PID" 2>/dev/null
+  if [ $(( $(date +%s) - START )) -lt 20 ]; then FAILS=$((FAILS + 1)); else FAILS=0; fi
+  if [ "$FAILS" -ge 3 ]; then software "plantages répétés"; FAILS=0; fi
+  sleep 1
+done

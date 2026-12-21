@@ -1,0 +1,12 @@
+[Unit]
+Description=Mise à jour de yt-dlp (YouTube change régulièrement)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=chablais
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=10min
+ExecStart=/opt/chablais/venv/bin/pip install --no-cache-dir -q -U "yt-dlp[default]"

@@ -1,0 +1,82 @@
+// TV en direct (IPTV, playlists M3U) : catégories, favoris, zapping.
+import { h, imgEl } from '../core/dom.js';
+import { icon } from '../core/icons.js';
+import { api } from '../core/api.js';
+import { os } from '../core/os.js';
+import { spinner, empty, button, toast, openKeyboard } from '../core/ui.js';
+import { playVideo } from '../core/player.js';
+import { focus } from '../core/nav.js';
+
+os.register({
+  id: 'tv', name: 'TV', icon: 'tv', order: 5,
+  tile: 'linear-gradient(140deg,#6fdca0 0%,#2fb36b 45%,#16804a 100%)', shadow: 'rgba(29,145,82,.32)',
+  create(ctx) {
+    let chans = [], group = '★', filter = '';
+    const cats = h('div.tv-cats.glass', { 'data-group': '' });
+    const grid = h('div.grid.c5.tv-grid');
+    const layout = h('div.tv-layout', {}, cats, h('div.tv-main', {}, grid));
+    ctx.body.append(layout);
+    const search = h('input', { placeholder: 'Chercher une chaîne', 'data-label': 'Chaîne' });
+    search.addEventListener('input', () => { filter = search.value.toLowerCase(); renderGrid(); });
+    ctx.slot.append(h('div.field.glass.f', { style: { minWidth: '22rem' }, onclick: () => openKeyboard(search, { label: 'Chaîne' }) }, h('span', { html: icon('search'), style: { display: 'contents' } }), search),
+      button('', { ico: 'refresh', onClick: () => load() }));
+
+    const favs = () => os.config.iptv_favorites || [];
+    const isFav = (c) => favs().includes(c.url);
+    const toggleFav = async (c) => {
+      const list = isFav(c) ? favs().filter((u) => u !== c.url) : [...favs(), c.url];
+      await os.saveConfig({ iptv_favorites: list });
+      toast(isFav(c) ? `${c.name} ajoutée aux favoris` : `${c.name} retirée des favoris`, { ico: 'star' });
+      renderGrid();
+    };
+    const visible = () => chans.filter((c) => (group === '★' ? isFav(c) : group === '∗' || c.group === group) && (!filter || c.name.toLowerCase().includes(filter)));
+
+    const play = (c) => {
+      const list = visible();
+      const i = list.indexOf(c);
+      playVideo({ hls: c.url, src: /\.(mp4|webm)(\?|$)/.test(c.url) ? c.url : null, mpvUrl: c.url, live: true, title: c.name, subtitle: c.group, poster: null,
+        next: list.length > 1 ? () => play(list[(i + 1) % list.length]) : null });
+    };
+
+    const chanCard = (c) => {
+      const b = h('button.tv-card.glass.f.lift', { onclick: () => play(c) },
+        h('div.tv-logo', {}, c.logo ? imgEl(c.logo, c.name) : h('span', { text: c.name.slice(0, 2).toUpperCase() })),
+        h('div.t.ellipsis', { text: c.name }), h('div.s.ellipsis.muted', { text: c.group }),
+        isFav(c) ? h('div.tv-star', { html: icon('star') }) : null);
+      b.addEventListener('contextmenu', (e) => { e.preventDefault(); toggleFav(c); });
+      return b;
+    };
+
+    function renderCats() {
+      const groups = [...new Set(chans.map((c) => c.group))].sort((a, b) => a.localeCompare(b, 'fr'));
+      const mk = (id, label, ico) => h('button.tv-cat.f' + (group === id ? '.selected' : ''), { onclick: () => { group = id; renderCats(); renderGrid(); } },
+        ico ? h('span', { html: icon(ico), style: { display: 'contents' } }) : null, h('span.ellipsis', { text: label }));
+      cats.replaceChildren(mk('★', 'Favoris', 'star'), mk('∗', 'Toutes', 'grid'), ...groups.map((g) => mk(g, g)));
+    }
+    function renderGrid() {
+      const list = visible();
+      ctx.setSub(`${list.length} chaîne${list.length > 1 ? 's' : ''} · ▶❚❚ sur une chaîne : favori`);
+      grid.replaceChildren(...(list.length ? list.slice(0, 300).map(chanCard)
+        : [h('div', { style: { gridColumn: '1 / -1' } }, empty('star', group === '★' ? 'Pas encore de favoris' : 'Aucune chaîne', group === '★' ? 'Sur une chaîne, appuyez sur Lecture/Pause pour l\'ajouter aux favoris.' : 'Modifiez la playlist M3U dans Paramètres › Lecture.'))]));
+    }
+    async function load() {
+      grid.replaceChildren(spinner());
+      chans = await api.get('/api/iptv/channels').catch(() => []);
+      if (!favs().length) group = '∗';
+      renderCats(); renderGrid();
+      if (os.current === 'tv') { const f = grid.querySelector('.f'); f && focus(f); }
+    }
+    load();
+    return {
+      onKey: (a, el) => {
+        if (a === 'playpause' && el?.classList.contains('tv-card')) {
+          const name = el.querySelector('.t').textContent;
+          const c = visible().find((x) => x.name === name);
+          if (c) toggleFav(c);
+          return true;
+        }
+        return false;
+      },
+    };
+  },
+});

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Chablais
+Description=Démarrage de Chablais OS
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/chablais
+ScriptFile=/usr/share/plymouth/themes/chablais/chablais.script

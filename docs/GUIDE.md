@@ -1,0 +1,189 @@
+# Guide d'utilisation de Chablais OS
+
+Ce guide décrit l'usage quotidien de la TV. Pour l'installation sur l'iMac, voir [INSTALL.md](INSTALL.md) ;
+pour l'architecture, [DESIGN.md](DESIGN.md).
+
+## 1. Piloter la TV
+
+Trois façons de piloter, utilisables en même temps :
+
+| | Naviguer | OK | Retour | Accueil | Lecture / pause |
+|---|---|---|---|---|---|
+| **Clavier** | flèches | Entrée | Échap ou Retour arrière | Origine ou F1 | Espace |
+| **Apple Remote** (dans les menus) | + / − = ↑ ↓, ◀◀ ▶▶ = ← → | ▶‖ | Menu | — | ▶‖ (pendant une lecture) |
+| **Téléphone** | croix ou pavé tactile | OK | ⟲ | ⌂ | ▶‖ |
+
+- La **souris** et le **pavé tactile du Mac** marchent aussi : pointer, cliquer, molette (une rangée horizontale
+  défile de gauche à droite quand le pointeur est dessus).
+- Les **touches de volume** du clavier (y compris celles du clavier Apple) règlent le son de la TV.
+- La navigation Apple Remote se désactive dans **Paramètres › Personnalisation › Navigation Apple Remote**.
+
+## 2. Accueil
+
+- Salutation, heure, date et météo de votre ville.
+- **Reprendre sur YouTube** : la dernière vidéo, là où vous l'aviez laissée.
+- **Applications** : vos favoris. L'ordre et la liste se règlent dans **Paramètres › Accueil**.
+- **En direct** : les widgets RTS, RTP, Sport (résultats de football) et 20 minutes. Dans **Paramètres › Accueil**,
+  chacun peut être affiché ou masqué, placé en haut ou tout en bas, et déplacé.
+- La barre du haut : retour à l'accueil (logo), lecture en cours, téléphones connectés, météo, réseau, horloge.
+
+## 3. Applications
+
+### YouTube
+Accueil, recherche avec suggestions, chaînes, abonnements et historique (sans compte Google), reprise.
+Deux lecteurs (**Paramètres › Lecture › Lecteur vidéo**) :
+
+- **Lecteur intégré (HTML5)** : démarrage immédiat. Jusqu'à la **qualité YouTube maximale** choisie
+  (720p par défaut), avec l'image et le son téléchargés séparément puis synchronisés. L'interrupteur
+  **Haute qualité du lecteur intégré** désactivé : flux simple en 360p (le plus léger), sans bouton
+  « Haute qualité » ni passage automatique à mpv.
+- **mpv** : jusqu'à la qualité maximale choisie, décodage optimisé, commandes aux couleurs du thème.
+- **Automatique** (par défaut) : mpv pour la HD et la TV, le lecteur intégré sinon.
+
+**Qualité YouTube maximale** (Paramètres › Lecture) : 360p, 480p, **720p** (recommandé sur l'iMac 2007),
+1080p (peut saccader, souvent en 60 images/s) ou 1440p. La définition choisie est respectée ; à définition
+égale, la version à 30 images/s est préférée. Le 1440p n'existe chez YouTube qu'en VP9 : trop lourd pour un
+Core 2 Duo (et l'écran de l'iMac fait 1920×1200), il est prévu pour un ordinateur plus récent.
+
+Pendant la lecture : pause, avance et recul, **sous-titres** au choix, **vitesse** de lecture. Retour ou Échap
+ferme le lecteur.
+
+### Play RTS et RTP Play
+Interfaces natives : directs, à la une, émissions, thèmes, recherche, reprise. Les contenus protégés
+(films, directs RTS 1 et RTS 2) s'ouvrent dans le site Play RTS, plein écran, via Google Chrome.
+RTP signale les chaînes géo-bloquées ou chiffrées.
+
+### Netflix, Disney+, Sunrise TV, Spotify
+Sites officiels plein écran dans **Google Chrome**, qui fournit le module de lecture protégée (Widevine).
+Connectez-vous une fois (clavier du téléphone pratique) : la session est mémorisée.
+
+- **Ouvrir** : la fenêtre apparaît en ≈ 0,1 s, car Chrome reste prêt en arrière-plan (≈ 150 Mo de mémoire ;
+  désactivable dans **Paramètres › Lecture › Ouverture rapide**).
+- **Revenir à Chablais** : touche Accueil (téléphone, clavier ou Apple Remote), ou amener la souris tout en haut
+  à gauche puis « Quitter ».
+- Sans Google Chrome, ces services **chargent en boucle sans rien afficher** : construisez l'ISO avec
+  `.\build\build.ps1 -Chrome`, ou laissez la TV l'installer au premier démarrage avec Internet.
+- Le gestionnaire de mots de passe de Chrome est désactivé : Chrome ne propose pas d'enregistrer vos mots de passe.
+
+### Médias
+Une app, quatre onglets :
+
+- **Musique** : titres, albums, artistes, lecture en cours.
+- **Vidéos** : récentes et dossiers.
+- **Photos** : toutes les photos ou par album, diaporama. Les photos envoyées depuis un téléphone sont dans
+  l'album **Téléphone**.
+- **Fichiers** : dossiers personnels et clés USB (montées automatiquement).
+
+Changer d'onglet referme la sous-page ouverte (album, dossier). Copiez vos fichiers dans
+`/home/chablais/Musique`, `Vidéos` et `Images`, ou branchez une clé USB.
+
+### Radio
+Onglets **Populaires**, **Favoris**, **Genres**, **Rechercher** (Radio Browser) et **Podcasts** :
+abonnements, classement et recherche (annuaire Apple Podcasts), épisodes lus depuis le flux RSS.
+Le pays des radios se règle dans **Paramètres › Lecture**.
+
+### TV
+Chaînes IPTV d'une liste M3U (par défaut celle d'iptv-org pour la France), modifiable dans
+**Paramètres › Lecture › Playlist TV**.
+
+### Téléphone
+Deux onglets : **Projection** et **Télécommande** (voir les sections 4 et 5).
+
+### Jeux
+Tous se jouent à la télécommande. Pendant Serpent, Blocs et Solitaire, la télécommande du téléphone affiche
+la croix même si elle est en mode pavé tactile.
+
+| Jeu | Commandes |
+|---|---|
+| **Serpent** | flèches pour diriger, ▶‖ pause, OK pour rejouer |
+| **Blocs** | ← → déplacer, ↑ tourner, ↓ descendre, OK faire tomber, ▶‖ pause. Une ligne complète s'efface, le jeu accélère toutes les 10 lignes |
+| **Memory** | flèches et OK pour retourner les cartes |
+| **Solitaire** (Klondike) | souris : glisser-déposer, double-clic vers les fondations. Télécommande : flèches, OK prendre puis poser, Retour reposer la carte, ▶‖ vers les fondations, ⏮ annuler |
+
+### Météo, Horloge, Navigateur, Infos système
+- **Météo** : prévisions Open-Meteo, lever et coucher du soleil. La ville se change dans l'app ou dans
+  **Paramètres › Région & heure**.
+- **Horloge** : horloges du monde, alarmes, minuteur.
+- **Navigateur** : recherche (DuckDuckGo, puis Wikipédia en secours) avec résultats lisibles à la télécommande,
+  pages en mode lecture.
+- **Infos système** : processeur, mémoire, carte graphique, réseau, versions.
+
+## 4. Projection depuis un téléphone
+
+### Recopier l'écran d'un iPhone, iPad ou Mac (AirPlay)
+1. Même Wi-Fi que la TV.
+2. Centre de contrôle › **Recopie de l'écran** › choisir le nom de la TV (« Chablais TV » par défaut).
+3. Saisir le **code de la TV** (demandé une seule fois par appareil).
+
+La recopie s'ouvre dans l'app **Téléphone › Projection**, dans un cadre 16:9 :
+
+- **Plein écran** agrandit la recopie ; **Retour** la remet dans le cadre.
+- Dans le cadre, **Retour** ou **Arrêter la recopie** la coupe ; le bouton du téléphone aussi.
+- Ouvrir une autre app pendant la recopie la passe en plein écran.
+
+La recopie se désactive dans l'onglet Projection (« Désactiver la recopie ») ou dans **Paramètres › Réseau**.
+
+### Envoyer des photos, des vidéos ou un lien (iPhone et Android)
+Scannez le QR code de l'onglet **Projection** : il ouvre la télécommande directement sur « Projeter sur la TV »
+et contient le code. Choisissez des photos, une vidéo, ou collez un lien (YouTube, article…) : tout s'affiche
+aussitôt. Les fichiers restent dans **Médias › Photos › Téléphone**.
+
+## 5. Télécommande du téléphone
+
+1. Même Wi-Fi que la TV.
+2. Scannez le QR code de **Téléphone › Télécommande** (ou ouvrez `http://<nom-de-la-tv>.local:8080/remote`).
+3. Le code est inclus dans le QR code ; sinon, saisissez le code affiché sur la TV.
+4. Ajoutez la page à l'écran d'accueil du téléphone : elle s'ouvre comme une app.
+
+Contenu (sections réordonnables, personnalisables depuis le téléphone avec le bouton en haut à droite) :
+
+- **Navigation** : **croix** (maintenir une flèche répète) ou **pavé tactile** (glisser = souris, toucher = clic,
+  deux doigts = défilement, deux doigts touchés = clic droit). Retour, Accueil, Rechercher.
+- **Lecture** : précédent, lecture/pause, suivant. **Volume** : −, muet, +.
+- **Applications** : raccourcis vers vos apps. **Clavier** : le texte tapé sur le téléphone arrive dans le champ
+  sélectionné de la TV.
+- Couleurs, thème clair ou sombre, vibrations, pavé numérique en option.
+
+### Code d'accès
+- Chaque téléphone saisit le code **une seule fois** ; il reçoit ensuite un jeton durable.
+- **Nouveau code** (onglet Projection ou Télécommande) : nouveau code, tous les téléphones et iPhone devront
+  le saisir à nouveau.
+- **Ne plus demander de code** : tout appareil du Wi-Fi peut piloter la TV (déconseillé hors de chez soi).
+
+## 6. Clavier à l'écran
+
+Disposition **suisse romande** (QWERTZ, é è à ç ü ö ä, majuscules et symboles). On peut aussi taper au vrai
+clavier pendant qu'il est ouvert, accents morts compris (^ ¨ ´ `), et au clavier du téléphone.
+
+## 7. Paramètres
+
+| Section | Réglages |
+|---|---|
+| **Réseau** | état de la connexion et adresse IP, recopie AirPlay (activer / désactiver), réseaux Wi-Fi et connexion avec mot de passe |
+| **Son** | volume (plus fort, moins fort, muet) ; sortie sur les haut-parleurs internes de l'iMac |
+| **Affichage** | résolution, effets visuels (Automatique, Complets, Équilibrés, Économie), économiseur d'écran, **veille automatique** |
+| **Personnalisation** | fond d'écran (Aurore, Prairie, Agrume, Lac, Brume), horloge 24 h, navigation Apple Remote |
+| **Lecture** | lecteur vidéo, haute qualité du lecteur intégré, ouverture rapide de Netflix/Disney+, qualité YouTube maximale, playlist TV, pays des radios |
+| **Région & heure** | ville de la météo, horloges du monde, nom de l'appareil |
+| **Accueil** | applications favorites, widgets (affichés, position, ordre) |
+| **Système** | installer sur le disque (depuis la clé), infos système, mettre à jour le moteur YouTube, réinitialiser la télécommande, alimentation |
+
+**Effets « Automatique »** : « Économie » sur une machine à 2 cœurs ou moins (cas de l'iMac), ombres courtes
+au lieu des grandes ombres floues, un seul contour orange autour de l'élément sélectionné.
+
+## 8. Veille et alimentation
+
+- **Veille automatique** (Paramètres › Affichage) : après 30 min à 4 h sans activité.
+- Sur le système installé, la veille est une **veille prolongée** : la mémoire est écrite sur le disque, puis
+  l'iMac s'éteint complètement (ventilateurs et disque arrêtés). On le rallume avec le **bouton d'alimentation**,
+  et on retrouve la TV telle qu'on l'a laissée.
+- Le bouton d'alimentation de l'iMac déclenche aussi cette veille prolongée.
+- **Alimentation** (Paramètres › Système) : veille, redémarrer, éteindre.
+
+## 9. Mettre à jour
+
+- **Moteur YouTube** (yt-dlp) : automatique chaque jour ; manuel dans Paramètres › Système.
+- **Chablais OS** : démarrez sur une clé USB de la nouvelle version, choisissez « Installer Chablais OS sur ce
+  Mac », puis le disque où Chablais est installé : l'assistant propose **Mettre à jour**, qui conserve réglages,
+  Wi-Fi, fichiers et préférences.
+- **Paquets Debian** : `sudo apt update && sudo apt upgrade` (accès console ou SSH).

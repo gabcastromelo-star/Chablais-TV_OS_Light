@@ -1,0 +1,483 @@
+#!/bin/bash
+# Installe Chablais OS depuis la session live sur un disque.
+#
+#   sudo chablais-install                 # en console : choix du disque, confirmation
+#   sudo chablais-install /dev/sda        # disque cible explicite
+#   options : --yes (sans confirmation) · --refind (menu rEFInd) · --locale fr_CH.UTF-8
+#             --hostname nom · --progress (lignes @@ pour l'interface)
+#             --detach (lance l'installation comme service systemd et rend la main)
+#             --update (met à jour un Chablais OS déjà installé sans rien effacer :
+#                       réglages, Wi-Fi, fichiers et préférences sont conservés)
+#
+# Disque (GPT) : 1 Mo BIOS boot · 512 Mo ESP FAT32 · reste ext4.
+# GRUB en EFI 32 bits (iMac 2006-2008 : EFI ia32, processeur 64 bits), EFI 64 bits
+# et BIOS, en mode « removable » : aucune variable NVRAM, l'iMac trouve
+# /EFI/BOOT/BOOTIA32.EFI tout seul (touche Alt au démarrage).
+#
+# Protocole avec l'interface (--progress), une ligne par événement :
+#   @@STEP n/8 libellé · @@PCT n (avancement de la copie) · @@INFO détail en cours
+#   @@DONE · @@ERROR libellé
+set -Eeuo pipefail
+export LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive
+
+readonly STATE_DIR=/run/chablais-install
+readonly MNT=/mnt/chablais
+readonly MEDIUM=/run/live/medium
+readonly SQUASH=$MEDIUM/live/filesystem.squashfs
+readonly NSTEPS=8
+
+TARGET=""; REFIND=0; YES=0; PROGRESS=0; DETACH=0; UPDATE=0; LOCALE="fr_CH.UTF-8"; HOST="chablais"
+ARGS=("$@")
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --refind) REFIND=1 ;;
+    --yes|-y) YES=1 ;;
+    --progress) PROGRESS=1 ;;
+    --detach) DETACH=1 ;;
+    --update) UPDATE=1 ;;
+    --locale) LOCALE="${2:-}"; shift ;;
+    --hostname) HOST="$(printf '%s' "${2:-}" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9-' | cut -c1-40)"; shift ;;
+    /dev/*) TARGET="$1" ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    *) echo "Option inconnue : $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+HOST="${HOST:-chablais}"
+case "$LOCALE" in [a-z][a-z]_[A-Z][A-Z].UTF-8) ;; *) LOCALE="fr_CH.UTF-8" ;; esac
+
+# ------------------------------------------------------------------ affichage
+CURSTEP="préparation"
+say()  { echo "$*"; }
+step() {
+  CURSTEP="$2"
+  if [ $PROGRESS = 1 ]; then echo "@@STEP $1/$NSTEPS $2"; else printf '\n\033[1;32m[%s/%s] %s\033[0m\n' "$1" "$NSTEPS" "$2"; fi
+}
+pct()  { if [ $PROGRESS = 1 ]; then echo "@@PCT $1"; else printf '\r  %3s %%' "$1"; fi; }
+# ce que fait le programme en ce moment (affiché sous le titre de l'étape)
+info() { if [ $PROGRESS = 1 ]; then echo "@@INFO $*"; else echo "  $*"; fi; }
+# commande bornée dans le temps : rien ne doit pouvoir figer l'installation
+bounded() { local t=$1; shift; timeout --kill-after=5 "$t" "$@"; }
+die()  { echo "Erreur : $*" >&2; exit 1; }
+need() { for c in "$@"; do command -v "$c" >/dev/null || die "outil manquant : $c"; done; }
+
+# partition n du disque cible (sda3, nvme0n1p3, mmcblk0p3)
+part() { case "$TARGET" in *[0-9]) echo "${TARGET}p$1" ;; *) echo "${TARGET}$1" ;; esac; }
+
+# attend qu'un périphérique bloc apparaisse (udev peut être lent)
+wait_dev() { local i; for i in $(seq 50); do [ -b "$1" ] && return 0; sleep 0.2; done; die "partition $1 introuvable"; }
+
+# disque qui porte la clé live
+live_disk() {
+  local src; src="$(findmnt -no SOURCE "$MEDIUM" 2>/dev/null || true)"
+  [ -n "$src" ] || return 0
+  local pk; pk="$(lsblk -no PKNAME "$src" 2>/dev/null | head -1)"
+  if [ -n "$pk" ]; then echo "/dev/$pk"; else echo "$src"; fi
+}
+
+# ------------------------------------------------------------------ vérifications
+preflight() {
+  [ "$(id -u)" = 0 ] || die "à lancer avec sudo"
+  [ -f "$SQUASH" ] || die "session live introuvable : lancez l'installation depuis la clé USB Chablais OS"
+  if [ -z "$TARGET" ]; then
+    [ $YES = 0 ] || die "aucun disque indiqué"
+    choose_disk
+  fi
+  [ -b "$TARGET" ] || die "disque invalide : $TARGET"
+  case "$(lsblk -dno TYPE "$TARGET")" in disk|loop) ;; *) die "$TARGET n'est pas un disque entier" ;; esac
+  [ "$TARGET" != "$(live_disk)" ] || die "$TARGET est la clé d'installation"
+  local size; size="$(blockdev --getsize64 "$TARGET")"
+  [ "$size" -ge 8000000000 ] || die "disque trop petit ($((size / 1000000000)) Go, 8 Go minimum)"
+  need sgdisk partprobe wipefs mkfs.vfat mkfs.ext4 blkid
+  if [ $UPDATE = 1 ]; then
+    need rsync e2fsck
+    [ "$(blkid -s LABEL -o value "$(part 3)" 2>/dev/null)" = chablais ] || die "aucun Chablais OS trouvé sur $TARGET (mise à jour impossible)"
+  fi
+}
+
+choose_disk() {
+  local live; live="$(live_disk)"
+  echo "Disques disponibles :"
+  lsblk -dpno NAME,SIZE,MODEL,TRAN,TYPE | awk -v l="$live" '$NF=="disk" && $1!=l' | nl
+  read -rp "Numéro du disque cible : " n
+  TARGET="$(lsblk -dpno NAME,TYPE | awk -v l="$live" '$2=="disk" && $1!=l {print $1}' | sed -n "${n}p")"
+}
+
+# ------------------------------------------------------------------ mode détaché
+# L'installation tourne comme service systemd à part : elle survit à un redémarrage
+# du serveur ou de l'interface, n'est pas bridée par les limites mémoire du serveur,
+# et bloque la mise en veille / l'extinction tant qu'elle n'est pas finie.
+detach() {
+  preflight
+  if systemctl is-active --quiet chablais-install.service; then die "une installation est déjà en cours"; fi
+  systemctl reset-failed chablais-install.service 2>/dev/null || true
+  rm -rf "$STATE_DIR"; mkdir -p "$STATE_DIR"
+  local a=() x
+  for x in "${ARGS[@]}"; do [ "$x" = --detach ] || a+=("$x"); done
+  bounded 20 systemd-run --unit=chablais-install --collect --quiet --no-block \
+    -p StandardOutput="append:$STATE_DIR/log" -p StandardError="append:$STATE_DIR/log" \
+    -p Nice=-5 -p IOSchedulingClass=best-effort -p IOSchedulingPriority=0 \
+    systemd-inhibit --what=shutdown:sleep:idle:handle-power-key --who="Chablais OS" \
+      --why="Installation en cours" --mode=block \
+      "$(readlink -f "$0")" --yes --progress "${a[@]}"
+  echo "Installation lancée (journal : $STATE_DIR/log)"
+}
+
+# ------------------------------------------------------------------ nettoyage
+cleanup() {
+  set +e
+  bounded 60 sync
+  for d in run sys proc dev; do umount -R "$MNT/$d" 2>/dev/null; done
+  umount "$MNT/boot/efi" 2>/dev/null
+  umount "$MNT" 2>/dev/null || umount -l "$MNT" 2>/dev/null
+}
+on_exit() {
+  local code=$?
+  if [ $code != 0 ]; then
+    [ $PROGRESS = 1 ] && echo "@@ERROR $CURSTEP"
+    echo "Échec pendant : $CURSTEP (code $code)" >&2
+    cleanup
+  fi
+}
+
+# ------------------------------------------------------------------ étapes
+release_target() {
+  info "Libération du disque"
+  local p
+  # seulement les partitions d'échange du disque cible (pas le zram, coûteux à vider)
+  for p in $(swapon --show=NAME --noheadings 2>/dev/null); do
+    case "$p" in "$TARGET"*) bounded 30 swapoff "$p" 2>/dev/null || true ;; esac
+  done
+  for p in $(lsblk -lnpo NAME "$TARGET" | tail -n +2); do umount -l "$p" 2>/dev/null || true; done
+  umount -R "$MNT" 2>/dev/null || true
+}
+
+partition() {
+  info "Effacement des anciennes partitions"
+  bounded 60 wipefs -aq "$TARGET"
+  bounded 60 sgdisk --zap-all "$TARGET" >/dev/null
+  info "Création des partitions EFI et système"
+  sgdisk -n1:1M:+1M -t1:EF02 -c1:"BIOS boot" \
+         -n2:0:+512M -t2:EF00 -c2:"EFI" \
+         -n3:0:0 -t3:8300 -c3:"Chablais OS" "$TARGET" >/dev/null
+  bounded 30 partprobe "$TARGET" 2>/dev/null || true
+  bounded 15 udevadm settle --timeout=10 || true
+  ESP="$(part 2)"; ROOT="$(part 3)"
+  wait_dev "$ESP"; wait_dev "$ROOT"
+  wipefs -aq "$ESP" "$ROOT"
+}
+
+format() {
+  info "Partition EFI (FAT32)"
+  mkfs.vfat -F32 -n EFI "$ESP" >/dev/null
+  info "Partition système (ext4)"
+  # initialisation paresseuse : formatage en quelques secondes même sur un gros disque
+  mkfs.ext4 -F -q -L chablais -E lazy_itable_init=1,lazy_journal_init=1 "$ROOT"
+  mkdir -p "$MNT"
+  # options rapides le temps de la copie (journal moins souvent, pas de barrière) :
+  # une coupure pendant l'installation la fait échouer de toute façon
+  mount -o noatime,commit=120,barrier=0 "$ROOT" "$MNT"
+}
+
+# taille décompressée du système, pour la barre de progression
+system_size() {
+  local s
+  s="$(unsquashfs -lls "$SQUASH" 2>/dev/null | awk '$1 ~ /^-/ {s += $3} END {printf "%.0f", s}')"
+  [ "${s:-0}" -gt 0 ] && echo $((s + s / 20)) || echo $(($(stat -c %s "$SQUASH") * 3))
+}
+
+copy_system() {
+  local expected base used p last=-1 pid t0 now prev=0 tprev rate=0
+  info "Lecture de la clé USB"
+  expected="$(bounded 120 bash -c "$(declare -f system_size); SQUASH='$SQUASH'; system_size" || echo $(($(stat -c %s "$SQUASH") * 3)))"
+  base="$(df --output=used -B1 "$MNT" | tail -1)"
+  # unsquashfs lit l'image et décompresse sur tous les cœurs : bien plus rapide
+  # qu'une copie fichier par fichier depuis l'image montée
+  if command -v unsquashfs >/dev/null; then
+    unsquashfs -f -n -p "$(nproc)" -d "$MNT" "$SQUASH" >/dev/null &
+  else
+    rsync -aHAX /run/live/rootfs/filesystem.squashfs/ "$MNT/" &
+  fi
+  pid=$!; t0=$SECONDS; tprev=$SECONDS
+  while kill -0 $pid 2>/dev/null; do
+    used=$(( $(df --output=used -B1 "$MNT" | tail -1) - base ))
+    p=$(( used * 100 / expected )); [ $p -gt 99 ] && p=99
+    if [ $p != $last ]; then pct $p; last=$p; fi
+    now=$SECONDS
+    if [ $(( now - tprev )) -ge 3 ]; then
+      rate=$(( (used - prev) / (now - tprev) / 1000000 )); prev=$used; tprev=$now
+      info "$(awk -v u="$used" -v e="$expected" 'BEGIN{printf "%.1f Go sur %.1f Go", u/1e9, e/1e9}') · ${rate} Mo/s"
+    fi
+    sleep 1
+  done
+  wait $pid || die "la copie du système a échoué"
+  pct 100; [ $PROGRESS = 1 ] || echo
+  [ -x "$MNT/sbin/init" ] || [ -L "$MNT/sbin/init" ] || die "copie incomplète (init absent)"
+}
+
+# GRUB : démarrage direct (Maj ou Échap pour voir le menu), écran de démarrage ;
+# initramfs compressé en zstd : plus rapide à décompresser au démarrage
+grub_defaults() {
+  mkdir -p "$MNT/etc/default/grub.d" "$MNT/etc/initramfs-tools/conf.d"
+  cat > "$MNT/etc/default/grub.d/chablais.cfg" <<'EOF'
+GRUB_DISTRIBUTOR="Chablais OS"
+GRUB_TIMEOUT=1
+GRUB_TIMEOUT_STYLE=hidden
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3 vt.global_cursor_default=0 mitigations=off"
+GRUB_GFXPAYLOAD_LINUX=keep
+GRUB_DISABLE_OS_PROBER=true
+EOF
+  echo "COMPRESS=zstd" > "$MNT/etc/initramfs-tools/conf.d/chablais"
+}
+
+# Veille prolongée = mise en veille sur disque (hibernation). Sur les Mac, le firmware
+# ne réinitialise pas la carte graphique au réveil d'une veille en mémoire : le pilote
+# Radeon la relance mal (couleurs rouges, traînées). En hibernation, le Mac redémarre
+# vraiment (carte graphique initialisée comme au démarrage) puis reprend la session.
+# Il faut un fichier d'échange sur le disque pour y écrire la mémoire.
+setup_hibernate() {
+  local mem sz free off uuid
+  mem=$(awk '/MemTotal/ {print int($2 / 1024)}' /proc/meminfo)
+  sz=$mem; [ "$sz" -lt 2048 ] && sz=2048; [ "$sz" -gt 4096 ] && sz=4096
+  if [ ! -f "$MNT/swapfile" ]; then
+    free=$(df --output=avail -m "$MNT" | tail -1)
+    if [ "${free:-0}" -lt $((sz + 4096)) ]; then say "Place insuffisante : veille en mémoire seulement"; return 0; fi
+    fallocate -l "${sz}M" "$MNT/swapfile" 2>/dev/null || dd if=/dev/zero of="$MNT/swapfile" bs=1M count="$sz" status=none || return 0
+    chmod 600 "$MNT/swapfile"
+    mkswap -L chablais-veille "$MNT/swapfile" >/dev/null || { rm -f "$MNT/swapfile"; return 0; }
+  fi
+  off=$(filefrag -v "$MNT/swapfile" 2>/dev/null | awk '$1 == "0:" {sub(/\.\.$/, "", $4); print $4; exit}')
+  uuid=$(blkid -s UUID -o value "$ROOT")
+  [ -n "$off" ] && [ -n "$uuid" ] || { say "Veille prolongée non configurée (fichier d'échange illisible)"; return 0; }
+  # zram reste prioritaire pour l'échange courant ; le fichier sert surtout à la veille
+  grep -q '^/swapfile' "$MNT/etc/fstab" || echo "/swapfile  none  swap  sw,pri=-2  0 0" >> "$MNT/etc/fstab"
+  mkdir -p "$MNT/etc/initramfs-tools/conf.d" "$MNT/etc/default/grub.d" "$MNT/etc/systemd/logind.conf.d" "$MNT/etc/chablais"
+  echo "RESUME=UUID=$uuid" > "$MNT/etc/initramfs-tools/conf.d/resume"
+  echo "GRUB_CMDLINE_LINUX=\"\$GRUB_CMDLINE_LINUX resume=UUID=$uuid resume_offset=$off\"" > "$MNT/etc/default/grub.d/chablais-veille.cfg"
+  printf '%s\n' "# Bouton d'alimentation : veille prolongée sur disque (voir chablais-install)" "[Login]" \
+    "HandlePowerKey=hibernate" "HandleSuspendKey=hibernate" > "$MNT/etc/systemd/logind.conf.d/zz-chablais-veille.conf"
+  touch "$MNT/etc/chablais/hibernate"
+}
+
+configure() {
+  info "Nom de l'appareil, langue, réseau Wi-Fi et préférences"
+  mkdir -p "$MNT/boot/efi"
+  mount "$ESP" "$MNT/boot/efi"
+  cat > "$MNT/etc/fstab" <<EOF
+# Chablais OS
+UUID=$(blkid -s UUID -o value "$ROOT")  /          ext4   noatime,commit=30,errors=remount-ro  0 1
+UUID=$(blkid -s UUID -o value "$ESP")  /boot/efi  vfat   umask=0077                           0 2
+tmpfs  /tmp  tmpfs  nosuid,nodev,size=512M  0 0
+EOF
+  echo "$HOST" > "$MNT/etc/hostname"
+  printf '127.0.0.1\tlocalhost\n127.0.1.1\t%s\n::1\t\tlocalhost ip6-localhost ip6-loopback\n' "$HOST" > "$MNT/etc/hosts"
+
+  # langue
+  sed -i "s/^# *\(${LOCALE%%.*}\.UTF-8 UTF-8\)/\1/" "$MNT/etc/locale.gen"
+  echo "LANG=$LOCALE" > "$MNT/etc/default/locale"
+  # clavier et fuseau : posés par live-config pendant la session live seulement
+  cp -f /etc/default/keyboard "$MNT/etc/default/keyboard" 2>/dev/null || true
+  cp -f /etc/timezone "$MNT/etc/timezone" 2>/dev/null || true
+  if [ -L /etc/localtime ]; then ln -sf "$(readlink /etc/localtime)" "$MNT/etc/localtime"; fi
+
+  # réglages faits pendant la session live : Wi-Fi, préférences, télécommande
+  if [ -d /var/lib/chablais ]; then mkdir -p "$MNT/var/lib/chablais"; cp -a /var/lib/chablais/. "$MNT/var/lib/chablais/"; fi
+  cp -a /etc/NetworkManager/system-connections/. "$MNT/etc/NetworkManager/system-connections/" 2>/dev/null || true
+
+  # identité propre à cette machine : générée au premier démarrage
+  : > "$MNT/etc/machine-id"
+  rm -f "$MNT/var/lib/dbus/machine-id" "$MNT"/etc/ssh/ssh_host_*
+
+  grub_defaults
+  info "Veille prolongée (fichier d'échange)"
+  setup_hibernate
+
+  for d in dev proc sys run; do mount --rbind "/$d" "$MNT/$d"; mount --make-rslave "$MNT/$d"; done
+  info "Langue du système et nouvelle identité de la machine"
+  chroot "$MNT" locale-gen >/dev/null 2>&1 || true
+  chroot "$MNT" ssh-keygen -A >/dev/null 2>&1 || true
+}
+
+# retire les paquets de la session live et génère un seul initramfs (pas un par paquet)
+boot_image() {
+  info "Retrait des composants de la clé USB, création de l'image de démarrage"
+  bounded 900 chroot "$MNT" /bin/bash -ec '
+    conf=/etc/initramfs-tools/update-initramfs.conf
+    sed -i "s/^update_initramfs=.*/update_initramfs=no/" $conf
+    live=$(dpkg-query -W -f="\${Package} \${db:Status-Status}\n" live-boot live-boot-initramfs-tools live-config live-config-systemd live-tools 2>/dev/null | awk "\$2==\"installed\" {print \$1}")
+    [ -z "$live" ] || apt-get purge -y -qq $live >/dev/null
+    sed -i "s/^update_initramfs=.*/update_initramfs=yes/" $conf
+    KVER=$(ls /lib/modules | sort -V | tail -1)
+    [ -e /boot/vmlinuz-$KVER ] || cp /run/live/medium/live/vmlinuz-$KVER /boot/ 2>/dev/null || true
+    rm -f /boot/initrd.img-$KVER
+    update-initramfs -c -k $KVER >/dev/null
+  '
+}
+
+bootloader() {
+  info "GRUB pour EFI 32 bits (iMac), EFI 64 bits et BIOS"
+  bounded 600 chroot "$MNT" /bin/bash -ec "
+    grub-install --target=i386-efi   --efi-directory=/boot/efi --boot-directory=/boot --removable --no-nvram
+    grub-install --target=x86_64-efi --efi-directory=/boot/efi --boot-directory=/boot --removable --no-nvram
+    grub-install --target=i386-pc --boot-directory=/boot $TARGET >/dev/null 2>&1 || echo 'GRUB BIOS non installé (sans incidence sur un Mac)'
+    update-grub >/dev/null 2>&1
+  "
+  if [ $REFIND = 1 ]; then
+    chroot "$MNT" /bin/sh -c "apt-get install -y -qq refind >/dev/null && refind-install --usedefault $ESP --alldrivers >/dev/null" \
+      || say "rEFInd n'a pas pu être installé (réseau ?) — GRUB reste fonctionnel."
+  fi
+}
+
+# contrôle de ce qui est indispensable au démarrage
+verify() {
+  info "Contrôle du noyau, du menu de démarrage et des chargeurs EFI"
+  local KVER; KVER="$(ls "$MNT/lib/modules" | sort -V | tail -1)"
+  [ -s "$MNT/boot/vmlinuz-$KVER" ]                 || die "noyau absent"
+  [ -s "$MNT/boot/initrd.img-$KVER" ]              || die "initramfs absent"
+  grep -q "vmlinuz-$KVER" "$MNT/boot/grub/grub.cfg" || die "menu GRUB incomplet"
+  [ -s "$MNT/boot/efi/EFI/BOOT/BOOTIA32.EFI" ]     || die "chargeur EFI 32 bits absent"
+  [ -s "$MNT/boot/efi/EFI/BOOT/BOOTX64.EFI" ]      || die "chargeur EFI 64 bits absent"
+  if chroot "$MNT" lsinitramfs "/boot/initrd.img-$KVER" 2>/dev/null | grep -q '^scripts/live'; then die "initramfs encore en mode live"; fi
+  grep -q "$(blkid -s UUID -o value "$ROOT")" "$MNT/etc/fstab" || die "fstab incohérent"
+  id -u chablais >/dev/null 2>&1 && chroot "$MNT" id -u chablais >/dev/null || die "utilisateur chablais absent"
+}
+
+finish() {
+  [ -f "$STATE_DIR/log" ] && cp "$STATE_DIR/log" "$MNT/var/log/chablais-install.log" 2>/dev/null || true
+  cleanup
+}
+
+# ------------------------------------------------------------------ mise à jour (données conservées)
+# Ce qui appartient à l'utilisateur ou à cette machine : jamais remplacé ni supprimé
+KEEP=(/home/ /root/ /var/lib/chablais/ /etc/NetworkManager/system-connections/ /var/lib/NetworkManager/
+      /var/lib/bluetooth/ /etc/fstab /etc/hostname /etc/hosts /etc/machine-id /var/lib/dbus/machine-id
+      "/etc/ssh/ssh_host_*" /etc/default/locale /etc/default/keyboard /etc/locale.gen /etc/timezone /etc/localtime
+      /etc/adjtime /var/lib/systemd/random-seed /var/lib/systemd/timesync/ /var/log/ /var/backups/ /boot/efi/
+      /boot/grub/ /lost+found/ /tmp/ /var/tmp/ /media/ /mnt/ /swapfile)
+
+find_existing() {
+  info "Recherche de l'installation existante"
+  ESP="$(part 2)"; ROOT="$(part 3)"
+  wait_dev "$ESP"; wait_dev "$ROOT"
+  info "Vérification du système de fichiers"
+  local rc=0
+  bounded 600 e2fsck -p "$ROOT" >/dev/null 2>&1 || rc=$?
+  [ $rc -le 2 ] || die "système de fichiers endommagé : réinstallation nécessaire"
+}
+
+protect_data() {
+  mkdir -p "$MNT"
+  mount -o noatime "$ROOT" "$MNT"
+  [ -f "$MNT/etc/fstab" ] || die "installation existante incomplète : réinstallation nécessaire"
+  local free need
+  free="$(df --output=avail -B1 "$MNT" | tail -1)"; need=$(( $(stat -c %s "$SQUASH") * 2 ))
+  [ "$free" -gt "$need" ] || die "pas assez de place libre sur le disque pour la mise à jour"
+  info "Copie de sécurité des réglages, du Wi-Fi et des préférences"
+  mkdir -p "$MNT/var/backups"
+  tar -C "$MNT" -czf "$MNT/var/backups/chablais-avant-mise-a-jour.tar.gz" --ignore-failed-read \
+    etc/NetworkManager/system-connections var/lib/chablais etc/hostname etc/fstab 2>/dev/null || true
+}
+
+update_system() {
+  local src=/run/live/rootfs/filesystem.squashfs ex=() k total done_n=0 last=-1 line rc
+  if [ ! -d "$src/usr" ]; then
+    src=/run/chablais-squash; mkdir -p "$src"; mount -o ro,loop "$SQUASH" "$src"
+  fi
+  for k in "${KEEP[@]}"; do ex+=(--exclude="$k"); done
+  info "Inventaire des fichiers du système"
+  total="$(find "$src" -xdev 2>/dev/null | wc -l)"; [ "$total" -gt 0 ] || total=1
+  info "Remplacement des fichiers du système (vos données restent en place)"
+  # --delete retire les fichiers de l'ancienne version ; les chemins exclus ne sont jamais touchés
+  set +e
+  # --ignore-times : les dates du build sont figées, un fichier modifié peut garder taille et date
+  rsync -aHAX --delete --ignore-times --numeric-ids --out-format='%n' "${ex[@]}" "$src/" "$MNT/" 2>>"$STATE_DIR/rsync.err" \
+    | while IFS= read -r line; do
+        done_n=$((done_n + 1))
+        if [ $((done_n % 500)) = 0 ]; then
+          p=$((done_n * 100 / total)); [ $p -gt 99 ] && p=99
+          if [ $p != $last ]; then pct $p; last=$p; info "$done_n fichiers mis à jour"; fi
+        fi
+      done
+  rc=${PIPESTATUS[0]}
+  set -e
+  [ "$rc" = 0 ] || [ "$rc" = 24 ] || die "la copie du système a échoué (rsync $rc)"
+  pct 100
+  if [ "$src" = /run/chablais-squash ]; then umount "$src" || true; fi
+  [ -x "$MNT/sbin/init" ] || [ -L "$MNT/sbin/init" ] || die "copie incomplète (init absent)"
+}
+
+configure_update() {
+  info "Mise à jour des réglages de démarrage"
+  mkdir -p "$MNT/boot/efi"
+  mount "$ESP" "$MNT/boot/efi"
+  grub_defaults
+  setup_hibernate
+  for d in dev proc sys run; do mount --rbind "/$d" "$MNT/$d"; mount --make-rslave "$MNT/$d"; done
+  chroot "$MNT" locale-gen >/dev/null 2>&1 || true
+  # anciens noyaux : seuls ceux dont les modules existent encore restent au menu
+  local f v
+  for f in "$MNT"/boot/vmlinuz-* "$MNT"/boot/initrd.img-* "$MNT"/boot/config-* "$MNT"/boot/System.map-*; do
+    [ -e "$f" ] || continue
+    v="${f##*/}"; v="${v#*-}"
+    [ -d "$MNT/lib/modules/$v" ] || rm -f "$f"
+  done
+}
+
+# ------------------------------------------------------------------ programme
+if [ $DETACH = 1 ]; then detach; exit 0; fi
+trap on_exit EXIT
+START=$SECONDS
+
+if [ $UPDATE = 1 ]; then
+  step 1 "Vérification du disque"
+  preflight
+  release_target
+  step 2 "Recherche de Chablais OS"
+  find_existing
+  step 3 "Protection de vos données"
+  protect_data
+  step 4 "Mise à jour du système"
+  update_system
+  step 5 "Configuration"
+  configure_update
+  step 6 "Préparation du démarrage"
+  boot_image
+  step 7 "Installation du chargeur EFI"
+  bootloader
+  step 8 "Vérification de la mise à jour"
+  verify
+  finish
+  [ $PROGRESS = 1 ] && echo "@@DONE $((SECONDS - START))"
+  echo "✔ Chablais OS est à jour sur $TARGET (vos données sont conservées)."
+  exit 0
+fi
+
+step 1 "Vérification du disque"
+preflight
+echo; lsblk -po NAME,SIZE,FSTYPE,LABEL "$TARGET"; echo
+if [ $YES = 0 ]; then
+  read -rp "TOUT le contenu de $TARGET sera effacé. Taper « EFFACER » pour continuer : " c
+  [ "$c" = EFFACER ] || { echo "Annulé."; exit 1; }
+fi
+release_target
+
+step 2 "Partitionnement"
+partition
+step 3 "Formatage"
+format
+step 4 "Copie du système"
+copy_system
+step 5 "Configuration"
+configure
+step 6 "Préparation du démarrage"
+boot_image
+step 7 "Installation du chargeur EFI"
+bootloader
+step 8 "Vérification de l'installation"
+verify
+finish
+
+[ $PROGRESS = 1 ] && echo "@@DONE $((SECONDS - START))"
+echo
+echo "✔ Chablais OS est installé sur $TARGET en $(( (SECONDS - START) / 60 )) min $(( (SECONDS - START) % 60 )) s."
+echo "  Retirez la clé USB et redémarrez. Sur l'iMac : maintenez Alt (⌥) au démarrage si besoin."

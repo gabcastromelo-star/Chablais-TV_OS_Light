@@ -1,0 +1,13 @@
+#!/bin/sh
+# Premier démarrage : installe Google Chrome (Widevine, nécessaire à Netflix,
+# Disney+, Sunrise TV et aux contenus protégés de Play RTS) depuis le dépôt de
+# Google, puis ne se relance plus. Sans réseau, on réessaiera au prochain boot.
+set -e
+if ! command -v google-chrome-stable >/dev/null 2>&1; then
+  apt-get update -o Dir::Etc::sourcelist=sources.list.d/google-chrome.list -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0 || exit 0
+  DEBIAN_FRONTEND=noninteractive apt-get install -y google-chrome-stable || exit 0
+fi
+# en session live (rootfs en RAM), rien n'est persistant : on ne marque pas
+grep -q 'boot=live' /proc/cmdline && exit 0
+touch /var/lib/chablais/.firstboot-done
+systemctl restart chablais-server.service || true

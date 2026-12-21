@@ -1,0 +1,23 @@
+[Unit]
+Description=Chablais OS — interface TV (Xorg + moteur web en kiosque, sans bureau)
+After=chablais-server.service systemd-user-sessions.service plymouth-quit-wait.service
+Wants=chablais-server.service
+Conflicts=getty@tty1.service
+# relance sans limite : jamais d'écran noir définitif
+StartLimitIntervalSec=0
+
+[Service]
+User=chablais
+PAMName=login
+TTYPath=/dev/tty1
+StandardInput=tty
+StandardOutput=journal
+Environment=XDG_SESSION_TYPE=x11
+ExecStartPre=+/bin/chvt 1
+ExecStart=/usr/bin/xinit /usr/local/bin/chablais-session -- :0 vt1 -keeptty -nolisten tcp -s 0
+Restart=always
+RestartSec=3
+TimeoutStopSec=5
+
+[Install]
+WantedBy=graphical.target

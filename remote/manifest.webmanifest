@@ -1,0 +1,9 @@
+{
+  "name": "Télécommande Chablais",
+  "short_name": "Chablais",
+  "start_url": "/remote/",
+  "display": "standalone",
+  "background_color": "#f4f8f3",
+  "theme_color": "#2fb36b",
+  "icons": [{ "src": "/assets/logo.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

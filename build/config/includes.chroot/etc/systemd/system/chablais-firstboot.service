@@ -1,0 +1,13 @@
+[Unit]
+Description=Chablais OS — premier démarrage (Google Chrome pour la DRM)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=!/var/lib/chablais/.firstboot-done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/chablais-firstboot
+TimeoutStartSec=20min
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Veille prolongée de Chablais OS.
+# pre  : autoriser le réveil par les contrôleurs USB (clavier, souris, télécommande Apple)
+# post : rallumer l'écran et prévenir l'interface (le réseau est rétabli par NetworkManager)
+case "$1" in
+  pre)
+    for dev in $(awk '/^(EHC|UHC|XHC|USB)[0-9]*[[:space:]].*\*disabled/{print $1}' /proc/acpi/wakeup 2>/dev/null); do
+      echo "$dev" > /proc/acpi/wakeup
+    done
+    ;;
+  post)
+    su chablais -s /bin/sh -c 'DISPLAY=:0 xset dpms force on' 2>/dev/null || true
+    ;;
+esac
+exit 0

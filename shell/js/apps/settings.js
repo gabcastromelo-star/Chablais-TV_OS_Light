@@ -1,0 +1,220 @@
+// Paramètres : réseau, son, affichage, personnalisation, lecture, région, système.
+import { h } from '../core/dom.js';
+import { icon } from '../core/icons.js';
+import { api, bus } from '../core/api.js';
+import { os } from '../core/os.js';
+import { spinner, toast, toggleRow, choose, confirm, openKeyboard, powerMenu, button } from '../core/ui.js';
+import { focus } from '../core/nav.js';
+import { WIDGETS, homeWidgets } from '../home.js';
+
+const WALLPAPERS = [['aurore', 'Aurore', 'Vert et orange, l\'original'], ['prairie', 'Prairie', 'Verts tendres et soleil'], ['agrume', 'Agrume', 'Orange vitaminé'], ['lac', 'Lac', 'Bleu-vert du Léman'], ['brume', 'Brume', 'Discret et lumineux']];
+const EFFECTS = [['auto', 'Automatiques', 'Économie sur l\'iMac 2007, équilibrés sur une machine plus puissante — recommandé'], ['full', 'Complets', 'Vrai flou de verre partout, fond animé (plus gourmand)'], ['balanced', 'Équilibrés', 'Verre simulé, flou sur la barre et les dialogues'], ['eco', 'Économie', 'Aucun flou, animations minimales']];
+
+function item(ico, title, sub, trail, onclick, cls = '') {
+  return h('button.item.f' + cls, { onclick }, h('div.lead', { html: icon(ico) }),
+    h('div.txt', {}, h('div.t', { text: title }), sub ? h('div.s', { text: sub }) : null),
+    h('div.trail', {}, trail ?? h('span', { html: icon('arrowRight'), style: { display: 'contents' } })));
+}
+
+os.register({
+  id: 'settings', name: 'Paramètres', icon: 'settings', order: 13,
+  tile: 'linear-gradient(140deg,#a7b6ad 0%,#7d8f85 50%,#56675e 100%)', shadow: 'rgba(70,90,80,.28)',
+  create(ctx) {
+    const sections = [
+      ['network', 'Réseau', 'wifi'], ['sound', 'Son', 'volume'], ['display', 'Affichage', 'display'],
+      ['look', 'Personnalisation', 'palette'], ['playback', 'Lecture', 'play'], ['region', 'Région & heure', 'globe'],
+      ['home', 'Accueil', 'home'], ['system', 'Système', 'chip'],
+    ];
+    let cur = 'network';
+    const nav = h('div.set-nav.glass', { 'data-group': '' });
+    const panel = h('div.set-panel');
+    ctx.body.append(h('div.set-layout', {}, nav, panel));
+    const renderNav = () => nav.replaceChildren(...sections.map(([id, label, ico]) => h('button.set-link.f' + (id === cur ? '.selected' : ''), { onclick: () => select(id, true) }, h('span', { html: icon(ico), style: { display: 'contents' } }), label)));
+    let selTok = 0;
+    const select = (id, moveFocus) => {
+      cur = id; renderNav();
+      panel.replaceChildren(spinner());
+      const tok = ++selTok;           // une section plus lente (Réseau) ne doit pas écraser celle demandée ensuite
+      Promise.resolve(builders[id]()).then((content) => {
+        if (tok !== selTok) return;
+        panel.replaceChildren(h('h2.set-title', { text: sections.find((s) => s[0] === id)[1] }), content);
+        if (moveFocus) { const f = panel.querySelector('.f'); f && focus(f); }
+      });
+    };
+    const save = (patch, msg) => os.saveConfig(patch).then(() => msg && toast(msg));
+
+    const builders = {
+      async network() {
+        const st = await api.get('/api/network/status').catch(() => ({ connected: false, connections: [] }));
+        const list = h('div.list', {}, spinner());
+        const wrap = h('div.col', {},
+          h('div.set-card.glass', {}, h('div.lead', { html: icon(st.connected ? 'wifi' : 'wifiOff') }),
+            h('div.grow', {}, h('b', { text: st.connected ? st.connections.map((c) => c.name).join(', ') : 'Non connecté' }), h('div.muted', { text: st.connected ? `Adresse IP ${st.ip}${st.signal ? ' · signal ' + st.signal + ' %' : ''}` : 'Choisissez un réseau ci-dessous' }))),
+          h('div.section', {}, 'Projection depuis le téléphone'),
+          h('div.list', {},
+            item('tv', 'Recopie de l\'écran AirPlay', os.config.airplay === false ? 'Désactivée'
+              : `iPhone, iPad, Mac : Centre de contrôle › Recopie de l'écran › « ${os.config.device_name} »${os.state.airplay && !os.state.airplay.available ? ' (récepteur absent en mode développement)' : ''}`,
+              h('div.toggle' + (os.config.airplay === false ? '' : '.on')),
+              async () => { await save({ airplay: os.config.airplay === false }, os.config.airplay === false ? 'AirPlay activé' : 'AirPlay désactivé'); select('network'); }),
+            item('phone', 'Envoyer photos, vidéos et liens', 'Tous les téléphones : télécommande › « Projeter sur la TV »', h('span')), ),
+          h('div.section', {}, 'Réseaux Wi-Fi', button('', { ico: 'refresh', onClick: () => scan() })), list);
+        const scan = async () => {
+          list.replaceChildren(spinner());
+          const nets = await api.get('/api/network/wifi').catch(() => []);
+          list.replaceChildren(...nets.map((n) => item(n.secure ? 'lock' : 'wifi', n.ssid, `${n.signal} %${n.secure ? ' · sécurisé' : ' · ouvert'}`,
+            n.active ? h('span.badge.green', { text: 'Connecté' }) : null, () => connect(n))));
+        };
+        const connect = (n) => {
+          const doIt = async (pw) => {
+            toast(`Connexion à ${n.ssid}…`, { ico: 'wifi' });
+            const r = await api.post('/api/network/connect', { ssid: n.ssid, password: pw });
+            toast(r.ok ? r.message || 'Connecté' : 'Échec : ' + r.message, { kind: r.ok ? 'ok' : 'warn', ico: 'wifi' });
+            if (r.ok) select('network');
+          };
+          if (!n.secure) return doIt(null);
+          const input = h('input', { type: 'text' });
+          openKeyboard(input, { label: `Mot de passe « ${n.ssid} »`, onSubmit: (v) => v && doIt(v) });
+        };
+        scan();
+        return wrap;
+      },
+      async sound() {
+        const v = await api.get('/api/system/volume');
+        const meter = h('i', { style: { width: v.level + '%' } }), val = h('b.tabular', { text: v.level + ' %' });
+        const setV = async (body) => { const r = await api.post('/api/system/volume', body); meter.style.width = (r.muted ? 0 : r.level) + '%'; val.textContent = r.muted ? 'Muet' : r.level + ' %'; };
+        const off = bus.on('ws:volume', (m) => { meter.style.width = (m.volume.muted ? 0 : m.volume.level) + '%'; val.textContent = m.volume.muted ? 'Muet' : m.volume.level + ' %'; });
+        setTimeout(() => panel.isConnected || off(), 0);
+        return h('div.col', {},
+          h('div.set-card.glass', {}, h('div.lead', { html: icon('volume') }), h('div.grow.slider', {}, h('div.meter', {}, meter), val)),
+          h('div.row', { 'data-group': '' }, button('Moins fort', { ico: 'minus', onClick: () => setV({ delta: -5 }) }), button('Plus fort', { ico: 'plus', onClick: () => setV({ delta: 5 }) }), button('Muet', { ico: 'mute', onClick: () => setV({ toggle_mute: true }) })),
+          h('p.muted', { text: 'Sortie : haut-parleurs internes de l\'iMac (Intel HDA). Les boutons volume de la télécommande et du téléphone agissent ici.' }));
+      },
+      async display() {
+        const m = await api.get('/api/display/modes').catch(() => ({ modes: [], current: null }));
+        return h('div.list', {},
+          item('display', 'Résolution', m.current || 'Inconnue', null, async () => {
+            const pick = await choose('Résolution', m.modes.map((x) => ({ value: x, label: x.replace('x', ' × '), sub: x === '1920x1200' ? 'Native (iMac 24")' : x === '1680x1050' ? 'Native (iMac 20")' : '' })), { current: m.current });
+            if (pick) { const r = await api.post('/api/display/mode', { mode: pick }); toast(r.message || 'Résolution modifiée'); select('display'); }
+          }),
+          item('sparkle', 'Effets visuels', EFFECTS.find((e) => e[0] === (os.config.effects || 'auto'))?.[1], null, async () => {
+            const pick = await choose('Effets visuels', EFFECTS.map(([value, label, sub]) => ({ value, label, sub })), { current: os.config.effects || 'auto' });
+            if (pick) { await save({ effects: pick }, 'Effets mis à jour'); select('display'); }
+          }),
+          item('moon', 'Économiseur d\'écran', os.config.screensaver_minutes ? `Après ${os.config.screensaver_minutes} min` : 'Désactivé', null, async () => {
+            const pick = await choose('Économiseur d\'écran', [0, 5, 10, 20, 30, 60].map((n) => ({ value: n, label: n ? `Après ${n} minutes` : 'Jamais' })), { current: os.config.screensaver_minutes });
+            if (pick != null) { await save({ screensaver_minutes: pick }); select('display'); }
+          }),
+          item('power', 'Veille automatique', os.config.sleep_minutes ? `Après ${os.config.sleep_minutes >= 60 ? os.config.sleep_minutes / 60 + ' h' : os.config.sleep_minutes + ' min'} sans activité` : 'Désactivée', null, async () => {
+            const pick = await choose('Veille automatique', [0, 30, 60, 120, 240].map((n) => ({ value: n, label: n ? `Après ${n >= 60 ? n / 60 + ' h' : n + ' minutes'} sans activité` : 'Jamais', sub: n ? 'Veille prolongée : ventilateurs et disque arrêtés. Réveil par le bouton d\'alimentation.' : '' })), { current: os.config.sleep_minutes || 0 });
+            if (pick != null) { await save({ sleep_minutes: pick }); select('display'); }
+          }));
+      },
+      look() {
+        return h('div', {},
+          h('div.section', { text: 'Fond d\'écran' }),
+          h('div.grid.c5.wp-grid', {}, WALLPAPERS.map(([id, name, sub]) => h('button.wp-card.f.lift' + (os.config.wallpaper === id ? '.selected' : ''), { onclick: async () => { await save({ wallpaper: id }); select('look'); } },
+            h('div.wp-prev', { dataset: { wp: id } }, h('i.a'), h('i.b')), h('div.t', { text: name }), h('div.s.muted', { text: sub })))),
+          h('div.section', { text: 'Interface' }),
+          h('div.list', {}, toggleRow({ title: 'Horloge 24 heures', ico: 'clock', value: os.config.clock_24h, onChange: (v) => save({ clock_24h: v }) }),
+            toggleRow({ title: 'Navigation Apple Remote', sub: 'Dans les menus : + / − = ↑ ↓, ◀◀ ▶▶ = ← →, ▶‖ = OK, Menu = retour', ico: 'remote', value: os.config.apple_remote_nav ?? !os.state.dev, onChange: (v) => save({ apple_remote_nav: v }) })));
+      },
+      playback() {
+        const lab = { auto: 'Automatique', html5: 'Lecteur intégré (HTML5)', mpv: 'mpv (haute qualité)' };
+        return h('div.list', {},
+          item('play', 'Lecteur vidéo', lab[os.config.player_backend] + (os.state.mpv ? '' : ' · mpv absent (mode dev)'), null, async () => {
+            const pick = await choose('Lecteur vidéo', [
+              { value: 'auto', label: lab.auto, sub: 'mpv pour la HD et la TV, lecteur intégré sinon' },
+              { value: 'html5', label: lab.html5, sub: 'Démarrage immédiat, YouTube jusqu\'à 720p' },
+              { value: 'mpv', label: lab.mpv, sub: '720p/1080p, décodage optimisé, OSC aux couleurs du thème' }], { current: os.config.player_backend });
+            if (pick) { await save({ player_backend: pick }); select('playback'); }
+          }),
+          item('hd', 'Haute qualité du lecteur intégré', os.config.html5_hd === false
+            ? 'Désactivée : flux simple en 360p, sans bouton ni passage automatique vers mpv'
+            : 'YouTube jusqu\'à 720p : image et son téléchargés séparément puis synchronisés', h('div.toggle' + (os.config.html5_hd === false ? '' : '.on')),
+            async () => { await save({ html5_hd: os.config.html5_hd === false }); select('playback'); }),
+          item('external', 'Ouverture rapide de Netflix, Disney+…', os.config.browser_warm === false ? 'Désactivée : Google Chrome démarre à chaque ouverture'
+            : 'Google Chrome reste prêt en arrière-plan (environ 150 Mo de mémoire)', h('div.toggle' + (os.config.browser_warm === false ? '' : '.on')),
+            async () => { await save({ browser_warm: os.config.browser_warm === false }); select('playback'); }),
+          item('hd', 'Qualité YouTube maximale', os.config.video_quality + 'p', null, async () => {
+            const pick = await choose('Qualité maximale', [360, 480, 720, 1080, 1440].map((q) => ({ value: q, label: q + 'p', sub: q === 720 ? 'Recommandé pour le Core 2 Duo' : q === 1080 ? 'Peut saccader sur l\'iMac 2007 (souvent 60 images/s)' : q === 1440 ? 'VP9 seulement : trop lourd pour l\'iMac 2007, pour un ordinateur plus récent' : '' })), { current: os.config.video_quality });
+            if (pick) { await save({ video_quality: pick }); select('playback'); }
+          }),
+          item('tv', 'Playlist TV (M3U)', os.config.iptv_playlist, null, () => {
+            const input = h('input', { value: os.config.iptv_playlist });
+            openKeyboard(input, { label: 'URL M3U', onSubmit: async (v) => { if (v) { await save({ iptv_playlist: v }, 'Playlist enregistrée'); select('playback'); } } });
+          }),
+          item('radio', 'Pays des radios', os.config.radio_country, null, async () => {
+            const pick = await choose('Pays des radios', [['FR', 'France'], ['CH', 'Suisse'], ['BE', 'Belgique'], ['CA', 'Canada'], ['PT', 'Portugal'], ['GB', 'Royaume-Uni'], ['US', 'États-Unis']].map(([value, label]) => ({ value, label })), { current: os.config.radio_country });
+            if (pick) { await save({ radio_country: pick }); select('playback'); }
+          }));
+      },
+      region() {
+        return h('div.list', {},
+          item('globe', 'Ville (météo)', os.config.location.name, null, () => os.launch('weather')),
+          item('world', 'Horloges du monde', (os.config.world_clocks || []).map((z) => z.split('/')[1].replace('_', ' ')).join(', '), null, async () => {
+            const zones = ['Europe/Paris', 'Europe/Zurich', 'Europe/London', 'America/New_York', 'America/Montreal', 'America/Los_Angeles', 'Asia/Tokyo', 'Australia/Sydney', 'Africa/Dakar'];
+            const pick = await choose('Ajouter / retirer une ville', zones.map((z) => ({ value: z, label: z.split('/')[1].replace('_', ' '), sub: os.config.world_clocks.includes(z) ? 'Affichée — choisir pour retirer' : 'Choisir pour ajouter' })));
+            if (pick) {
+              const list = os.config.world_clocks.includes(pick) ? os.config.world_clocks.filter((z) => z !== pick) : [...os.config.world_clocks, pick];
+              await save({ world_clocks: list }); select('region');
+            }
+          }),
+          item('user', 'Nom de l\'appareil', os.config.device_name, null, () => {
+            const input = h('input', { value: os.config.device_name });
+            openKeyboard(input, { label: 'Nom', onSubmit: async (v) => { if (v) { await save({ device_name: v }, 'Nom enregistré'); select('region'); } } });
+          }));
+      },
+      home() {
+        const favs = os.config.favorite_apps || [];
+        // widgets : afficher/masquer, position (en haut ou tout en bas), ordre
+        const list = homeWidgets(os.config);
+        const saveW = async (next, refocus) => { await save({ home_widgets: next }); await select('home'); requestAnimationFrame(() => { const f = panel.querySelector(refocus); f && focus(f); }); };
+        const wRows = list.map((w, i) => {
+          const [, name, sub] = WIDGETS.find(([id]) => id === w.id);
+          const upd = (patch) => list.map((x, j) => (j === i ? { ...x, ...patch } : x));
+          const move = (d) => { const n = [...list]; [n[i], n[i + d]] = [n[i + d], n[i]]; return n; };
+          return h('div.item.wg-set' + (w.show ? '' : '.off'), { 'data-group': '' },
+            h('div.txt', {}, h('div.t', { text: name }), h('div.s', { text: sub })),
+            h('button.btn.f', { 'data-k': `show-${w.id}`, onclick: () => saveW(upd({ show: !w.show }), `[data-k="show-${w.id}"]`) }, w.show ? 'Affiché' : 'Masqué'),
+            h('button.btn.f', { 'data-k': `place-${w.id}`, onclick: () => saveW(upd({ place: w.place === 'bottom' ? 'top' : 'bottom' }), `[data-k="place-${w.id}"]`) }, w.place === 'bottom' ? 'Tout en bas' : 'En haut'),
+            h('button.btn.f.icon', { 'data-k': `up-${w.id}`, disabled: i === 0 || null, html: icon('arrowUp'), title: 'Monter', onclick: () => saveW(move(-1), `[data-k="up-${w.id}"]`) }),
+            h('button.btn.f.icon', { 'data-k': `dn-${w.id}`, disabled: i === list.length - 1 || null, html: icon('arrowDown'), title: 'Descendre', onclick: () => saveW(move(1), `[data-k="dn-${w.id}"]`) }));
+        });
+        return h('div', {},
+          h('div.section', { text: 'Widgets' }),
+          h('p.muted', { text: '« En haut » : sous les applications. « Tout en bas » : à la fin de l\'accueil. L\'ordre de la liste est celui de l\'écran.' }),
+          h('div.list', {}, wRows),
+          h('div.section', { text: 'Applications épinglées' }),
+          h('p.muted', { text: 'Les applications épinglées apparaissent en premier sur l\'accueil, dans cet ordre.' }),
+          h('div.list', {}, os.apps().map((a) => toggleRow({ title: a.name, ico: a.icon, value: favs.includes(a.id), onChange: (v) => {
+            const list = v ? [...(os.config.favorite_apps || []), a.id] : (os.config.favorite_apps || []).filter((x) => x !== a.id);
+            save({ favorite_apps: list });
+          } }))));
+      },
+      system() {
+        return h('div.list', {},
+          os.state.live ? item('download', 'Installer Chablais OS sur ce Mac', 'Vous êtes sur la clé USB : installez le système sur le disque interne', null, async () => (await import('../installer.js')).openInstaller()) : null,
+          item('info', 'Infos système', 'Processeur, mémoire, température', null, () => os.launch('sysinfo')),
+          item('download', 'Mettre à jour le moteur YouTube', 'yt-dlp — à faire si les vidéos ne se lancent plus', null, async () => {
+            toast('Mise à jour de yt-dlp…', { ico: 'download' });
+            const r = await api.post('/api/system/update-ytdlp');
+            toast(r.ok ? 'yt-dlp à jour' : 'Échec : ' + r.message, { kind: r.ok ? 'ok' : 'warn' });
+          }),
+          item('restart', 'Réinitialiser la télécommande', 'Disposition et couleurs par défaut', null, async () => {
+            if (await confirm('Réinitialiser ?', 'La personnalisation de la télécommande sera perdue.')) { await api.post('/api/config/reset', { section: 'remote' }); toast('Télécommande réinitialisée'); }
+          }),
+          item('power', 'Alimentation', 'Éteindre, redémarrer, veille de l\'écran', null, powerMenu),
+          h('div.set-card.glass', { style: { marginTop: '1rem' } }, h('div.lead', { html: icon('sparkle') }),
+            h('div.grow', {}, h('b', { text: `Chablais OS ${os.state.version}` }), h('div.muted', { text: `${os.state.dev ? 'Mode développement · système simulé' : 'Debian 12 · ' + os.state.hostname} · télécommande ${os.state.remote_url}` }))));
+      },
+    };
+    renderNav();
+    select(cur, false);
+    bus.on('config', () => { if (os.current !== 'settings') return; });
+    return {
+      // Retour / Échap : quitter d'abord la sous-page (bibliothèque de photos…), puis l'app
+      onBack: () => ctx.pop(),
+      onArgs: (a) => { if (a && a.section && builders[a.section]) { ctx.reset(); select(a.section, true); } },
+    };
+  },
+});

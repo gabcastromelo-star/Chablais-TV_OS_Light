@@ -1,0 +1,70 @@
+#!/bin/sh
+# Remplace les GRUB EFI de live-build par des GRUB autonomes (tous les modules intégrés)
+# qui trouvent la clé Chablais tout seuls.
+#
+# Pourquoi : sur l'iMac 2007 (EFI 32 bits), le GRUB de live-build démarré depuis une clé
+# USB écrite en mode DD tombe sur l'invite « grub> » : il ne charge pas les modules de
+# partitions et ne voit que (hd0) (hd1) sans partitions, donc ne trouve jamais son menu.
+# Exécuté par live-build dans binary/, avant la création de l'ISO.
+set -e
+
+CFG=$(mktemp)
+cat > "$CFG" <<'EOF'
+insmod part_msdos
+insmod part_gpt
+insmod part_apple
+insmod iso9660
+insmod udf
+insmod fat
+insmod ext2
+insmod search
+insmod search_fs_file
+insmod test
+insmod configfile
+insmod echo
+
+set chablais_root=""
+if search --no-floppy --set=chablais_root --file /live/filesystem.squashfs; then
+	true
+else
+	# repli : disques entiers (image hybride écrite en DD) puis partitions
+	for d in (cd0) (hd0) (hd1) (hd2) (hd3) (hd4) (hd0,msdos1) (hd1,msdos1) (hd2,msdos1) (hd3,msdos1) (hd0,gpt1) (hd1,gpt1) (hd2,gpt1) (hd3,gpt1); do
+		if [ -z "$chablais_root" -a -e "$d/live/filesystem.squashfs" ]; then
+			set chablais_root="$d"
+		fi
+	done
+fi
+
+if [ -n "$chablais_root" ]; then
+	set root="$chablais_root"
+	set prefix=($root)/boot/grub
+	configfile ($root)/boot/grub/grub.cfg
+fi
+
+echo "Chablais OS : impossible de trouver la cle USB."
+echo "Rebranchez-la directement sur le Mac (pas sur le clavier) puis redemarrez."
+sleep 30
+EOF
+
+build() {  # format nom
+	grub-mkstandalone -O "$1" --fonts="" --locales="" --themes="" \
+		--modules="part_msdos part_gpt part_apple iso9660 fat search search_fs_file test configfile normal echo" \
+		-o "$2" "boot/grub/grub.cfg=$CFG"
+}
+
+mkdir -p EFI/boot
+build i386-efi   EFI/boot/bootia32.efi
+build x86_64-efi EFI/boot/bootx64.efi
+# le firmware Apple cherche aussi en majuscules
+rm -f EFI/boot/grubia32.efi EFI/boot/grubx64.efi
+
+# Image FAT El Torito / partition EFI de l'image hybride
+size=$(( $(stat -c %s EFI/boot/bootia32.efi) + $(stat -c %s EFI/boot/bootx64.efi) + 65536 ))
+blocks=$(( (size / 1024 + 63) / 32 * 32 ))
+rm -f boot/grub/efi.img
+mkfs.msdos -C boot/grub/efi.img "$blocks" -n CHABLAIS >/dev/null
+mmd -i boot/grub/efi.img ::EFI ::EFI/BOOT
+mcopy -o -i boot/grub/efi.img EFI/boot/bootia32.efi ::EFI/BOOT/BOOTIA32.EFI
+mcopy -o -i boot/grub/efi.img EFI/boot/bootx64.efi ::EFI/BOOT/BOOTX64.EFI
+rm -f "$CFG"
+echo "GRUB EFI autonomes Chablais installés (ia32 + x64)"

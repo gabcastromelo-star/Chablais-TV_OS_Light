@@ -1,0 +1,268 @@
+// Écran d'accueil : horloge héroïque, carte « à la une », carrousel d'apps,
+// rangées de contenus (reprendre, radios favorites, tendances).
+import { h, $, imgEl, fmtDuration } from './core/dom.js';
+import { icon, wicon } from './core/icons.js';
+import { BRANDS } from './core/brandicons.js';
+import { api, bus } from './core/api.js';
+import { os } from './core/os.js';
+import { pushLayer, focus } from './core/nav.js';
+import { powerMenu } from './core/ui.js';
+import { audio } from './core/audio.js';
+import { playYouTube } from './apps/youtube.js';
+import { playRts } from './apps/rts.js';
+import { playChannel as playRtp } from './apps/rtp.js';
+
+// Widgets de l'accueil : ordre, visibilité et position (en haut « En direct » ou tout en bas)
+export const WIDGETS = [['rts', 'RTS', 'Chaînes en direct et sujets à la une'], ['rtp', 'RTP', 'Télévision et radio portugaises'],
+  ['sport', 'Sport', 'Derniers résultats de football'], ['news20', '20 minutes', 'Dernières actualités de 20min.ch']];
+export function homeWidgets(cfg) {
+  const saved = Array.isArray(cfg?.home_widgets) ? cfg.home_widgets.filter((w) => WIDGETS.some(([id]) => id === w.id)) : [];
+  const missing = WIDGETS.filter(([id]) => !saved.some((w) => w.id === id)).map(([id]) => ({ id, show: true, place: id === 'news20' ? 'bottom' : 'top' }));
+  return [...saved, ...missing];
+}
+
+// Services : logo dessiné en SVG (core/brandicons.js), net à toute taille et sans réseau.
+export function appTile(def) {
+  const brand = BRANDS[def.id];
+  const card = h('div.icon' + (brand ? '.has-brand' : ''), { html: brand ? brand.art : icon(def.icon) });
+  if (brand) card.style.setProperty('--logo-bg', brand.bg);
+  return h('button.app-tile.f', {
+    style: { '--tile': def.tile, '--tile-shadow': def.shadow },
+    onclick: () => os.launch(def.id), dataset: { app: def.id },
+  }, card, h('div.name', { text: def.name }));
+}
+
+function greeting(d) {
+  const hr = d.getHours();
+  return hr < 5 ? 'Bonne nuit' : hr < 12 ? 'Bonjour' : hr < 18 ? 'Bon après-midi' : 'Bonsoir';
+}
+
+export function buildHome() {
+  const hello = h('div.hello');
+  const bigTime = h('div.big-time');
+  const date = h('div.date');
+  const wx = h('button.wx.glass.f.flat', { onclick: () => os.launch('weather') });
+  wx.classList.add('hidden');
+  const feature = h('button.feature.glass.f.lift', { onclick: () => {} });
+  const hero = h('div.hero', { 'data-group': '' }, h('div.greet', {}, hello, bigTime, date, wx), feature);
+
+  const appsRow = h('div.hscroll', { 'data-group': '' });
+  const rows = h('div');
+  const widgets = h('div.widgets', { 'data-group': '' });
+  const widgetsBottom = h('div.widgets', { 'data-group': '' });
+  const topShelf = h('section.shelf', {}, h('div.shelf-title', {}, 'En direct', h('small', { text: 'Vos widgets · ordre réglable dans Paramètres › Accueil' })), widgets);
+  const bottomShelf = h('section.shelf', {}, h('div.shelf-title', {}, 'À lire', h('small', { text: 'Actualités' })), widgetsBottom);
+  const scroll = h('div.home-scroll', {}, hero,
+    h('section.shelf', {}, h('div.shelf-title', {}, 'Applications', h('small', { text: 'Toutes vos chaînes, votre musique et vos jeux' })), appsRow),
+    topShelf, rows, bottomShelf);
+  const root = h('section.layer.active#home', {}, scroll);
+  $('#stage').append(root);
+
+  // carrousel des apps : favoris d'abord, puis le reste
+  const renderApps = () => {
+    const fav = os.config.favorite_apps || [];
+    const apps = os.apps().filter((a) => !a.hidden);
+    apps.sort((a, b) => {
+      const ia = fav.indexOf(a.id), ib = fav.indexOf(b.id);
+      return (ia < 0 ? 99 + a.order : ia) - (ib < 0 ? 99 + b.order : ib);
+    });
+    appsRow.replaceChildren(...apps.map(appTile),
+      h('button.app-tile.f', { onclick: powerMenu, style: { '--tile': 'linear-gradient(140deg,#8a9a90,#5d6e64)', '--tile-shadow': 'rgba(60,80,70,.25)' } },
+        h('div.icon', { html: icon('power') }), h('div.name', { text: 'Éteindre' })));
+  };
+
+  const tick = (d) => {
+    hello.textContent = greeting(d);
+    bigTime.textContent = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', hour12: !os.config.clock_24h });
+    date.textContent = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  };
+  bus.on('clock', tick);
+  tick(new Date());
+
+  bus.on('weather', (w) => {
+    wx.classList.remove('hidden');
+    wx.innerHTML = wicon(w.current.icon, !w.current.is_day) +
+      `<span><b>${Math.round(w.current.temp)}°</b> · ${w.current.label} à ${w.location.name}</span>`;
+  });
+
+  // carte « à la une » : lecture en cours > dernière vidéo YouTube > invitation
+  const renderFeature = (history) => {
+    const wasF = feature.classList.contains('is-focused');
+    feature.className = 'feature glass f lift' + (wasF ? ' is-focused' : '');
+    feature.replaceChildren();
+    if (audio.current) {
+      feature.onclick = () => os.launch(audio.current.kind === 'radio' ? 'radio' : audio.current.kind === 'podcast' ? 'radio' : 'music', audio.current.kind === 'podcast' ? { tab: 'podcasts' } : undefined);
+      feature.append(h('div.bg', { style: { backgroundImage: audio.current.art ? `url("${audio.current.art}")` : 'none', background: audio.current.art ? undefined : 'var(--grad-mix)' } }),
+        h('div.play', { html: icon(audio.el.paused ? 'play' : 'pause') }),
+        h('div.kicker', { text: 'En cours de lecture' }), h('div.ttl.ellipsis', { text: audio.current.title }),
+        h('div.meta', { text: audio.current.artist || '' }));
+      return;
+    }
+    const last = history && history[0];
+    if (last) {
+      feature.onclick = () => playYouTube(last);
+      const pct = last.position && last.duration ? Math.min(100, (last.position / last.duration) * 100) : 0;
+      feature.append(h('div.bg', { style: { backgroundImage: `url("${last.thumb_hq || last.thumb}")` } }),
+        h('div.play', { html: icon('play') }),
+        h('div.kicker', { text: 'Reprendre sur YouTube' }), h('div.ttl.clamp2', { text: last.title }),
+        h('div.meta', { text: `${last.channel || ''}${last.duration ? ' · ' + fmtDuration(last.duration) : ''}` }),
+        pct ? h('div.meter.orange', { style: { marginTop: '.8rem', flex: 'none' } }, h('i', { style: { width: pct + '%' } })) : null);
+      return;
+    }
+    feature.classList.add('empty');
+    feature.onclick = () => os.launch('remote');
+    feature.append(h('div.bg'),
+      h('div.row', {}, h('img', { src: '/api/qr.svg', style: { width: '9rem', height: '9rem', borderRadius: '1rem', background: '#fff', padding: '.5rem' } }),
+        h('div', {}, h('div.kicker', { text: 'Télécommande', style: { color: 'var(--orange-d)' } }),
+          h('div.ttl', { text: 'Pilotez avec votre téléphone', style: { textShadow: 'none' } }),
+          h('div.meta', { text: os.state.remote_url }))));
+  };
+
+  const shelf = (title, sub, items) => h('section.shelf', {}, h('div.shelf-title', {}, title, sub ? h('small', { text: sub }) : null),
+    h('div.hscroll', { 'data-group': '' }, items));
+
+  const ytCard = (v) => {
+    const pct = v.position && v.duration ? Math.min(100, (v.position / v.duration) * 100) : 0;
+    return h('button.mcard.glass.f.lift', { onclick: () => playYouTube(v) },
+      h('div.thumb', {}, imgEl(v.thumb), v.duration ? h('span.dur', { text: fmtDuration(v.duration) }) : null,
+        pct ? h('div.progress', {}, h('i', { style: { width: pct + '%' } })) : null),
+      h('div.body', {}, h('div.t.clamp2', { text: v.title }), h('div.s.ellipsis', { text: v.channel })));
+  };
+
+  const radioCard = (s) => h('button.mcard.small.square.glass.f.lift', {
+    onclick: () => audio.play({ title: s.name, artist: s.tags, src: s.url, art: s.favicon, kind: 'radio', live: true }),
+  }, h('div.thumb', { style: { display: 'grid', placeItems: 'center', background: 'var(--grad-orange)' } },
+    s.favicon ? imgEl(s.favicon) : h('div', { html: icon('radio'), style: { width: '4rem', color: '#fff' } })),
+  h('div.body', {}, h('div.t.ellipsis', { text: s.name }), h('div.s.ellipsis', { text: s.tags || 'Radio' })));
+
+  let lastKey = null, lastHistory = [], trendsLoaded = false;
+  async function renderRows() {
+    let ytHome = null;
+    try { ytHome = await api.get('/api/yt/home'); } catch { /* yt indisponible */ }
+    const history = ytHome?.history || [];
+    lastHistory = history;
+    renderFeature(history);
+    const favs0 = os.config.radio_favorites || [];
+    const key = JSON.stringify([history.slice(0, 12).map((v) => v.id + ':' + Math.round((v.position || 0) / 30)), favs0.map((f) => f.id)]);
+    if (key === lastKey) return;
+    lastKey = key;
+    rows.querySelectorAll('.shelf:not(.trends)').forEach((n) => n.remove());
+    const parts = [];
+    if (history.length > 1) parts.push(shelf('Reprendre', 'Vos dernières vidéos', history.slice(0, 12).map(ytCard)));
+    const favs = os.config.radio_favorites || [];
+    if (favs.length) parts.push(shelf('Radios favorites', '', favs.map(radioCard)));
+    rows.prepend(...parts);
+    if (trendsLoaded) return;
+    trendsLoaded = true;
+    // tendances chargées en différé pour un démarrage rapide
+    setTimeout(async () => {
+      try {
+        const s = await api.get('/api/yt/shelf', { id: 'music' });
+        if (s.items?.length) {
+          const sh = shelf('Tendances musique', 'Cette semaine sur YouTube', s.items.slice(0, 14).map(ytCard));
+          sh.classList.add('trends');
+          rows.append(sh);
+        }
+      } catch { trendsLoaded = false; }
+    }, 1500);
+  }
+
+  // ------------------------------------------------------------ widgets RTS / RTP
+  const chip = (label, color, onclick, sub) => h('button.wg-chip.f', { onclick, style: { '--c': color } },
+    h('i.wg-live'), h('span', {}, h('b', { text: label }), sub ? h('small', { text: sub }) : null));
+  const wgHead = (brand, title, onclick) => h('button.wg-head.f.flat', { onclick },
+    h('span.wg-logo', { html: BRANDS[brand]?.art || '', style: { background: BRANDS[brand]?.bg } }), h('b', { text: title }), h('span.wg-more', { html: icon('arrowLeft') }));
+  const newsItem = (m) => h('button.wg-news.f', { onclick: () => playRts(m) },
+    h('div.wg-thumb', {}, imgEl(m.thumb), m.duration ? h('span.dur', { text: fmtDuration(m.duration) }) : null),
+    h('div.wg-txt', {}, h('div.t.clamp2', { text: m.title }), h('small.ellipsis', { text: m.show || '' })));
+
+  // ------------------------------------------------------------ widgets (ordre et position : Paramètres > Accueil)
+  const cardOf = (cls, head) => h('div.widget.glass.' + cls, {}, head, h('div.wg-body', {}, h('div.wg-skel')));
+  const plainHead = (ico, title, sub) => h('div.wg-head', {}, h('span.wg-ico', { html: icon(ico) }), h('b', { text: title }), sub ? h('small.wg-sub', { text: sub }) : null);
+  const errMsg = (t) => h('p.muted.wg-err', { text: t });
+  const BUILDERS = {
+    async rts() {
+      const card = cardOf('wg-rts', wgHead('rts', 'RTS', () => os.launch('rts')));
+      api.get('/api/rts/home').then((d) => {
+        const top = (d.rows?.find((r) => r.id === 'trending') || d.rows?.[0])?.items || [];
+        card.lastChild.replaceChildren(
+          h('div.wg-chips', {}, (d.live || []).slice(0, 4).map((c) => chip(c.title, '#e3001b', () => playRts({ ...c, live: true })))),
+          h('div.wg-list', {}, top.slice(0, 3).map(newsItem)));
+      }).catch(() => card.lastChild.replaceChildren(errMsg('RTS indisponible pour le moment')));
+      return card;
+    },
+    async rtp() {
+      const card = cardOf('wg-rtp', wgHead('rtp', 'RTP', () => os.launch('rtp')));
+      api.get('/api/rtp/channels').then(({ tv = [], radio = [] }) => card.lastChild.replaceChildren(
+        h('div.wg-label', { text: 'Télévision' }),
+        h('div.wg-chips', {}, tv.slice(0, 6).map((c) => chip(c.name, c.color || '#1b6fd8', () => playRtp(c, null)))),
+        h('div.wg-label', { text: 'Rádio' }),
+        h('div.wg-chips', {}, radio.slice(0, 4).map((c) => chip(c.name, c.color || '#0e9f8a', () => playRtp(c, null))))))
+        .catch(() => card.lastChild.replaceChildren(errMsg('RTP indisponible pour le moment')));
+      return card;
+    },
+    async sport() {
+      const card = cardOf('wg-sport', plainHead('trophy', 'Sport', 'Derniers résultats'));
+      let league = 0, data = null;
+      const team = (name, logo) => h('span.wg-team', {}, logo ? imgEl(logo) : null, h('span.ellipsis', { text: name }));
+      const when = (m) => m.state === 'in' ? m.detail : m.state === 'pre'
+        ? new Date(m.date).toLocaleString('fr-CH', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+        : new Date(m.date).toLocaleDateString('fr-CH', { day: 'numeric', month: 'short' });
+      const match = (m) => h('div.wg-match' + (m.state === 'in' ? '.live' : ''), {},
+        team(m.home, m.home_logo),
+        h('b.wg-score', { text: m.state === 'pre' ? 'vs' : `${m.hs ?? '-'} – ${m.as ?? '-'}` }),
+        team(m.away, m.away_logo), h('small.wg-when', { text: when(m) }));
+      const draw = () => {
+        const L = data.leagues[league];
+        card.lastChild.replaceChildren(
+          h('div.wg-chips', { 'data-group': '' }, data.leagues.map((l, i) => h('button.wg-tab.f' + (i === league ? '.on' : ''), { onclick: () => { league = i; draw(); focus(card.querySelector('.wg-tab.on')); } }, l.name))),
+          h('div.wg-matches', {}, [...L.live, ...L.results].slice(0, 5).map(match),
+            !L.live.length && !L.results.length ? L.next.map(match) : null));
+      };
+      api.get('/api/sports').then((d) => { data = d; if (!d.leagues?.length) throw new Error(); draw(); })
+        .catch(() => card.lastChild.replaceChildren(errMsg('Résultats indisponibles pour le moment')));
+      return card;
+    },
+    async news20() {
+      const card = cardOf('wg-20min', h('div.wg-head', {}, h('span.wg-20', { text: '20' }), h('b', { text: '20 minutes' }), h('small.wg-sub', { text: 'Dernières actualités' })));
+      api.get('/api/news/20min').then((d) => card.lastChild.replaceChildren(h('div.wg-news20', { 'data-group': '' },
+        d.items.slice(0, 6).map((n) => h('button.wg-art.f', { onclick: () => os.launch('browser', { url: n.url }) },
+          h('div.wg-thumb', {}, n.image ? imgEl(n.image) : null),
+          h('div.wg-txt', {}, h('div.t.clamp2', { text: n.title }), n.summary ? h('small.clamp2', { text: n.summary }) : null))))))
+        .catch(() => card.lastChild.replaceChildren(errMsg('20 minutes indisponible pour le moment')));
+      return card;
+    },
+  };
+
+  async function renderWidgets() {
+    const conf = homeWidgets(os.config);
+    const top = [], bottom = [];
+    for (const w of conf) {
+      if (!w.show || !BUILDERS[w.id]) continue;
+      const card = await BUILDERS[w.id]();
+      (w.place === 'bottom' ? bottom : top).push(card);
+    }
+    widgets.replaceChildren(...top);
+    widgetsBottom.replaceChildren(...bottom);
+    topShelf.classList.toggle('hidden', !top.length);
+    bottomShelf.classList.toggle('hidden', !bottom.length);
+  }
+  setTimeout(renderWidgets, 900);
+  setInterval(() => { if (document.visibilityState === 'visible' && $('#home.active')) renderWidgets(); }, 15 * 60 * 1000);
+
+  bus.on('config', renderApps);
+  let lastWidgets = JSON.stringify(homeWidgets(os.config));
+  bus.on('config', (c) => { const k = JSON.stringify(homeWidgets(c)); if (k !== lastWidgets) { lastWidgets = k; renderWidgets(); } });
+  bus.on('audio:state', () => {
+    renderFeature(lastHistory);
+  });
+  let refreshT;
+  const refreshFeatureLater = () => { clearTimeout(refreshT); refreshT = setTimeout(renderRows, 300); };
+  bus.on('home:show', refreshFeatureLater);
+
+  renderApps();
+  renderRows();
+  const layer = pushLayer({ root, autofocus: false, onBack: () => {} });
+  requestAnimationFrame(() => focus(appsRow.firstElementChild));
+  return layer;
+}

@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# état du mode développement (réglages, historique, bibliothèque de démonstration)
+server/.devstate/
+
+# construction de l'ISO
+build/out/
+build/cache/
+build/docker-run.log
+*.iso
+*.sha256
+
+# éditeurs, systèmes, outils locaux
+.vscode/
+.idea/
+.claude/
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

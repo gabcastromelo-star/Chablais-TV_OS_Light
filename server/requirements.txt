@@ -1,0 +1,4 @@
+aiohttp>=3.8
+yt-dlp[default]>=2025.11.12
+qrcode>=7.4
+mutagen>=1.46

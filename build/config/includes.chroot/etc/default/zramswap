@@ -1,0 +1,4 @@
+# Mémoire compressée : 4 Go + Chromium restent fluides sans swap sur disque
+ALGO=zstd
+PERCENT=50
+PRIORITY=100

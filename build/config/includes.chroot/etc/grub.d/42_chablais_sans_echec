@@ -1,0 +1,19 @@
+#!/bin/sh
+# Menu de démarrage du Mac (Échap pendant le démarrage) : Chablais OS en mode
+# sans échec, avec l'affichage de base (sans accélération graphique). Utile si
+# l'écran reste noir ou blanc. Ne doit jamais faire échouer update-grub.
+k="$(ls -1 /boot/vmlinuz-* 2>/dev/null | sort -V | tail -1)"
+[ -n "$k" ] && [ -n "$GRUB_DEVICE_UUID" ] || exit 0
+v="${k#/boot/vmlinuz-}"
+[ -f "/boot/initrd.img-$v" ] || exit 0
+echo "Entrée Chablais OS sans échec : $v" >&2
+cat <<GRUB
+menuentry "Chablais OS — mode sans échec (affichage de base)" {
+	insmod part_gpt
+	insmod ext2
+	search --no-floppy --fs-uuid --set=root $GRUB_DEVICE_UUID
+	linux	/boot/vmlinuz-$v root=UUID=$GRUB_DEVICE_UUID ro quiet loglevel=3 nomodeset chablais.safe=1
+	initrd	/boot/initrd.img-$v
+}
+GRUB
+exit 0

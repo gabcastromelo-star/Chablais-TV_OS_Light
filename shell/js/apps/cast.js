@@ -1,0 +1,168 @@
+// Projection : tout ce qui permet d'afficher le contenu d'un téléphone sur la TV,
+// réuni dans une seule app (recopie AirPlay, envoi de photos, vidéos et liens).
+import { h } from '../core/dom.js';
+import { icon } from '../core/icons.js';
+import { api, bus } from '../core/api.js';
+import { os } from '../core/os.js';
+import { button, toast } from '../core/ui.js';
+import { focus } from '../core/nav.js';
+
+// code d'accès des téléphones (télécommande, projection) : affichage et réglages communs
+export function pinBlock(onChange) {
+  const locked = os.config.remote_lock !== false;
+  return h('div.pin-block', {},
+    locked ? h('div.pin-code', {}, h('small', { text: 'Code de la TV' }), h('b', { text: String(os.config.remote_pin || '----').split('').join(' ') }))
+      : h('div.pin-code.off', {}, h('small', { text: 'Code de la TV' }), h('b', { text: 'Désactivé' })),
+    h('div.row', { 'data-group': '' },
+      locked ? button('Nouveau code', { ico: 'restart', onClick: async () => {
+        const cfg = await api.post('/api/pair/reset', {});
+        os.applyConfig(cfg);
+        toast('Nouveau code : les téléphones devront le saisir à nouveau', { ico: 'lock' });
+        onChange && onChange();
+      } }) : null,
+      button(locked ? 'Ne plus demander de code' : 'Demander un code', { ico: 'lock', onClick: async () => {
+        await os.saveConfig({ remote_lock: !locked });
+        toast(locked ? 'Code désactivé : tout appareil du Wi-Fi peut se connecter' : 'Code activé', { ico: 'lock' });
+        onChange && onChange();
+      } })));
+}
+
+// ---- recopie AirPlay : la fenêtre UxPlay (placée par le serveur) s'affiche dans le cadre
+// de l'onglet Projection, ou en plein écran. Retour en plein écran = retour au cadre.
+let stage = null;                 // cadre de l'onglet Projection quand il est affiché
+let lastRect = '';
+
+export async function castFullscreen() {
+  os.state.castFull = true;
+  lastRect = 'full';
+  await api.post('/api/cast/layout', { full: true }).catch(() => {});
+}
+
+export function castPlace() {
+  if (!os.state.casting || os.state.castFull) return;
+  if (!stage || !stage.isConnected || !stage.offsetWidth) { castFullscreen(); return; }
+  const r = stage.getBoundingClientRect();
+  const k = window.devicePixelRatio || 1;
+  const rect = { full: false, x: Math.round((r.left + window.screenX) * k), y: Math.round((r.top + window.screenY) * k),
+    w: Math.round(r.width * k), h: Math.round(r.height * k) };
+  const key = `${rect.x},${rect.y},${rect.w},${rect.h}`;
+  if (key === lastRect) return;
+  lastRect = key;
+  api.post('/api/cast/layout', rect).catch(() => {});
+}
+
+// Retour pendant une recopie : en plein écran on revient au cadre (true) ; sinon false
+export function castBack() {
+  if (!os.state.casting || !os.state.castFull) return false;
+  os.state.castFull = false;
+  lastRect = '';
+  os.launch('remote', { tab: 'cast' });
+  return true;
+}
+
+// la recopie commence : elle s'ouvre dans l'onglet Projection ; elle finit : on oublie le cadre
+bus.on('ws:cast', (m) => {
+  if (!m.airplay?.active) { os.state.castFull = false; lastRect = ''; }
+});
+window.addEventListener('resize', () => { lastRect = ''; castPlace(); });
+bus.on('cast:back', () => castBack());
+
+// onglet « Projection » de l'app Téléphone (remote.js)
+export function castView(onRemoteTab) {
+    const root = h('div.cs-layout');
+
+    const step = (n, html) => h('li', {}, h('b.cs-n', { text: n }), h('span', { html }));
+
+    async function render() {
+      const st = await api.get('/api/cast/status').catch(() => ({ airplay: os.state.airplay || {}, enabled: os.config.airplay !== false }));
+      const ap = st.airplay || {};
+      const name = ap.name || os.config.device_name || 'Chablais TV';
+      const enabled = st.enabled !== false;
+      const pinOn = os.config.remote_lock !== false;
+
+      // ---- recopie en cours : l'écran du téléphone dans un cadre, avec ses commandes
+      if (ap.active) {
+        if (!root.isConnected) return;
+        const had = root.contains(document.querySelector('.is-focused')) || wantFocus;
+        wantFocus = false;
+        stage = h('div.cs-stage', {}, h('div.cs-stage-wait', {}, h('span', { html: icon('phone') }), h('b', { text: 'Écran du téléphone' }),
+          h('small', { text: ap.available === false ? 'Aperçu : la recopie s\'affiche ici sur la TV' : 'Connexion de la recopie…' })));
+        root.replaceChildren(h('div.cs-live', {},
+          stage,
+          h('div.cs-live-bar.glass', {},
+            h('div.lead', { html: icon('tv') }),
+            h('div.grow', {}, h('b', { text: 'Recopie de l\'écran en cours' }),
+              h('div.muted', { text: 'Plein écran : Retour revient ici · Arrêt : ce bouton ou le téléphone' })),
+            h('div.row', { 'data-group': '' },
+              button('Plein écran', { ico: 'expand', cls: 'primary', onClick: () => castFullscreen() }),
+              button('Arrêter la recopie', { ico: 'close', onClick: async () => { await api.post('/api/cast/stop').catch(() => {}); toast('Recopie arrêtée', { ico: 'tv' }); } })))));
+        if (had) { const f = root.querySelector('.cs-live-bar .f'); f && focus(f); }
+        lastRect = '';
+        requestAnimationFrame(() => requestAnimationFrame(castPlace));
+        return;
+      }
+      stage = null;
+
+      // ---- état : en attente
+      const status = h('div.cs-status.glass', {},
+          h('div.lead', { html: icon(enabled && ap.available !== false ? 'wifi' : 'wifiOff') }),
+          h('div.grow', {},
+            h('b', { text: enabled ? `Prête à recevoir · « ${name} »` : 'Recopie AirPlay désactivée' }),
+            h('div.muted', { text: os.state.remote_url ? `Même Wi-Fi que la TV · ${os.state.remote_url.replace(/^https?:\/\//, '').replace(/\/.*$/, '')}` : 'Le téléphone doit être sur le même Wi-Fi que la TV' })),
+          h('span.badge' + (enabled ? '.green' : ''), { text: enabled ? 'En attente' : 'Désactivée' }));
+
+      // ---- iPhone, iPad, Mac : recopie AirPlay
+      const air = h('div.cs-card.glass', {},
+        h('div.cs-head', {}, h('div.cs-ico.apple', { html: icon('tv') }), h('div', {}, h('h2', { text: 'Recopier l\'écran' }), h('div.muted', { text: 'iPhone, iPad et Mac' }))),
+        enabled
+          ? h('ol.cs-steps', {},
+            step('1', 'Ouvrez le <b>Centre de contrôle</b> (glissez depuis le coin en haut à droite).'),
+            step('2', 'Touchez <b>Recopie de l\'écran</b>.'),
+            step('3', `Choisissez <b>« ${name.replace(/[<>&]/g, '')} »</b>${pinOn && ap.pin ? `, puis saisissez le code <b>${os.config.remote_pin}</b> (demandé une seule fois)` : ''}. L'écran du téléphone apparaît sur la TV, avec le son.`))
+          : h('p.muted', { text: 'Activez la recopie pour que la TV apparaisse dans la liste de l\'iPhone.' }),
+        h('div.row', { 'data-group': '' },
+          button(enabled ? 'Désactiver la recopie' : 'Activer la recopie', { ico: enabled ? 'wifiOff' : 'wifi', cls: enabled ? '' : 'primary', onClick: async () => {
+            await os.saveConfig({ airplay: !enabled });
+            toast(enabled ? 'Recopie AirPlay désactivée' : 'Recopie AirPlay activée', { ico: 'tv' });
+            setTimeout(render, 600);
+          } })),
+        ap.available === false && enabled ? h('p.muted.cs-note', { text: 'Récepteur AirPlay absent (mode développement).' }) : null);
+
+      // ---- tous les téléphones : envoyer photos, vidéos et liens
+      const { url } = await api.get('/api/pair/url', { view: 'projeter' }).catch(() => ({ url: os.state.remote_url || '' }));
+      const send = h('div.cs-card.glass', {},
+        h('div.cs-head', {}, h('div.cs-ico', { html: icon('image') }), h('div', {}, h('h2', { text: 'Envoyer photos, vidéos et liens' }), h('div.muted', { text: 'Tous les téléphones : iPhone et Android' }))),
+        h('div.cs-send', {},
+          h('img.cs-qr', { src: '/api/qr.svg?data=' + encodeURIComponent(url) + '&ts=' + Date.now(), alt: 'QR code' }),
+          h('ol.cs-steps', {},
+            step('1', pinOn ? 'Scannez le QR code avec l\'appareil photo : le code de la TV est inclus.' : 'Scannez le QR code avec l\'appareil photo.'),
+            step('2', 'Choisissez des <b>photos</b> ou une <b>vidéo</b>, ou collez un <b>lien</b> (YouTube, article…).'),
+            step('3', 'Tout s\'affiche aussitôt sur la TV. Les fichiers restent dans <b>Photos › Téléphone</b>.'))),
+        h('div.row', { 'data-group': '' },
+          button('Photos reçues', { ico: 'image', onClick: () => os.launch('photos') }),
+          button('Télécommande', { ico: 'remote', onClick: () => onRemoteTab && onRemoteTab() })));
+
+      if (!root.isConnected) return;
+      const had = root.contains(document.querySelector('.is-focused')) || wantFocus;
+      wantFocus = false;
+      root.replaceChildren(status, h('div.cs-grid', {}, air, send), h('div.cs-pin.glass', {},
+        h('div.grow', {}, h('b', { text: 'Code d\'accès' }), h('div.muted', { text: 'Demandé aux téléphones pour la télécommande et la projection, et aux iPhone pour la recopie. Chaque appareil ne le saisit qu\'une fois.' })),
+        pinBlock(render)));
+      if (had) { const f = root.querySelector('.f'); f && focus(f); }
+    }
+
+    let wantFocus = false;
+    let wasActive = false;
+    bus.on('ws:cast', (m) => {
+      const active = !!m.airplay?.active;
+      // le placement (cadre / plein écran) ne change pas l'affichage : pas de rendu inutile
+      if (root.isConnected && active !== wasActive) render();
+      wasActive = active;
+    });
+    return {
+      show(target, focusFirst) { target.replaceChildren(root); wantFocus = !!focusFirst; render(); },
+      // onglet ou app quittés pendant la recopie : elle passe en plein écran au lieu de flotter
+      hide() { if (os.state.casting && !os.state.castFull) castFullscreen(); },
+      refresh: () => render(),
+    };
+}
