@@ -5,16 +5,13 @@
 <h1 align="center">Chablais OS</h1>
 
 <p align="center">
-  <b>Un système TV complet pour redonner vie à un iMac de 2007.</b><br>
+  <b>Un système TV complet pour redonner vie à d'ancien appareil qui ont toujours un bonne écran.</b><br>
   Debian 12 · interface web plein écran · télécommande Apple, clavier ou téléphone
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.0.0--stable-2fb36b">
   <img alt="Debian 12" src="https://img.shields.io/badge/Debian-12%20bookworm-a80030">
-  <img alt="Python" src="https://img.shields.io/badge/Python-3.11%2B-3776ab">
   <img alt="Licence GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-blue">
-  <img alt="Matériel" src="https://img.shields.io/badge/iMac-mi--2007%20(EFI%2032%20bits)-ff8a3d">
 </p>
 
 <p align="center">
