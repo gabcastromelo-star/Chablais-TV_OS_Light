@@ -18,7 +18,7 @@
   <img src="docs/images/installation.png" width="880" alt="L'application Téléphone : recopie AirPlay et envoi de photos">
 </p>
 
-Chablais OS transforme un **iMac mid-2007** (Core 2 Duo 2 GHz, 4 Go, Radeon HD 2600 Pro, EFI 32 bits)
+Chablais OS transforme un **iMac mid-2007** par exemple,
 en télévision connectée. Aucun bureau, aucun gestionnaire de fenêtres : Debian démarre directement sur une
 interface plein écran claire, vert et orange, conçue pour être pilotée à distance.
 
