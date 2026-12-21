@@ -11,12 +11,12 @@ Avec [Rufus](https://rufus.ie) : choisir **mode DD** quand il le propose (pas le
 1. Brancher la clé (de préférence directement sur l'iMac, pas sur le clavier).
 2. Allumer en maintenant **Alt (⌥)** jusqu'à l'apparition du sélecteur de démarrage.
 3. Choisir l'icône **« EFI Boot »** (orange).
-4. Le **menu de démarrage Chablais** s'affiche (fond clair, logo, sélection verte) :
+4. Le **menu de démarrage Chablais** s'affiche :
 
    | Entrée | Effet |
    |---|---|
    | **Démarrer Chablais OS** | session live (choisie seule après 6 s) |
-   | **Installer Chablais OS sur ce Mac** | démarre directement sur l'assistant d'installation |
+   | <span style="color:red">**Installer Chablais OS sur ce Mac**</span> | démarre directement sur l'assistant d'installation |
    | **Mode sans échec (affichage de base)** | `nomodeset`, si l'écran reste noir avec le pilote Radeon |
    | **Démarrer un autre système (macOS…)** | rend la main au firmware Apple |
 
