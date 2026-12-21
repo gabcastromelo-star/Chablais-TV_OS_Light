@@ -97,14 +97,6 @@ simulé (volume, Wi-Fi, alimentation, bibliothèque de démonstration, assistant
 3. Dans le menu Chablais, prenez **« Installer Chablais OS sur ce Mac »** : l'assistant se pilote à la
    télécommande. Sur une installation existante, il propose de **mettre à jour sans rien effacer**.
 
-### Tester dans VirtualBox
-
-```powershell
-.\build\vm\create-vm.ps1
-```
-
-VM bridée pour ressembler à l'iMac : EFI 32 bits, 2 cœurs à 25 %, 4 Go, disque à 60 Mo/s, écran 1680×1050.
-
 ## Architecture
 
 ```
