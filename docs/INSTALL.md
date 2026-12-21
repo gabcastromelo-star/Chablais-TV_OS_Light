@@ -29,7 +29,7 @@ En session live, tout fonctionne mais rien n'est conservé à l'arrêt.
 
 ## 2.2 Démarrer un ordinateur sur la clé
 
-1. Brancher la clé (de préférence directement sur l'iMac, pas sur le clavier).
+1. Brancher la clé (de préférence directement sur l'iMac, pas sur le clavier ou sur un hub).
 2. Allumer en maintenant **Alt (⌥)** jusqu'à l'apparition du sélecteur de démarrage.
 3. Choisir l'icône **« EFI Boot »** (orange).
 4. Le **menu de démarrage Chablais** s'affiche (fond clair, logo, sélection verte) :
