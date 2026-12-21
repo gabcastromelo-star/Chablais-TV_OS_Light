@@ -4,7 +4,7 @@
 ## 1. Préparer la clé usb
 
 Clé de 8 Go minimum. Avec [balenaEtcher](https://etcher.balena.io/) : choisir l'ISO, la clé, « Flash ».
-Avec Rufus : choisir **mode DD** quand il le propose (pas le mode ISO).
+Avec [Rufus](https://rufus.ie) : choisir **mode DD** quand il le propose (pas le mode ISO).
 
 ## 2. Démarrer l'iMac sur la clé
 
