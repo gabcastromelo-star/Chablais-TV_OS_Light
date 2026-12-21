@@ -13,12 +13,13 @@ Avec [Rufus](https://rufus.ie) : choisir **mode DD** quand il le propose (pas le
 3. Choisir l'icône **« EFI Boot »** (orange).
 4. Le **menu de démarrage Chablais** s'affiche :
 
-   | Entrée | Effet |
-   |---|---|
-   | **Démarrer Chablais OS** | session live (choisie seule après 6 s) |
-   | <span style="color:red">**Installer Chablais OS sur ce Mac**</span> | démarre directement sur l'assistant d'installation |
-   | **Mode sans échec (affichage de base)** | `nomodeset`, si l'écran reste noir avec le pilote Radeon |
-   | **Démarrer un autre système (macOS…)** | rend la main au firmware Apple |
+| Entrée | Effet |
+|---|---|
+| **Démarrer Chablais OS** | session live (choisie seule après 6 s) |
+| $\color{#d73a49}{\textsf{\textbf{Installer Chablais OS sur ce Mac}}}$ | démarre directement sur l'assistant d'installation |
+| **Mode sans échec (affichage de base)** | `nomodeset`, si l'écran reste noir avec le pilote Radeon |
+| **Démarrer un autre système (macOS…)** | rend la main au firmware Apple |
+
 
    Puis le splash Chablais et l'interface (≈ 40 s).
 
