@@ -6,7 +6,28 @@
 Clé de 8 Go minimum. Avec [balenaEtcher](https://etcher.balena.io/) : choisir l'ISO, la clé, « Flash ».
 Avec [Rufus](https://rufus.ie) : choisir **mode DD** quand il le propose (pas le mode ISO).
 
-## 2. Démarrer l'iMac sur la clé
+## 2.1 Démarrer l'iMac sur la clé
+
+1. Brancher la clé (de préférence directement sur l'iMac, pas sur le clavier).
+2. Allumer en maintenant **Alt (⌥)** jusqu'à l'apparition du sélecteur de démarrage.
+3. Choisir l'icône **« EFI Boot »** (orange).
+4. Le **menu de démarrage Chablais** s'affiche (fond clair, logo, sélection verte) :
+
+   | Entrée | Effet |
+   |---|---|
+   | **Démarrer Chablais OS** | session live (choisie seule après 6 s) |
+   | **Installer Chablais OS sur ce Mac** | démarre directement sur l'assistant d'installation |
+   | **Mode sans échec (affichage de base)** | `nomodeset`, si l'écran reste noir avec le pilote Radeon |
+   | **Démarrer un autre système (macOS…)** | rend la main au firmware Apple |
+
+   Puis le splash Chablais et l'interface (≈ 40 s).
+
+Clavier USB non-Apple : la touche Alt correspond à ⌥. Clavier sans fil Bluetooth : il ne fonctionne pas au
+sélecteur de démarrage sur ce modèle, utilisez un clavier filaire.
+
+En session live, tout fonctionne mais rien n'est conservé à l'arrêt.
+
+## 2.2 Démarrer un ordinateur sur la clé
 
 1. Brancher la clé (de préférence directement sur l'iMac, pas sur le clavier).
 2. Allumer en maintenant **Alt (⌥)** jusqu'à l'apparition du sélecteur de démarrage.
