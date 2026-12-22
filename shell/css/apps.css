@@ -513,7 +513,13 @@ body.install-mode .topbar, body.install-mode #stage { display: none !important; 
 
 /* Projection : recopie AirPlay dans un cadre (la fenêtre du récepteur est posée par-dessus) */
 .cs-live { display: flex; flex-direction: column; gap: 1.4rem; align-items: center; }
-.cs-stage { width: min(100%, calc((100vh - 17rem) * 16 / 9)); aspect-ratio: 16 / 9; border-radius: var(--r-xl); background: #0c1410;
+/* recopie en cours : la page tient exactement dans l'app, sans défilement. Le cadre prend la hauteur
+   qui reste sous le titre et au-dessus de la barre de commandes (16:9, rétréci si l'écran est étroit) :
+   la fenêtre AirPlay, posée par-dessus, ne recouvre plus le titre ni les onglets. */
+.app-body:has(.cs-live) { overflow: hidden; padding-bottom: 1.6rem; }
+.app-body > div:has(> .cs-layout > .cs-live), .cs-layout:has(> .cs-live) { height: 100%; }
+.cs-live { height: 100%; min-height: 0; }
+.cs-stage { flex: 1 1 0; min-height: 0; width: auto; max-width: 100%; aspect-ratio: 16 / 9; border-radius: var(--r-xl); background: #0c1410;
   display: grid; place-items: center; overflow: hidden; box-shadow: var(--glass-shadow-lg); }
 .cs-stage-wait { display: flex; flex-direction: column; align-items: center; gap: .5rem; color: rgba(255,255,255,.75); }
 .cs-stage-wait span svg { width: 3rem; height: 3rem; opacity: .7; }
