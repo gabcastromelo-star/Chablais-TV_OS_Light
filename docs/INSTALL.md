@@ -70,8 +70,7 @@ double démarrage macOS / Chablais OS.
 | Veille / réveil | ✔ veille prolongée (hibernation) | mémoire écrite sur le disque, iMac éteint (ventilateurs et disque arrêtés) ; réveil par le bouton d'alimentation. Veille automatique dans Paramètres › Affichage |
 | Recopie AirPlay | ✔ UxPlay 1.71.1 | décodage H.264 logiciel (`-avdec`), sortie X11 simple ; code demandé aux iPhone |
 
-Décodage vidéo : mpv tente le décodage matériel (`hwdec=auto-safe`) et revient au logiciel s'il échoue.
-Le lecteur intégré et mpv lisent YouTube jusqu'à la qualité choisie (720p par défaut, 1080p et 1440p possibles).
+Le lecteur intégré lit YouTube jusqu'à la qualité choisie (720p par défaut, 1080p et 1440p possibles).
 Le 1080p H.264 est jouable mais peut saccader ; le VP9 (seul format du 1440p) et l'AV1 sont trop lourds pour un
 Core 2 Duo : jusqu'en 1080p, seul le H.264 (avc1) est utilisé.
 

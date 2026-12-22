@@ -100,7 +100,7 @@ simulé (volume, Wi-Fi, alimentation, bibliothèque de démonstration, assistant
 |---|---|
 | [`shell/`](shell) | interface TV : modules ES sans framework, navigation spatiale, applications (`shell/js/apps/`) |
 | [`remote/`](remote) | télécommande du téléphone (PWA) |
-| [`server/`](server) | `chablais-server` : API REST et WebSocket (aiohttp), yt-dlp, RTS/RTP, mpv, Chrome, AirPlay, système |
+| [`server/`](server) | `chablais-server` : API REST et WebSocket (aiohttp), yt-dlp, RTS/RTP, Chrome, AirPlay, système |
 | [`build/`](build) | construction de l'ISO (live-build dans Docker), configuration Debian, systemd, Plymouth, installateur, VM |
 | [`docs/`](docs) | documentation |
 
@@ -144,7 +144,7 @@ Composants tiers :
 | Composant | Licence | Inclusion |
 |---|---|---|
 | hls.js | Apache-2.0 | dans le dépôt (`shell/vendor/`, licence jointe) |
-| Debian, Chromium, mpv, GStreamer | licences libres respectives | installés à la construction de l'ISO |
+| Debian, Chromium, GStreamer | licences libres respectives | installés à la construction de l'ISO |
 | yt-dlp | Unlicense | installé à la construction, mis à jour chaque jour |
 | UxPlay 1.71.1 | GPL-3.0 | compilé depuis les sources à la construction |
 | deno | MIT | installé à la construction (signatures YouTube) |

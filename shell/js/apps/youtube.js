@@ -13,10 +13,6 @@ const store = { subs: [], history: [] };
 
 // ------------------------------------------------------------------ lecture
 export function playYouTube(v) {
-  // haute qualité désactivée : en automatique, plus de passage par mpv (seul le choix
-  // explicite « mpv » dans Lecteur vidéo l'utilise encore)
-  const useMpv = os.state.mpv && (os.config.player_backend === 'mpv' ||
-    (os.config.player_backend !== 'html5' && os.config.html5_hd !== false && (os.config.video_quality || 720) > 360));
   let lastSave = 0;
   const save = (pos, dur, force) => {
     if (!force && Date.now() - lastSave < 15000) return;
@@ -28,19 +24,19 @@ export function playYouTube(v) {
   const common = {
     title: v.title, subtitle: v.channel, poster: v.thumb_hq || `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`,
     start: v.position && v.duration && v.position < v.duration - 20 ? v.position : 0,
-    mpvUrl: `https://www.youtube.com/watch?v=${v.id}`, ytdl: true, onProgress: save,
+    onProgress: save,
   };
-  if (useMpv) return playVideo({ ...common, preferMpv: true });
   return playVideo({
     ...common,
     resolve: async () => {
       const info = await api.get('/api/yt/video', { id: v.id });
       // le flux passe par le serveur : même IP que l'extraction, en-têtes maîtrisés
       // MP4 « tout-en-un » d'abord : les segments HLS de YouTube exigent désormais un jeton (403) ;
-      // le HLS ne sert que de secours (directs). La haute qualité passe par mpv quand il est là.
+      // le HLS ne sert que de secours (directs).
       const px = (u) => `/api/hlsproxy?u=${encodeURIComponent(u)}`;
-      // 720p : vidéo et son séparés, lus ensemble ; le MP4 « tout-en-un » (360p) en secours
-      const hd = os.config.html5_hd !== false && !info.live && info.video_hd && info.audio_hd && (info.hd_height || 0) > (info.stream_height || 0);
+      // qualité choisie dans Paramètres › Lecture (le serveur choisit le flux) : au-delà de 360p,
+      // vidéo et son séparés, lus ensemble ; le MP4 « tout-en-un » (360p) en secours
+      const hd = !info.live && info.video_hd && info.audio_hd && (info.hd_height || 0) > (info.stream_height || 0);
       return { src: hd ? px(info.video_hd) : info.live || !info.stream ? null : px(info.stream),
         audioSrc: hd ? px(info.audio_hd) : null, fallbackSrc: hd && info.stream ? px(info.stream) : null,
         hls: info.hls ? `/api/yt/hls?id=${v.id}` : null,

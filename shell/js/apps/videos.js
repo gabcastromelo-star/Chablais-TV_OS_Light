@@ -7,14 +7,14 @@ import { spinner, empty, button, tabs } from '../core/ui.js';
 import { playVideo } from '../core/player.js';
 import { focus } from '../core/nav.js';
 
-const NATIVE = /\.(mp4|m4v|webm|mov|ogv)$/i;
 const HUES = [['#4fd08a', '#1d9152'], ['#ffb070', '#ec6b1c'], ['#7fd6c2', '#2a9d8f'], ['#f6c26b', '#e0892b'], ['#9ad46a', '#4f9b2f']];
 
 export function playFile(item) {
   const key = 'pos:' + item.path;
   playVideo({
-    src: NATIVE.test(item.path) ? api.raw(item.path) : null,
-    mpvUrl: item.path, preferMpv: !NATIVE.test(item.path),
+    // tous les fichiers sont essayés dans le lecteur intégré (Chromium lit aussi beaucoup de MKV en H.264) ;
+    // un format qu'il ne connaît pas affiche « Ce format n'est pas pris en charge par le lecteur »
+    src: api.raw(item.path),
     title: item.name, subtitle: item.folder,
     start: Number(localStorage.getItem(key) || 0),
     onProgress: (t, d, end) => { if (d && t > d - 15) localStorage.removeItem(key); else if (t > 5) localStorage.setItem(key, Math.floor(t)); },

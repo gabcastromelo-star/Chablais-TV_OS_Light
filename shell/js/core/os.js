@@ -41,7 +41,7 @@ export const os = {
     const def = registry.get(id);
     if (!def) return;
     if (def.parent) return this.launch(def.parent, { ...(args || {}), tab: id });
-    // une vidéo en cours (lecteur intégré ou mpv) recouvre tout : on la ferme pour que
+    // une vidéo en cours recouvre tout : on la ferme pour que
     // l'app demandée (ex. la radio depuis la télécommande) soit visible tout de suite
     bus.emit('player:close');
     if (this.current === id) {
@@ -356,7 +356,7 @@ function installScreensaver() {
   saver.addEventListener('click', wakeFromSaver);
   bus.on('nav:activity', () => { idleSince = Date.now(); });
   setInterval(() => {
-    // veille prolongée automatique : rien en lecture (vidéo, mpv, musique, app plein écran, installation)
+    // veille prolongée automatique : rien en lecture (vidéo, musique, app plein écran, installation)
     const sleepMin = os.config.sleep_minutes || 0;
     const busy = !!document.querySelector('.player, .inst-root') || os.externalOpen || os.state.casting || (audio.el && !audio.el.paused);
     if (sleepMin && !busy && Date.now() - idleSince > sleepMin * 60000) {

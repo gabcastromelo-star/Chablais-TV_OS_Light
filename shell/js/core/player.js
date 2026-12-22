@@ -1,4 +1,4 @@
-// Lecteur vidéo plein écran intégré au thème (HTML5) avec repli sur mpv.
+// Lecteur vidéo plein écran intégré au thème (HTML5) : YouTube, TV et fichiers passent tous par lui.
 import { h, $, fmtDuration } from './dom.js';
 import { icon } from './icons.js';
 import { pushLayer, popLayer, focus } from './nav.js';
@@ -12,32 +12,12 @@ let active = null;
 
 /**
  * play({ src, hls, title, subtitle, poster, kind, live, chapters, start,
- *        mpvUrl, ytdl, onEnd, onProgress, next })
+ *        onEnd, onProgress, next })
  */
 export function playVideo(opts) {
   if (active) active.close(true);
   audio.pause();
-  const backend = opts.forceHtml5 ? 'html5' : chooseBackend(opts);
-  if (backend === 'mpv') return playMpv(opts);
   return playHtml5(opts);
-}
-
-function chooseBackend(opts) {
-  const pref = os.config.player_backend || 'auto';
-  if (!os.state.mpv) return 'html5';
-  if (opts.resolve && !opts.mpvUrl) return 'html5'; // source connue seulement après résolution
-  if (pref === 'mpv') return 'mpv';
-  if (pref === 'html5') return opts.src || opts.hls || opts.resolve ? 'html5' : 'mpv';
-  // auto : mpv dès que la qualité ou le format le justifie
-  if (!opts.src && !opts.resolve && !canHls(opts.hls)) return 'mpv';
-  if (opts.preferMpv) return 'mpv';
-  return 'html5';
-}
-
-function canHls(url) {
-  if (!url) return false;
-  const v = document.createElement('video');
-  return !!(hlsPossible() || v.canPlayType('application/vnd.apple.mpegurl'));
 }
 
 function playHtml5(opts) {
@@ -61,7 +41,6 @@ function playHtml5(opts) {
     h('div.grow'),
     subBtn, speedBtn,
     opts.next ? h('button.btn.f.lg', { onclick: () => { close(); opts.next(); } }, h('span', { html: icon('next'), style: { display: 'contents' } }), 'Suivant') : null,
-    opts.mpvUrl && os.state.mpv && os.config.html5_hd !== false ? h('button.btn.f.lg', { onclick: () => { const t = video.currentTime; close(); playMpv({ ...opts, start: t }); } }, h('span', { html: icon('hd'), style: { display: 'contents' } }), 'Haute qualité') : null,
     h('button.btn.f.lg.icon', { onclick: () => close(), html: icon('close') }),
   );
   const top = h('div.top', {},
@@ -141,12 +120,9 @@ function playHtml5(opts) {
       requestAnimationFrame(() => focus(actions.querySelector('.btn')));
       return;
     }
-    if (os.state.mpv && (opts.mpvUrl || opts.src || opts.hls)) {
-      actions.prepend(h('button.btn.f.primary', { onclick: () => { close(); playMpv(opts); } }, 'Lire avec mpv'));
-    }
     root.append(h('div.err', {}, h('div.box.glass.glass-strong', {},
       h('div', { style: { fontWeight: 700, fontSize: '1.5rem', marginBottom: '.5rem' }, text: 'Lecture impossible' }),
-      h('div', { text: (typeof reason === 'string' ? reason + ' — ' : '') + 'Ce flux n\'est pas lisible par le lecteur intégré.' + (os.state.mpv ? '' : ' Sur l\'iMac, mpv prendra le relais automatiquement.') }),
+      h('div', { text: (typeof reason === 'string' ? reason + ' — ' : '') + 'Ce format n\'est pas pris en charge par le lecteur.' }),
       actions)));
     requestAnimationFrame(() => focus(actions.querySelector('[data-autofocus]')));
   }
@@ -328,59 +304,6 @@ function playHtml5(opts) {
   } else { addSubtitles(opts.subtitles); setSource(); }
   wake();
   active = { close, toggle, seek, video };
-  return active;
-}
-
-// ------------------------------------------------------------------ mpv
-function playMpv(opts) {
-  const url = opts.mpvUrl || opts.src || opts.hls;
-  const state = h('div.sub');
-  const root = h('div.player', {},
-    h('div.poster', { style: opts.poster ? { backgroundImage: `url("${opts.poster}")`, filter: 'blur(6px) brightness(.4)' } : {} }),
-    h('div.mpv-note', {}, h('div', {}, h('div.spinner', { style: { margin: '0 auto 1.4rem' } }),
-      h('div.big', { text: opts.title || 'Lecture' }), state)));
-  $('#overlays').append(root);
-  api.post('/api/player/play', { url, title: opts.title, kind: opts.kind || 'video', ytdl: !!opts.ytdl, quality: os.config.video_quality, start: opts.start || 0 })
-    .then((r) => { if (r.simulated) state.textContent = 'mpv simulé (mode dev) — ◀ ▶ chercher, OK pause, ▲ sous-titres, ▼ vitesse, Retour pour quitter'; });
-  const off = bus.on('ws:player', (m) => {
-    const st = m.state;
-    if (!st.active && st.error) {
-      // mpv n'a rien pu lire : repli sur le lecteur intégré si la source le permet
-      close(true, true);
-      const html5 = opts.src || opts.hls || opts.resolve;
-      toast(html5 ? 'mpv indisponible : lecture avec le lecteur intégré' : 'Lecture impossible : ' + st.error, { kind: 'warn' });
-      if (html5) playVideo({ ...opts, forceHtml5: true });
-      return;
-    }
-    if (!st.active) { close(true); return; }
-    last = st;
-    state.textContent = `${st.paused ? 'En pause' : 'Lecture'} · ${fmtDuration(st.pos)}${st.duration ? ' / ' + fmtDuration(st.duration) : ''}`;
-    opts.onProgress && st.pos && opts.onProgress(st.pos, st.duration);
-  });
-  const cmd = (c, v) => api.post('/api/player/cmd', { cmd: c, value: v });
-  const layer = pushLayer({
-    root, media: true, autofocus: false,
-    onBack: () => { cmd('stop'); close(); },
-    onKey: (a) => {
-      const map = { ok: ['toggle'], playpause: ['toggle'], left: ['seek', -10], right: ['seek', 10], up: ['sub_cycle'], down: ['speed_cycle'], next: ['seek', 60], prev: ['seek', -60], stop: ['stop'] };
-      if (map[a]) { cmd(...map[a]); return true; }
-      return false;
-    },
-  });
-  let closed = false, last = null;
-  function close(fromServer, failed) {
-    if (closed) return;
-    closed = true;
-    off();
-    if (!fromServer) cmd('stop');
-    root.remove();
-    popLayer(layer);
-    active = null;
-    // fin de la vidéo seulement (pas Échap dans mpv) : « à la suite » éventuel ; sinon retour à l'écran précédent
-    const ended = last && last.duration && last.pos >= last.duration - 4;
-    opts.onEnd && fromServer && !failed && ended && opts.onEnd();
-  }
-  active = { close, toggle: () => cmd('toggle'), seek: (d) => cmd('seek', d) };
   return active;
 }
 

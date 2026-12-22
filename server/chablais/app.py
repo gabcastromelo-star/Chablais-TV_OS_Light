@@ -19,7 +19,7 @@ from . import __version__, feeds
 from .config import DEFAULTS, JsonStore
 from .media import Media
 from .hotkeys import MediaKeys
-from .player import ExternalBrowser, MpvPlayer, Pointer
+from .player import ExternalBrowser, Pointer
 from .system import lan_ip, make_system
 from .youtube import YouTube
 from .broadcasters import RTP, SRG
@@ -87,10 +87,6 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     media = Media(roots, browse)
     state = {"shell": {}, "volume": None, "shell_ready": 0.0}
 
-    async def on_player_state(st):
-        await hub.broadcast({"type": "player", "state": st})
-
-    player = MpvPlayer(on_player_state, dev)
     async def on_browser_closed():
         await hub.broadcast({"type": "browser_closed"}, role="shell")
 
@@ -152,7 +148,6 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         await app_["http"].close()
         await airplay.stop()
         await media_keys.stop()
-        await player.stop()
         await browser.shutdown()
 
     app.on_startup.append(startup)
@@ -264,7 +259,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     async def api_state(req):
         return J({"version": __version__, "dev": dev, "mock": system.mock, "hostname": socket.gethostname(),
                   "remote_url": remote_url(), "remotes": len(hub.of("remote")), "config": cfg.data,
-                  "mpv": player.available, "external_browser": browser.available, "drm": browser.drm, "yt": yt.available,
+                  "external_browser": browser.available, "drm": browser.drm, "yt": yt.available,
                   "media_keys": media_keys.enabled, "airplay": airplay.status(),
                   "volume": state["volume"] or await system.get_volume(),
                   "live": installer.live, "install_mode": installer.requested})
@@ -861,22 +856,6 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
             await on_browser_closed()
         return J(res)
 
-    # ---------------------------------------------------------------- mpv
-    @routes.post("/api/player/play")
-    async def pl_play(req):
-        b = await body(req)
-        return J(await player.play(b.get("url", ""), b.get("title", ""), b.get("kind", "video"),
-                                   bool(b.get("ytdl")), int(b.get("quality", 720)), float(b.get("start", 0))))
-
-    @routes.post("/api/player/cmd")
-    async def pl_cmd(req):
-        b = await body(req)
-        return J(await player.command(b.get("cmd", ""), b.get("value")))
-
-    @routes.get("/api/player/state")
-    async def pl_state(req):
-        return J(player.state)
-
     # ---------------------------------------------------------------- WebSocket
     @routes.get("/ws")
     async def ws_handler(req):
@@ -886,7 +865,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         name = req.query.get("name") or req.headers.get("User-Agent", "")[:40]
         hub.peers[ws] = {"role": role, "name": name, "since": time.time()}
         await hub.send(ws, {"type": "hello", "role": role, "config": cfg.data, "shell": state["shell"],
-                            "volume": state["volume"], "player": player.state})
+                            "volume": state["volume"]})
         await hub.broadcast({"type": "remotes", "count": len(hub.of("remote"))}, role="shell")
         try:
             async for msg in ws:
@@ -906,13 +885,6 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         t = data.get("type")
         if t in ("key", "text", "launch", "search", "backspace", "enter"):
             # input from a remote → forwarded to shells (and to an external window)
-            if player.state.get("active") and t == "key":
-                mapped = {"ok": "toggle", "playpause": "toggle", "left": ("seek", -10),
-                          "right": ("seek", 10), "back": "stop", "up": "sub_cycle", "down": "speed_cycle"}.get(data.get("key"))
-                if mapped:
-                    cmd, val = mapped if isinstance(mapped, tuple) else (mapped, None)
-                    await player.command(cmd, val)
-                    return
             if browser.is_open and t == "key":
                 if data.get("key") in ("home",):
                     await browser.close()

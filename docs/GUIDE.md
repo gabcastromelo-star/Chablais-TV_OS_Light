@@ -31,14 +31,9 @@ Trois façons de piloter, utilisables en même temps :
 
 ### YouTube
 Accueil, recherche avec suggestions, chaînes, abonnements et historique (sans compte Google), reprise.
-Deux lecteurs (**Paramètres › Lecture › Lecteur vidéo**) :
-
-- **Lecteur intégré (HTML5)** : démarrage immédiat. Jusqu'à la **qualité YouTube maximale** choisie
-  (720p par défaut), avec l'image et le son téléchargés séparément puis synchronisés. L'interrupteur
-  **Haute qualité du lecteur intégré** désactivé : flux simple en 360p (le plus léger), sans bouton
-  « Haute qualité » ni passage automatique à mpv.
-- **mpv** : jusqu'à la qualité maximale choisie, décodage optimisé, commandes aux couleurs du thème.
-- **Automatique** (par défaut) : mpv pour la HD et la TV, le lecteur intégré sinon.
+Toutes les vidéos passent par le lecteur intégré de l'interface (pas de lecteur externe) : démarrage
+immédiat, à la qualité choisie ci-dessous, avec l'image et le son téléchargés séparément puis
+synchronisés (le flux simple 360p sert de secours).
 
 **Qualité YouTube maximale** (Paramètres › Lecture) : 360p, 480p, **720p** (recommandé sur l'iMac 2007),
 1080p (peut saccader, souvent en 60 images/s) ou 1440p. La définition choisie est respectée ; à définition

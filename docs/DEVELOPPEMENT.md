@@ -27,7 +27,7 @@ pip install -r server/requirements.txt
 
 Le mode `--dev` remplace le système par `MockSystem` (volume, Wi-Fi, écran, alimentation simulés), fournit
 une bibliothèque de démonstration et enregistre son état dans `server/.devstate/` (ignoré par git).
-YouTube, la radio, la météo, les podcasts, RTS et RTP sont réels si le PC a Internet. mpv, Google Chrome et
+YouTube, la radio, la météo, les podcasts, RTS et RTP sont réels si le PC a Internet. Google Chrome et
 AirPlay n'existent pas en mode dev : les services s'ouvrent dans un nouvel onglet.
 
 Clavier : flèches · Entrée = OK · Échap = retour · Origine ou F1 = accueil ·
@@ -55,12 +55,11 @@ server/chablais/
   broadcasters.py         RTS (SRG) et RTP
   feeds.py                météo, radio, podcasts, sport, actualités
   media.py                bibliothèque locale et fichiers
-  player.py               mpv (IPC JSON) et Google Chrome (CDP)
+  player.py               Google Chrome (CDP) et pointeur
   cast.py                 AirPlay (UxPlay)
   hotkeys.py              touches multimédia lues dans /dev/input
   installer.py            pilotage de chablais-install
   config.py               réglages persistants
-  mpv/                    OSC Lua et raccourcis de mpv
 build/
   build.ps1, build-docker.sh, build.sh   construction de l'ISO
   config/                 arborescence live-build : paquets, hooks, fichiers copiés dans le système
@@ -125,7 +124,7 @@ Il n'y a pas encore de suite de tests automatiques. Avant de proposer une modifi
 2. testez en mode dev, **au clavier uniquement**, l'écran modifié et le retour à l'accueil ;
 3. testez la télécommande du téléphone si la modification la concerne ;
 4. passez en effets **Économie** (Paramètres › Affichage) pour vérifier le rendu de l'iMac ;
-5. pour ce qui touche le système (installateur, systemd, AirPlay, mpv), construisez l'ISO et testez dans
+5. pour ce qui touche le système (installateur, systemd, AirPlay), construisez l'ISO et testez dans
    VirtualBox (`build/vm/create-vm.ps1`) ou sur le matériel.
 
 ## Contributions

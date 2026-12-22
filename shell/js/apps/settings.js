@@ -119,19 +119,7 @@ os.register({
             toggleRow({ title: 'Navigation Apple Remote', sub: 'Dans les menus : + / − = ↑ ↓, ◀◀ ▶▶ = ← →, ▶‖ = OK, Menu = retour', ico: 'remote', value: os.config.apple_remote_nav ?? !os.state.dev, onChange: (v) => save({ apple_remote_nav: v }) })));
       },
       playback() {
-        const lab = { auto: 'Automatique', html5: 'Lecteur intégré (HTML5)', mpv: 'mpv (haute qualité)' };
         return h('div.list', {},
-          item('play', 'Lecteur vidéo', lab[os.config.player_backend] + (os.state.mpv ? '' : ' · mpv absent (mode dev)'), null, async () => {
-            const pick = await choose('Lecteur vidéo', [
-              { value: 'auto', label: lab.auto, sub: 'mpv pour la HD et la TV, lecteur intégré sinon' },
-              { value: 'html5', label: lab.html5, sub: 'Démarrage immédiat, YouTube jusqu\'à 720p' },
-              { value: 'mpv', label: lab.mpv, sub: '720p/1080p, décodage optimisé, OSC aux couleurs du thème' }], { current: os.config.player_backend });
-            if (pick) { await save({ player_backend: pick }); select('playback'); }
-          }),
-          item('hd', 'Haute qualité du lecteur intégré', os.config.html5_hd === false
-            ? 'Désactivée : flux simple en 360p, sans bouton ni passage automatique vers mpv'
-            : 'YouTube jusqu\'à 720p : image et son téléchargés séparément puis synchronisés', h('div.toggle' + (os.config.html5_hd === false ? '' : '.on')),
-            async () => { await save({ html5_hd: os.config.html5_hd === false }); select('playback'); }),
           item('external', 'Ouverture rapide de Netflix, Disney+…', os.config.browser_warm === false ? 'Désactivée : Google Chrome démarre à chaque ouverture'
             : 'Google Chrome reste prêt en arrière-plan (environ 150 Mo de mémoire)', h('div.toggle' + (os.config.browser_warm === false ? '' : '.on')),
             async () => { await save({ browser_warm: os.config.browser_warm === false }); select('playback'); }),

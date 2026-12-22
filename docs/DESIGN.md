@@ -15,8 +15,8 @@ Aucun environnement de bureau : le **shell HTML/CSS/JS rendu en plein écran EST
 │          │     ├─ /ws          → WebSocket temps réel (shell ⇄ serveur ⇄ remotes)  │
 │          │     └─ /api/*       → système (PipeWire, nmcli, xrandr, power),         │
 │          │                       fichiers, yt-dlp, RTS/RTP, radio, IPTV, podcasts, │
-│          │                       météo, mpv IPC, Chrome (CDP), AirPlay, install.   │
-│          │     lance à la demande : mpv · Google Chrome · UxPlay · chablais-corner │
+│          │                       météo, Chrome (CDP), lecture, AirPlay, install.   │
+│          │     lance à la demande : Google Chrome · UxPlay · chablais-corner       │
 │          ├─ chablais-kiosk.service  (xinit → Chromium --kiosk, sans WM ni bureau)  │
 │          ├─ chablais-firstboot      (installe Google Chrome s'il manque)           │
 │          └─ chablais-ytdlp-update.timer (yt-dlp à jour chaque jour)                │
@@ -34,7 +34,7 @@ Aucun environnement de bureau : le **shell HTML/CSS/JS rendu en plein écran EST
 | Débogage | DevTools distant | limité |
 
 Xorg nu (pas de gestionnaire de fenêtres) plutôt que cage/Wayland : l'empilement
-Chromium + mpv + Chrome + UxPlay est simple sous X (le serveur place les fenêtres avec
+Chromium + Chrome + UxPlay est simple sous X (le serveur place les fenêtres avec
 `xdotool`), le pilote `radeon` + glamor est éprouvé et la télécommande Apple IR arrive
 directement en touches. `cog --platform=drm` reste sélectionnable dans
 `/etc/chablais/kiosk.conf` (`ENGINE=cog`) pour expérimenter.
@@ -57,12 +57,11 @@ directement en touches. `cog --platform=drm` reste sélectionnable dans
   proposé) et piste audio m4a téléchargées séparément, un `<audio>` caché suit
   la vidéo (lecture, pause, saut, vitesse) et se recale si l'écart dépasse 0,3 s
   (correction douce de ±3 % sinon). En cas d'erreur, retour au flux simple 360p.
-  Interrupteur « Haute qualité du lecteur intégré » pour toujours utiliser le flux simple.
-- **mpv** (jusqu'à 1440p, HLS, MKV) : piloté via IPC JSON par le serveur, OSC Lua maison
-  vert/orange, commandes de la télécommande relayées, `hwdec=auto-safe`.
-- Choix du format (serveur et mpv, via `format-sort` de yt-dlp) : la définition demandée
+- Pas de lecteur externe (mpv retiré pour alléger l'ISO) : un fichier que Chromium ne sait pas lire
+  affiche « Ce format n'est pas pris en charge par le lecteur ».
+- Choix du format (serveur, via `format-sort` de yt-dlp) : la définition demandée
   d'abord, sans la dépasser ; puis H.264 ; puis 30 images/s à définition égale. Jamais d'AV1.
-- Sous-titres et vitesse de lecture dans les deux lecteurs.
+- Sous-titres et vitesse de lecture.
 
 ### Services avec DRM (Netflix, Disney+, Sunrise TV, Spotify, Play RTS protégé)
 - Ouverts dans **Google Chrome** (module Widevine ; Chromium ne l'a pas), en fenêtre
@@ -136,7 +135,7 @@ mémorisés et déconnecte les télécommandes ouvertes.
 ## Mode dev (Windows)
 `python -m chablais --dev` (ou `.\dev.ps1`) : `MockSystem` (volume, Wi-Fi, écran,
 extinction simulés), médias de démonstration, installation simulée (`/?install`), mais
-YouTube/radio/météo/podcasts réels si réseau. Pas de mpv, de Chrome ni d'AirPlay :
+YouTube/radio/météo/podcasts réels si réseau. Pas de Chrome ni d'AirPlay :
 les services s'ouvrent dans un nouvel onglet.
 
 ## Livrable

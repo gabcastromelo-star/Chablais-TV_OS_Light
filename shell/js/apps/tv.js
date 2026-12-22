@@ -34,7 +34,7 @@ os.register({
     const play = (c) => {
       const list = visible();
       const i = list.indexOf(c);
-      playVideo({ hls: c.url, src: /\.(mp4|webm)(\?|$)/.test(c.url) ? c.url : null, mpvUrl: c.url, live: true, title: c.name, subtitle: c.group, poster: null,
+      playVideo({ hls: c.url, src: /\.(mp4|webm)(\?|$)/.test(c.url) ? c.url : null, live: true, title: c.name, subtitle: c.group, poster: null,
         next: list.length > 1 ? () => play(list[(i + 1) % list.length]) : null });
     };
 

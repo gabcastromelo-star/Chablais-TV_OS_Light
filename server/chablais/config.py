@@ -7,6 +7,9 @@ import os
 import threading
 from pathlib import Path
 
+# réglages des anciennes versions, retirés au chargement (mpv n'est plus embarqué)
+OBSOLETE = ("player_backend", "html5_hd")
+
 DEFAULTS: dict = {
     "device_name": "Chablais TV",
     "location": {"name": "Thonon-les-Bains", "lat": 46.3705, "lon": 6.4793, "country": "France"},
@@ -14,9 +17,7 @@ DEFAULTS: dict = {
     "world_clocks": ["Europe/Paris", "America/New_York", "Asia/Tokyo"],
     "effects": "auto",              # auto | full | balanced | eco (auto : eco sur machine modeste)
     "wallpaper": "aurore",          # aurore | prairie | agrume | lac | brume
-    "player_backend": "auto",       # auto | html5 | mpv
-    "video_quality": 720,
-    "html5_hd": True,               # lecteur intégré : YouTube 720p (image et son séparés, resynchronisés)
+    "video_quality": 720,           # lecteur intégré : définition YouTube (360 à 1440p)
     "screensaver_minutes": 10,
     "airplay": True,                # récepteur AirPlay (recopie d'écran iPhone/iPad/Mac)
     "browser_warm": True,
@@ -68,6 +69,8 @@ class JsonStore:
                 _merge(self.data, json.loads(path.read_text("utf-8")))
             except (OSError, ValueError):
                 pass
+        for old in OBSOLETE:
+            self.data.pop(old, None)
 
     def get(self, key, default=None):
         return self.data.get(key, default)

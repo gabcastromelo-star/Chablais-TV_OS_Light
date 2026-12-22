@@ -3,6 +3,15 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 [SemVer](https://semver.org/lang/fr/).
 
+## [Non publié]
+
+### Modifié
+- **mpv retiré** de l'ISO : toute la vidéo passe par le lecteur intégré, à la qualité choisie dans
+  Paramètres › Lecture (360p à 1440p). Les réglages « Lecteur vidéo » et « Haute qualité du lecteur
+  intégré » disparaissent ; un format non pris en charge affiche un message.
+- Recopie AirPlay : code au hasard par appareil, demandé une seule fois ; le cadre ne recouvre plus le titre.
+- Menu de démarrage GRUB aux couleurs du projet ; assistant d'installation : connexion obligatoire, marges.
+
 ## [1.0.0-stable] — 2026-12-21
 
 Première version publique.

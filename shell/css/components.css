@@ -178,8 +178,6 @@
 .player .spin-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
 .player .err { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; text-align: center; font-size: 1.3rem; }
 .player .err .box { padding: 2rem 2.4rem; border-radius: var(--r-xl); color: var(--ink); max-width: 50rem; }
-.player .mpv-note { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; text-align: center; }
-.player .mpv-note .big { font-size: 2.4rem; font-weight: 700; }
 .player .chapters { position: absolute; inset: 0; pointer-events: none; }
 .player .chapters i { position: absolute; top: 0; bottom: 0; width: .18rem; background: rgba(255,255,255,.9); }
 

@@ -30,7 +30,7 @@ En mode `--dev`, le système est simulé (`MockSystem`) : les routes système r�
 
 | Méthode | Route | Paramètres | Rôle |
 |---|---|---|---|
-| GET | `/api/state` | — | version, mode dev, nom d'hôte, adresse de la télécommande, état de mpv, etc. |
+| GET | `/api/state` | — | version, mode dev, nom d'hôte, adresse de la télécommande, etc. |
 | GET / POST | `/api/shell/ready` | — | l'interface signale qu'elle est affichée (fin de l'écran de démarrage) |
 | GET | `/api/config` | — | tous les réglages (voir `server/chablais/config.py`) |
 | POST | `/api/config` | objet partiel | fusionne et enregistre, diffuse `config` aux écrans |
@@ -121,9 +121,6 @@ En mode `--dev`, le système est simulé (`MockSystem`) : les routes système r�
 
 | Méthode | Route | Paramètres | Rôle |
 |---|---|---|---|
-| POST | `/api/player/play` | `{url, title, kind, ytdl, quality, start}` | lit dans mpv |
-| POST | `/api/player/cmd` | `{cmd, value}` : `toggle`, `seek`, `stop`, `sub_cycle`, `speed_cycle`… | commande mpv |
-| GET | `/api/player/state` | — | état de mpv (aussi diffusé par `player`) |
 | POST | `/api/browser/open` | `{url, name}` | ouvre un service dans Google Chrome (`--app`) |
 | POST | `/api/browser/close` | — | ferme la fenêtre Chrome |
 | GET | `/api/browser/search` | `q` | recherche web (DuckDuckGo) |
@@ -148,7 +145,7 @@ Connexion : `ws://<tv>:8080/ws?role=shell|remote&name=<nom>`. Messages JSON `{"t
 
 | `type` | Champs | Effet |
 |---|---|---|
-| `key` | `key` : `up`, `down`, `left`, `right`, `ok`, `back`, `home`, `playpause`, `prev`, `next`… | relayé à l'interface ; pendant mpv ou Chrome, converti en commande pour eux |
+| `key` | `key` : `up`, `down`, `left`, `right`, `ok`, `back`, `home`, `playpause`, `prev`, `next`… | relayé à l'interface ; pendant Chrome, converti en commande pour eux |
 | `text`, `backspace`, `enter` | `text` | saisie au clavier du téléphone |
 | `search` | `q`, `app` (défaut `youtube`) | lance une recherche |
 | `launch` | `app`, `args` | ouvre une application |
@@ -168,7 +165,6 @@ Connexion : `ws://<tv>:8080/ws?role=shell|remote&name=<nom>`. Messages JSON `{"t
 | `config`, `remote_config` | interface, tous | réglages modifiés |
 | `volume` | tous | nouveau volume |
 | `kbd_volume` | interface | une touche volume vient d'un clavier (pas de l'Apple Remote) |
-| `player` | tous | état de mpv |
 | `browser_opened`, `browser_closed` | interface | fenêtre Chrome |
 | `cast` | tous | recopie AirPlay commencée ou terminée |
 | `airplay_pin` | shell | code à 4 chiffres à afficher pour un nouvel appareil AirPlay (`pin`), `null` pour le masquer |

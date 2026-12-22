@@ -1,6 +1,6 @@
 """Touches multimédia du clavier (Mac ou PC) et de la télécommande infrarouge Apple.
 
-Sans gestionnaire de fenêtres, personne ne traite les touches volume quand mpv, Netflix
+Sans gestionnaire de fenêtres, personne ne traite les touches volume quand Netflix
 ou Disney+ ont le focus : le shell ne les reçoit pas. Le serveur les lit donc
 directement sur les périphériques d'entrée du noyau (/dev/input/event*), quelle que
 soit la fenêtre au premier plan. Aucune dépendance : lecture brute des événements.
@@ -19,7 +19,7 @@ KEY_ESC, KEY_BACKSPACE, KEY_MENU, KEY_BACK = 1, 14, 139, 158
 BTN_RIGHT = 273
 KEY_MUTE, KEY_VOLUMEDOWN, KEY_VOLUMEUP = 113, 114, 115
 KEY_NEXTSONG, KEY_PLAYPAUSE, KEY_PREVIOUSSONG = 163, 164, 165
-# lecture/pause/pistes : déjà gérées par la fenêtre au premier plan (shell, mpv, Chrome).
+# lecture/pause/pistes : déjà gérées par la fenêtre au premier plan (interface, Chrome).
 # Seul le volume est global (sinon il serait appliqué deux fois).
 WATCHED = {KEY_MUTE, KEY_VOLUMEDOWN, KEY_VOLUMEUP}
 # « retour » : Échap, Menu de la télécommande Apple, clic droit. Le serveur

@@ -51,9 +51,6 @@ fonts-inter
 fonts-noto-color-emoji
 fonts-dejavu-core
 
-# Lecture vidéo native (mpv embarque les bibliothèques FFmpeg)
-mpv
-
 # Son
 pipewire
 pipewire-pulse

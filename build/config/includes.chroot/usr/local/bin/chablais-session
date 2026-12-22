@@ -9,7 +9,7 @@ grep -qw "chablais.safe=1" /proc/cmdline && GPU=0
 # pas d'extinction automatique (gérée par le shell), mais DPMS actif : « Éteindre l'écran » fonctionne
 xset s off s noblank +dpms dpms 0 0 0
 xsetroot -solid '#000000' 2>/dev/null
-xhost +SI:localuser:chablais >/dev/null # le serveur (même utilisateur) pilote X : mpv, xset, xdotool
+xhost +SI:localuser:chablais >/dev/null # le serveur (même utilisateur) pilote X : xset, xdotool, UxPlay
 [ -n "$MODE" ] && xrandr --output "$(xrandr | awk '/ connected/{print $1; exit}')" --mode "$MODE"
 [ "${HIDE_CURSOR_AFTER:-2}" != 0 ] && unclutter --timeout "${HIDE_CURSOR_AFTER:-2}" --jitter 5 --ignore-scrolling &
 
