@@ -16,7 +16,7 @@ Avec [Rufus](https://rufus.ie) : choisir **mode DD** quand il le propose (pas le
 | Entrée | Effet |
 |---|---|
 | **Démarrer Chablais OS** | session live (choisie seule après 6 s) |
-| $\color{#d73a49}{\textsf{\textbf{Installer Chablais OS sur ce Mac}}}$ | démarre directement sur l'assistant d'installation |
+| $\color{#d73a49}{\textsf{\textbf{Installer Chablais OS}}}$ | démarre directement sur l'assistant d'installation |
 | **Mode sans échec (affichage de base)** | `nomodeset`, si l'écran reste noir avec le pilote Radeon |
 | **Démarrer un autre système (macOS…)** | rend la main au firmware Apple |
 
@@ -37,7 +37,7 @@ En session live, tout fonctionne mais rien n'est conservé à l'arrêt.
 | Entrée | Effet |
 |---|---|
 | **Démarrer Chablais OS** | session live (choisie seule après 6 s) |
-| $\color{#d73a49}{\textsf{\textbf{Installer Chablais OS sur ce Mac}}}$ | démarre directement sur l'assistant d'installation |
+| $\color{#d73a49}{\textsf{\textbf{Installer Chablais OS}}}$ | démarre directement sur l'assistant d'installation |
 | **Mode sans échec (affichage de base)** | `nomodeset`, si l'écran reste noir (problème de pilote graphique) |
 | **Démarrer un autre système** | rend la main au firmware (BIOS/UEFI) |
 
