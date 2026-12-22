@@ -116,10 +116,6 @@ et le décodage vidéo matériel (UVD) n'existe pas dans la VM, où il est rempl
 de l'interface est donc un peu optimiste et la lecture vidéo un peu pessimiste. Le bridage CPU s'ajuste avec
 `-CpuCap`. Pour un PC plus lent que l'i5-12450HX, montez-le (35–45).
 
-Dans la VM : session live, ou entrée **« Installer Chablais OS sur ce Mac »** du menu de démarrage pour
-l'installer sur le disque virtuel de 40 Go. Ensuite, retirer l'ISO (Périphériques → Lecteurs optiques) et
-redémarrer.
-
 ## Dépannage
 
 | Symptôme | Solution |
