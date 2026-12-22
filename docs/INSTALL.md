@@ -41,7 +41,7 @@ En session live, tout fonctionne mais rien n'est conservé à l'arrêt.
    | **Mode sans échec (affichage de base)** | `nomodeset`, si l'écran reste noir avec le pilote Radeon |
    | **Démarrer un autre système (macOS…)** | rend la main au firmware Apple |
 
-   Puis le splash Chablais et l'interface (≈ 40 s).
+   Puis le splash Chablais et l'interface (≈ 40 s, parfois jusqu'à 5 minutes).
 
 Clavier USB non-Apple : la touche Alt correspond à ⌥. Clavier sans fil Bluetooth : il ne fonctionne pas au
 sélecteur de démarrage sur ce modèle, utilisez un clavier filaire.
