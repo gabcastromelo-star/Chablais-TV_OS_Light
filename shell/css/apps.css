@@ -318,15 +318,16 @@
 @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
 
 /* ------------------------------------------------------------ assistant d'installation */
+.inst-root .btn.off { opacity: .45; }
 .inst-root { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6rem;
   background: radial-gradient(60rem 40rem at 15% 10%, rgba(47,179,107,.35), transparent 60%), radial-gradient(50rem 36rem at 90% 95%, rgba(255,138,61,.32), transparent 60%), linear-gradient(160deg, #f4faf5, #fff6ee);
   animation: inst-in .5s var(--ease) both; }
 @keyframes inst-in { from { opacity: 0; transform: scale(1.02); } }
 .inst-brand { display: flex; align-items: center; gap: .8rem; font-size: 1.25rem; font-weight: 600; color: var(--ink-2); }
 .inst-logo svg { width: 2.4rem; height: 2.4rem; display: block; }
-.inst-card { width: min(70rem, 90vw); height: min(46rem, 84vh); border-radius: var(--r-xl); padding: 2.2rem 2.8rem; display: flex; flex-direction: column; gap: 1.6rem; }
+.inst-card { width: min(70rem, 90vw); height: min(46rem, 84vh); border-radius: var(--r-xl); padding: 2.2rem 1.8rem; display: flex; flex-direction: column; gap: 1.6rem; }
 /* étapes : 6 colonnes égales et figées (pastille au-dessus, libellé dessous), rien ne bouge d'une étape à l'autre */
-.inst-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); flex: none; position: relative; }
+.inst-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); flex: none; position: relative; padding: 0 1rem; }
 .inst-dot { display: flex; flex-direction: column; align-items: center; gap: .45rem; color: var(--ink-3); font-size: .95rem; font-weight: 600; position: relative; text-align: center; white-space: nowrap; }
 .inst-dot i { font-style: normal; width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: #e9efeb; flex: none; position: relative; z-index: 1; }
 .inst-dot i svg { width: 1.2rem; height: 1.2rem; stroke: currentColor; fill: none; stroke-width: 2.6; }
@@ -336,11 +337,12 @@
 .inst-dot.done i { background: var(--green-ll); color: var(--green-dd); }
 .inst-dot:not(:last-child)::after { content: ''; position: absolute; top: 1.05rem; left: calc(50% + 1.4rem); right: calc(-50% + 1.4rem); height: 2px; background: var(--line); }
 .inst-dot.done:not(:last-child)::after { background: var(--green-l, #9fdcbb); }
-.inst-body { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 1rem; padding: .3rem; }
+/* marge intérieure : le contour et l'agrandissement au survol / focus ne sont pas coupés par le défilement */
+.inst-body { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 1rem; padding: .7rem 1rem; }
 .inst-body h1 { font-size: 3rem; margin: 0; letter-spacing: -.02em; }
 .inst-body h2 { font-size: 2rem; margin: 0; }
 .inst-body p { font-size: 1.2rem; margin: 0; line-height: 1.45; }
-.inst-foot { display: flex; gap: 1rem; align-items: center; justify-content: flex-end; }
+.inst-foot { display: flex; gap: 1rem; align-items: center; justify-content: flex-end; padding: 0 1rem; }
 .inst-foot .grow { display: none; }
 .inst-foot .grow, .inst-row .grow { flex: 1; }
 .inst-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .8rem; padding: .6rem 0 .4rem; }
@@ -356,6 +358,14 @@
 .inst-opt.sel, .inst-disk.sel { border-color: var(--green); background: rgba(232,247,238,.9); }
 .inst-opt.is-focused, .inst-row.is-focused, .inst-disk.is-focused, .inst-field.is-focused { transform: scale(1.03); box-shadow: 0 0 0 .22rem var(--orange), 0 .8rem 1.6rem rgba(236,107,28,.18); }
 .inst-list { display: flex; flex-direction: column; gap: .6rem; }
+/* lignes pleine largeur (réseaux, disques, nom) : pas d'agrandissement au focus, il les ferait déborder
+   de la carte ; le contour orange et le fond blanc suffisent */
+.inst-row.is-focused, .inst-disk.is-focused, .inst-field.is-focused { transform: none; background: #fff; }
+.inst-body { scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: rgba(24,38,30,.18) transparent; }
+.inst-net-head { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.inst-net-head .muted { font-size: 1.05rem; }
+.inst-row .inst-sig { min-width: 3.6rem; text-align: right; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.inst-row .inst-tag { flex: none; }
 .inst-row { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.3rem; text-align: left; font-size: 1.15rem; }
 .inst-row svg, .inst-field svg, .inst-sum svg, .inst-warn svg, .inst-pill svg { width: 1.6rem; height: 1.6rem; flex: none; stroke: currentColor; fill: none; stroke-width: 2; }
 .inst-row b { flex: 1; } .inst-row small { display: block; font-size: .95rem; }
@@ -523,3 +533,15 @@ body.install-mode .topbar, body.install-mode #stage { display: none !important; 
 .blk-stat { display: flex; justify-content: space-between; align-items: baseline; }
 .blk-stat b { font-size: 1.4rem; color: var(--green-dd); }
 .blk-help { font-size: 1rem; line-height: 1.6; padding: 0 .4rem; }
+
+/* page de progression : espacements réguliers. Sélecteurs préfixés par .inst-progress pour passer
+   devant « .inst-body p { margin: 0 } », qui annulait les marges de ces paragraphes. */
+.inst-progress { gap: 3.5rem; padding: 1rem 2.5rem; }
+.inst-progress .inst-prog-main { display: flex; flex-direction: column; }
+.inst-progress h2 { margin: 0 0 .9rem; }
+.inst-progress .inst-detail { margin: 0 0 .5rem; }
+.inst-progress .inst-time { margin: 0 0 1.6rem; }
+.inst-progress .inst-stall { margin: 0 0 1.4rem; }
+.inst-progress .inst-checklist { gap: .9rem 2rem; }
+.inst-progress .inst-tail { margin: 1.4rem 0 0; }
+.inst-progress .inst-note { margin: 1.8rem 0 0; font-size: 1.05rem; line-height: 1.45; }

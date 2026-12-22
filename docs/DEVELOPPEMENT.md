@@ -30,7 +30,7 @@ une bibliothèque de démonstration et enregistre son état dans `server/.devsta
 YouTube, la radio, la météo, les podcasts, RTS et RTP sont réels si le PC a Internet. mpv, Google Chrome et
 AirPlay n'existent pas en mode dev : les services s'ouvrent dans un nouvel onglet.
 
-Clavier : flèches · Entrée = OK · Échap ou Retour arrière = retour · Origine ou F1 = accueil ·
+Clavier : flèches · Entrée = OK · Échap = retour · Origine ou F1 = accueil ·
 Espace = lecture/pause. La souris fonctionne aussi.
 
 Après une modification Python, relancez le serveur. Après une modification JS ou CSS, rechargez la page.

@@ -158,7 +158,7 @@ export function move(dir) {
 const KEYMAP = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
   Enter: 'ok', NumpadEnter: 'ok', Select: 'ok',
-  Escape: 'back', BrowserBack: 'back', GoBack: 'back', ContextMenu: 'back', Backspace: 'back',
+  Escape: 'back', BrowserBack: 'back', GoBack: 'back', ContextMenu: 'back',  // ⌫ (Suppr) n'est pas « retour » : il ne sert qu'à effacer
   Home: 'home', BrowserHome: 'home', F1: 'home',
   MediaPlayPause: 'playpause', MediaPlay: 'playpause', MediaPause: 'playpause', MediaStop: 'stop',
   MediaTrackNext: 'next', MediaTrackPrevious: 'prev', MediaFastForward: 'next', MediaRewind: 'prev',

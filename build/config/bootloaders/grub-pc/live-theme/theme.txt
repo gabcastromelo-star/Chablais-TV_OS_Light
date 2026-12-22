@@ -1,81 +1,107 @@
-# Thème GRUB « Chablais » : clair, vert et orange, comme l'interface.
-desktop-image: "splash.png"
+# Thème GRUB « Chablais » : même direction artistique que l'interface.
+# Fond clair aux lueurs verte et orange (fond « Aurore »), carte blanche opaque arrondie,
+# entrée choisie entourée d'orange comme le focus de l'interface, icônes en tuiles.
+# Le bloc (du logo au compte à rebours, 706 px de haut) est centré verticalement : 50%-365 = haut du bloc.
+# Images générées à la construction par build/grub-theme.sh (fond, logo, cartes, icônes, polices).
+desktop-image: "background.png"
+desktop-image-scale-method: "stretch"
 desktop-color: "#f4faf5"
 title-text: ""
 terminal-font: "DejaVu Sans Regular 16"
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
+terminal-border: "0"
+
++ image {
+	top = 50%-365
+	left = 50%-40
+	width = 80
+	height = 80
+	file = "logo.png"
+}
 
 + label {
-	top = 30%
+	top = 50%-275
 	left = 0
 	width = 100%
-	height = 52
+	height = 56
 	align = "center"
 	text = "Chablais OS"
-	font = "DejaVu Sans Bold 40"
+	font = "DejaVu Sans Bold 44"
 	color = "#18261e"
 }
 
 + label {
-	top = 30%+58
+	top = 50%-217
 	left = 0
 	width = 100%
 	height = 28
 	align = "center"
-	text = "La télévision de votre iMac"
-	font = "DejaVu Sans Regular 20"
-	color = "#5b6b62"
+	text = "Choisissez comment démarrer"
+	font = "DejaVu Sans Regular 22"
+	color = "#7b8c82"
 }
 
+# La carte (menu_*.png) se dessine autour de la zone (coins de 28 px). GRUB décale le contenu de
+# l'entrée choisie de la hauteur du cadre orange (14 px) : chaque entrée reçoit donc un cadre invisible
+# de même taille (item_*.png) pour que toutes soient décalées pareil ; item_spacing laisse la place
+# au cadre (2 × 14 + 4). GRUB n'affiche que (hauteur + espacement − 2 × padding − cadres
+# 14 + 14 − bords de la carte 28 + 28) ÷ (50 + 32) entrées : il en faut 4, soit au moins 404 px.
 + boot_menu {
-	left = 32%
-	width = 36%
-	top = 47%
-	height = 36%
-	item_font = "DejaVu Sans Regular 20"
-	selected_item_font = "DejaVu Sans Bold 20"
+	left = 50%-340
+	width = 680
+	top = 50%-151
+	height = 408
+	menu_pixmap_style = "menu_*.png"
+	item_font = "DejaVu Sans Regular 22"
+	selected_item_font = "DejaVu Sans Bold 22"
 	item_color = "#18261e"
-	selected_item_color = "#ffffff"
-	item_height = 46
-	item_padding = 20
-	item_spacing = 8
-	icon_width = 0
-	icon_height = 0
-	item_icon_space = 0
+	selected_item_color = "#18261e"
+	item_height = 50
+	item_padding = 12
+	item_spacing = 32
+	icon_width = 36
+	icon_height = 36
+	item_icon_space = 18
+	item_pixmap_style = "item_*.png"
 	selected_item_pixmap_style = "select_*.png"
 	scrollbar = false
 }
 
+# GRUB dessine la barre plus épaisse que « height » : le texte est placé 36 px plus bas
 + progress_bar {
 	id = "__timeout__"
-	left = 40%
-	width = 20%
-	top = 86%
+	left = 50%-150
+	width = 300
+	top = 50%+281
 	height = 6
 	show_text = false
 	fg_color = "#2fb36b"
-	bg_color = "#dbe8df"
-	border_color = "#dbe8df"
+	bg_color = "#dde9e1"
+	border_color = "#dde9e1"
 }
 
 + label {
 	id = "__timeout__"
-	top = 86%+14
+	top = 50%+317
 	left = 0
 	width = 100%
 	height = 24
 	align = "center"
 	text = "Démarrage automatique dans %d s"
-	font = "DejaVu Sans Regular 16"
-	color = "#5b6b62"
+	font = "DejaVu Sans Regular 18"
+	color = "#7b8c82"
 }
 
 + label {
-	top = 100%-44
+	top = 100%-40
 	left = 0
 	width = 100%
 	height = 24
 	align = "center"
-	text = "↑ ↓  choisir     ·     Entrée  démarrer     ·     maintenez Alt au démarrage du Mac pour revenir ici"
+	text = "↑ ↓  choisir      ·      Entrée  démarrer      ·      maintenez Alt au démarrage du Mac pour revenir ici"
 	font = "DejaVu Sans Regular 16"
-	color = "#8a978f"
+	color = "#a9b6ae"
 }

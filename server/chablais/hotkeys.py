@@ -22,9 +22,9 @@ KEY_NEXTSONG, KEY_PLAYPAUSE, KEY_PREVIOUSSONG = 163, 164, 165
 # lecture/pause/pistes : déjà gérées par la fenêtre au premier plan (shell, mpv, Chrome).
 # Seul le volume est global (sinon il serait appliqué deux fois).
 WATCHED = {KEY_MUTE, KEY_VOLUMEDOWN, KEY_VOLUMEUP}
-# « retour » : Échap, Retour arrière, Menu de la télécommande Apple, clic droit. Le serveur
+# « retour » : Échap, Menu de la télécommande Apple, clic droit. Le serveur
 # ne s'en sert que pendant une recopie AirPlay (la fenêtre UxPlay recouvre l'interface).
-BACK_KEYS = {KEY_ESC, KEY_BACKSPACE, KEY_MENU, KEY_BACK, BTN_RIGHT}
+BACK_KEYS = {KEY_ESC, KEY_MENU, KEY_BACK, BTN_RIGHT}   # pas ⌫ (Suppr) : il ne sert qu'à effacer
 EVENT = struct.Struct("llHHi")          # struct input_event (timeval, type, code, value)
 
 

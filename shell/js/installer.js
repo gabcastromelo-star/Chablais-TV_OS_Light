@@ -59,7 +59,7 @@ export function openInstaller({ fromBoot = false } = {}) {
     body.append(
       h('div.inst-hero', {}, h('div.inst-hero-logo', { html: LOGO }),
         h('h1', { text: 'Bienvenue' }),
-        h('p', { text: 'Chablais OS va transformer ce Mac en télévision. L\'installation prend environ 10 minutes.' })),
+        h('p', { text: 'Chablais OS va transformer cet ordinateur en télévision. L\'installation prend environ 10 minutes.' })),
       h('div.inst-label', { text: 'Langue du système' }),
       h('div.inst-langs', { 'data-group': '' }, LANGS.map(([id, name, sub]) =>
         h('button.inst-opt.f' + (s.lang === id ? '.sel' : ''), { 'data-autofocus': s.lang === id ? '' : null, onclick: () => { s.lang = id; render(); const go = foot.querySelector('[data-default]'); go && focus(go); } },
@@ -70,19 +70,33 @@ export function openInstaller({ fromBoot = false } = {}) {
   // ------------------------------------------------------------ 2. réseau
   function network() {
     const status = h('div.inst-net-status', {}, spinner());
+    const note = h('span.muted');
     const list = h('div.inst-list', { 'data-group': '' });
+    const wifiLabel = h('div.inst-label', { text: 'Réseaux Wi-Fi' });
     body.append(h('h2', { text: 'Connexion à Internet' }),
-      h('p.muted', { text: 'Recommandé : Google Chrome (Netflix, Disney+, Sunrise TV) et les mises à jour se téléchargent au premier démarrage. Vous pouvez aussi passer cette étape.' }),
-      status, list);
-    foot.append(btn('Retour', { onClick: back }), h('div.grow'), btn('Passer', { onClick: next }), btn('Continuer', { cls: 'primary', onClick: next, auto: true }));
-    const load = async () => {
+      h('p.muted', { text: 'Obligatoire : Google Chrome (Netflix, Disney+, Sunrise TV) et les mises à jour se téléchargent au premier démarrage. Branchez un câble réseau ou choisissez un réseau Wi-Fi.' }),
+      h('div.inst-net-head', {}, status, note), wifiLabel, list);
+    // connexion obligatoire : « Continuer » n'avance qu'une fois l'ordinateur connecté
+    let online = false;
+    const cont = btn('Continuer', { cls: 'primary', onClick: () => online ? next() : toast('Connectez-vous à Internet pour continuer', { kind: 'warn', ico: 'wifiOff' }), auto: true });
+    foot.append(btn('Retour', { onClick: back }), h('div.grow'), cont);
+    const refresh = async () => {
       const st = await api.get('/api/network/status').catch(() => ({}));
+      online = !!st.connected;
+      cont.classList.toggle('off', !online);
+      return st;
+    };
+    // un câble branché ou un Wi-Fi rejoint est pris en compte sans rien toucher
+    const poll = setInterval(() => { if (!status.isConnected) return clearInterval(poll); if (!online) load(); }, 4000);
+    const load = async () => {
+      const st = await refresh();
       status.replaceChildren(h('div.inst-pill' + (st.connected ? '.ok' : ''), {}, ico(st.connected ? 'wifi' : 'wifiOff'),
         st.connected ? `Connecté${st.connection ? ' · ' + st.connection : ''}` : 'Pas de connexion'));
+      note.textContent = st.connected ? 'Vous pouvez continuer.' : 'Branchez un câble ou choisissez un réseau ci-dessous.';
       const nets = await api.get('/api/network/wifi').catch(() => []);
       list.replaceChildren(...nets.slice(0, 8).map((n) => h('button.inst-row.f', { onclick: () => join(n) },
-        ico(n.secure ? 'lock' : 'wifi'), h('b', { text: n.ssid }), h('span.muted', { text: `${n.signal} %` }), n.active ? h('span.inst-tag', { text: 'connecté' }) : null)));
-      if (!nets.length) list.append(h('p.muted', { text: st.connected ? 'Connexion filaire active.' : 'Aucun réseau Wi-Fi détecté.' }));
+        ico(n.secure ? 'lock' : 'wifi'), h('b', { text: n.ssid }), n.active ? h('span.inst-tag', { text: 'connecté' }) : null, h('span.inst-sig', { text: `${n.signal} %` }))));
+      if (!nets.length) list.append(h('p.muted', { text: st.connected ? 'Aucun réseau Wi-Fi détecté : la connexion filaire suffit.' : 'Aucun réseau Wi-Fi détecté. Branchez un câble réseau.' }));
     };
     const join = (n) => {
       const doJoin = async (pw) => {
@@ -227,7 +241,7 @@ export function openInstaller({ fromBoot = false } = {}) {
         (st.quiet || 0) >= 120 ? h('p.inst-stall', { text: `Aucune nouvelle activité depuis ${fmtMin(st.quiet)}. Certaines étapes sont longues sur un disque dur ancien : patientez encore un peu avant de redémarrer.` }) : null,
         list,
         st.log?.length ? h('pre.inst-tail', { text: st.log.slice(-3).join('\n') }) : null,
-        h('p.muted.inst-note', { text: 'Ne débranchez pas la clé USB et n\'éteignez pas le Mac. L\'installation continue même si l\'écran se recharge.' }))));
+        h('p.muted.inst-note', { text: 'Ne débranchez pas la clé USB et n\'éteignez pas l\'ordinateur. L\'installation continue même si l\'écran se recharge.' }))));
   }
 
   // 125 → « 2 min », 40 → « moins d'une minute »

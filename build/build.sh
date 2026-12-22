@@ -60,23 +60,8 @@ cp "$SRC/shell/assets/logo.svg" "$WORK/config/includes.chroot/usr/share/plymouth
 rsvg-convert -w 256 -h 256 "$SRC/shell/assets/logo.svg" \
   -o "$WORK/config/includes.chroot/usr/share/plymouth/themes/chablais/logo.png"
 
-# --- Menu de démarrage GRUB « Chablais » : fond, sélection arrondie, polices
-THEME="$WORK/config/bootloaders/grub-pc/live-theme"
-LOGO_INNER="$(sed -e 's/^<svg[^>]*>//' -e 's/<\/svg>$//' "$SRC/shell/assets/logo.svg" | tr -d '\n')"
-awk -v logo="$LOGO_INNER" '{ gsub(/@LOGO@/, logo); print }' "$THEME/splash.svg" | rsvg-convert -o "$THEME/splash.png"
-rm -f "$THEME/splash.svg"
-piece() {  # nom x y l h : découpe d'un rectangle arrondi vert 64×64 (rayon 14)
-  printf '<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="%s %s %s %s"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3cc47b"/><stop offset="1" stop-color="#1d9152"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#g)"/></svg>' \
-    "$4" "$5" "$2" "$3" "$4" "$5" | rsvg-convert -o "$THEME/select_$1.png"
-}
-piece nw 0 0 14 14;  piece n 14 0 36 14;  piece ne 50 0 14 14
-piece w 0 14 14 36;  piece c 14 14 36 36; piece e 50 14 14 36
-piece sw 0 50 14 14; piece s 14 50 36 14; piece se 50 50 14 14
-DJ=/usr/share/fonts/truetype/dejavu
-grub-mkfont -s 16 -o "$THEME/dejavu_r16.pf2" "$DJ/DejaVuSans.ttf"
-grub-mkfont -s 20 -o "$THEME/dejavu_r20.pf2" "$DJ/DejaVuSans.ttf"
-grub-mkfont -s 20 -o "$THEME/dejavu_b20.pf2" "$DJ/DejaVuSans-Bold.ttf"
-grub-mkfont -s 40 -o "$THEME/dejavu_b40.pf2" "$DJ/DejaVuSans-Bold.ttf"
+# --- Menu de démarrage GRUB « Chablais » : fond, logo, cartes, icônes, polices
+bash "$SRC/build/grub-theme.sh" "$WORK/config/bootloaders/grub-pc/live-theme" "$SRC/shell/assets/logo.svg"
 find "$WORK/config/bootloaders" -name "*.cfg" -exec sed -i "s/\r$//" {} +
 
 # --- UxPlay 1.71.1 (code à 4 chiffres pour AirPlay ; Debian 12 n'a que la 1.62) : compilé
