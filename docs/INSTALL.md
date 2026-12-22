@@ -34,12 +34,12 @@ En session live, tout fonctionne mais rien n'est conservé à l'arrêt.
 3. Dans le menu de boot du firmware, choisir l'entrée correspondant à la clé USB (le nom de la clé apparaît, ex. « Chablais »).
 4. Le **menu de démarrage Chablais** s'affiche (fond clair, logo, sélection verte) :
 
-   | Entrée | Effet |
-   |---|---|
-   | **Démarrer Chablais OS** | session live (choisie seule après 6 s) |
-   | **Installer Chablais OS sur ce PC** | démarre directement sur l'assistant d'installation |
-   | **Mode sans échec (affichage de base)** | `nomodeset`, si l'écran reste noir (problème de pilote graphique) |
-   | **Démarrer un autre système** | rend la main au firmware (BIOS/UEFI) |
+| Entrée | Effet |
+|---|---|
+| **Démarrer Chablais OS** | session live (choisie seule après 6 s) |
+| $\color{#d73a49}{\textsf{\textbf{Installer Chablais OS sur ce Mac}}}$ | démarre directement sur l'assistant d'installation |
+| **Mode sans échec (affichage de base)** | `nomodeset`, si l'écran reste noir (problème de pilote graphique) |
+| **Démarrer un autre système** | rend la main au firmware (BIOS/UEFI) |
 
    Puis le splash Chablais et l'interface (≈ 40 s, parfois jusqu'à 5 minutes).
 
