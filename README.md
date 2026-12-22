@@ -50,6 +50,8 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 | **Application Chrome** : Quitter l'application en faisant apparaître un popup| **Application** : les infos sysètme |
 | <img src="docs/images/solitaire.png" alt="Solitaire"> | <img src="docs/images/telecommande.png" alt="Télécommande du téléphone" height="420"> |
 | **Jeux** : Serpent, Blocs, Memory, Solitaire | **Télécommande** : sur le téléphone |
+| <img src="docs/images/telephone.png" alt="Application Téléphone"> | <img src="docs/images/telecommande.png" alt="Télécommande du téléphone" height="420"> |
+| **Jeux** : Serpent, Blocs, Memory, Solitaire | **Télécommande** : sur le téléphone |
 
 *Captures prises en mode développement, avec des données de démonstration.*
 
