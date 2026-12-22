@@ -123,9 +123,3 @@ de l'interface est donc un peu optimiste et la lecture vidéo un peu pessimiste.
 | La clé n'apparaît pas au sélecteur Alt | recréer la clé en mode DD, essayer un autre port USB, attendre 10 s au sélecteur |
 | Interface lente | Paramètres → Personnalisation → Effets « Économie » (désactive flous et animations coûteuses) |
 | YouTube « Lecture impossible » | Paramètres → Système → « Mettre à jour le moteur YouTube » ; vérifier `deno --version` |
-| Netflix, Disney+, Sunrise TV, Spotify chargent en boucle ou « pas de streaming possible » |
-| Le téléphone redemande le code | le code a été changé sur la TV (« Nouveau code ») : saisir le nouveau, affiché dans Téléphone › Projection |
-| L'iPhone ne voit pas la TV | même Wi-Fi ; Paramètres › Réseau › Recopie AirPlay activée ; `journalctl -u chablais-server -b \| grep -i uxplay` |
-| La recopie reste dans un coin de l'écran | appuyer sur Plein écran ; vérifier que `xdotool` est installé |
-| Pas de son | `wpctl status`, puis modèle ALC885 dans `/etc/modprobe.d/chablais-imac.conf` |
-| Journaux | `journalctl -u chablais-server -u chablais-kiosk -b` |
