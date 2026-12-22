@@ -545,3 +545,13 @@ body.install-mode .topbar, body.install-mode #stage { display: none !important; 
 .inst-progress .inst-checklist { gap: .9rem 2rem; }
 .inst-progress .inst-tail { margin: 1.4rem 0 0; }
 .inst-progress .inst-note { margin: 1.8rem 0 0; font-size: 1.05rem; line-height: 1.45; }
+
+/* code AirPlay affiché sur la TV (un code par nouvel appareil, comme sur une Apple TV) */
+.ap-pin { display: flex; flex-direction: column; align-items: center; gap: 1rem; text-align: center; padding: 1rem 1.5rem; min-width: 26rem; }
+.ap-pin-ico { width: 4.4rem; height: 4.4rem; border-radius: 1.3rem; display: grid; place-items: center; color: #fff; background: var(--grad-green); box-shadow: 0 .8rem 1.8rem rgba(29,145,82,.3); }
+.ap-pin-ico svg { width: 2.4rem; height: 2.4rem; stroke: currentColor; fill: none; stroke-width: 2; }
+.ap-pin h2 { margin: 0; font-size: 1.9rem; }
+.ap-pin-code { display: flex; gap: .9rem; margin: .4rem 0; }
+.ap-pin-code b { width: 4.6rem; height: 5.6rem; border-radius: var(--r-md); display: grid; place-items: center; font-size: 3.4rem; font-weight: 700;
+  color: var(--ink); background: #fff; border: 2px solid var(--line, #e1eae4); font-variant-numeric: tabular-nums; }
+.ap-pin p { margin: 0; max-width: 28rem; font-size: 1.15rem; line-height: 1.45; }

@@ -116,12 +116,16 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
 
     async def on_airplay(st):
         await hub.broadcast({"type": "cast", "airplay": st})
-    airplay = AirPlay(on_airplay, dev)
-    airplay.reg = data_dir / "airplay.register"
+
+    async def on_airplay_pin(code):
+        # code à saisir sur un nouvel iPhone / iPad / Mac : affiché en grand sur la TV
+        await hub.broadcast({"type": "airplay_pin", "pin": code}, role="shell")
+    airplay = AirPlay(on_airplay, dev, on_pin=on_airplay_pin)
+    airplay.reg = data_dir / "airplay.register"   # appareils autorisés : privé, jamais affiché
 
     def ap_pin():
-        # même code que la télécommande, demandé une fois par iPhone
-        return str(cfg.data.get("remote_pin")) if cfg.data.get("remote_lock", True) else None
+        # comme une Apple TV : code au hasard propre à chaque appareil, demandé une seule fois
+        return bool(cfg.data.get("remote_lock", True))
     uploads = Uploads(home)
 
     async def startup(app_):
@@ -239,7 +243,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         tokens.clear()
         save_tokens()
         try:
-            airplay.reg.unlink()           # les iPhone devront aussi saisir le nouveau code
+            airplay.reg.unlink()           # les iPhone devront aussi saisir un nouveau code
         except OSError:
             pass
         if cfg.data.get("airplay", True):
@@ -303,6 +307,19 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     @routes.get("/api/cast/status")
     async def cast_status(req):
         return J({"airplay": airplay.status(), "enabled": cfg.data.get("airplay", True)})
+
+    @routes.post("/api/cast/forget")
+    async def cast_forget(req):
+        # efface les appareils AirPlay autorisés (liste jamais affichée) : chacun recevra un nouveau code
+        if not is_local(req):
+            raise web.HTTPForbidden()
+        try:
+            airplay.reg.unlink()
+        except OSError:
+            pass
+        if cfg.data.get("airplay", True):
+            await airplay.restart(cfg.data.get("device_name"), ap_pin())
+        return J({"ok": True})
 
     @routes.post("/api/cast/stop")
     async def cast_stop(req):

@@ -16,6 +16,8 @@ import time
 from pathlib import Path
 
 log = logging.getLogger("chablais.cast")
+# journal d'UxPlay quand un appareil inconnu demande à se connecter (code tiré au hasard)
+PIN_LINE = re.compile(r'ENTER PIN = "(\d{4})"')
 
 IMAGE = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif"}
 VIDEO = {".mp4", ".mov", ".m4v", ".webm", ".mkv", ".3gp"}
@@ -58,8 +60,11 @@ class Uploads:
 class AirPlay:
     """Récepteur UxPlay (paquet uxplay) : toujours à l'écoute, coûte ~0 % de CPU au repos."""
 
-    def __init__(self, on_change, dev: bool):
+    def __init__(self, on_change, dev: bool, on_pin=None):
         self.on_change = on_change        # coroutine(dict) appelée quand une projection commence/finit
+        # coroutine(code | None) : code à afficher sur la TV pour un nouvel appareil (None = le masquer)
+        self.on_pin = on_pin
+        self._pin_shown = None            # tâche qui masque le code s'il n'est jamais saisi
         self.dev = dev
         self.proc = None
         self.task = None
@@ -67,8 +72,10 @@ class AirPlay:
         self.active = False
         self._quick = False
         self.available = bool(shutil.which("uxplay")) and not dev and bool(os.environ.get("DISPLAY"))
-        self.pin = None                   # code à 4 chiffres demandé à l'iPhone (UxPlay ≥ 1.67)
-        self.reg = None                   # appareils déjà autorisés (le code n'est demandé qu'une fois)
+        # code demandé comme sur une Apple TV : 4 chiffres tirés au hasard pour chaque nouvel appareil,
+        # affichés sur la TV, saisis une seule fois ; l'appareil est ensuite mémorisé (UxPlay ≥ 1.67)
+        self.pin = False
+        self.reg = None                   # appareils autorisés (fichier privé, jamais affiché)
         self.supports_pin = False
         self.rect = None                  # (x, y, l, h) : cadre dans l'app Téléphone ; None = plein écran
         if self.available:
@@ -84,9 +91,9 @@ class AirPlay:
                 "active": self.active, "name": self.name, "full": self.rect is None,
                 "pin": bool(self.pin and self.supports_pin), "pin_supported": self.supports_pin}
 
-    async def start(self, name: str, pin: str | None = None):
+    async def start(self, name: str, pin: bool = False):
         self.name = (name or "Chablais TV").strip()[:40] or "Chablais TV"
-        self.pin = pin
+        self.pin = bool(pin)
         if not self.available or (self.proc and self.proc.returncode is None):
             return
         self.task = asyncio.create_task(self._run())
@@ -108,7 +115,7 @@ class AirPlay:
         self.rect = rect
         await self._windows(True)
 
-    async def restart(self, name: str, pin: str | None = None):
+    async def restart(self, name: str, pin: bool = False):
         await self.stop()
         await self.start(name, pin)
 
@@ -140,13 +147,16 @@ class AirPlay:
         args = ["uxplay", "-n", self.name, "-nh", "-avdec", "-fps", "30", "-nohold",
                 "-vs", "ximagesink", "-as", "pulsesink"]
         if self.pin and self.supports_pin:
-            args += ["-pin", self.pin]
+            # -pin sans valeur : un nouveau code au hasard pour chaque appareil inconnu ;
+            # -reg : appareils déjà autorisés, qui n'ont plus de code à saisir
+            args += ["-pin"]
             if self.reg:
                 args += ["-reg", str(self.reg)]
         # UxPlay écrit son journal avec printf : vers un tube, il reste dans un tampon de 4 Ko et
         # « Begin streaming » n'arrivait jamais à temps. stdbuf -oL : une ligne = un envoi.
         if shutil.which("stdbuf"):
             args = ["stdbuf", "-oL"] + args
+        self._private_reg()
         backoff = 2
         while True:
             try:
@@ -161,7 +171,14 @@ class AirPlay:
             async for raw in self.proc.stdout:
                 line = raw.decode(errors="replace").strip()
                 low = line.lower()
-                if "begin streaming" in low or "mirroring initialized" in low:
+                m = PIN_LINE.search(line)
+                if m:
+                    await self._show_pin(m.group(1))
+                elif "registered new client" in low:
+                    await self._show_pin(None)        # code accepté : appareil mémorisé
+                    self._private_reg()
+                elif "begin streaming" in low or "mirroring initialized" in low:
+                    await self._show_pin(None)
                     await self._begin()
                 elif "lost connection" in low:
                     # (« Connection closed » ne suffit pas : l'iPhone ouvre et ferme d'autres
@@ -176,6 +193,33 @@ class AirPlay:
                 self._quick = False
                 backoff = 1
             await asyncio.sleep(backoff)
+
+    def _private_reg(self):
+        """Liste des appareils autorisés : lisible par le système seul, jamais affichée."""
+        if not self.reg:
+            return
+        try:
+            # créé ici, vide et privé : UxPlay ne fait qu'y ajouter des lignes (mode « a »),
+            # le fichier garde donc ces droits
+            os.close(os.open(self.reg, os.O_CREAT | os.O_WRONLY, 0o600))
+            os.chmod(self.reg, 0o600)
+        except OSError:
+            pass
+
+    async def _show_pin(self, code: str | None):
+        """Affiche (ou masque) sur la TV le code à saisir sur l'appareil, comme une Apple TV."""
+        if self._pin_shown:
+            self._pin_shown.cancel()
+            self._pin_shown = None
+        if self.on_pin:
+            await self.on_pin(code)
+        if code:                          # jamais saisi (annulé sur l'iPhone) : on le retire après 2 min
+            async def expire():
+                await asyncio.sleep(120)
+                self._pin_shown = None
+                if self.on_pin:
+                    await self.on_pin(None)
+            self._pin_shown = asyncio.create_task(expire())
 
     async def _begin(self):
         if not self.active:

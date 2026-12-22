@@ -111,7 +111,7 @@ la croix même si elle est en mode pavé tactile.
 ### Recopier l'écran d'un iPhone, iPad ou Mac (AirPlay)
 1. Même Wi-Fi que la TV.
 2. Centre de contrôle › **Recopie de l'écran** › choisir le nom de la TV (« Chablais TV » par défaut).
-3. Saisir le **code de la TV** (demandé une seule fois par appareil).
+3. Saisir le **code qui s'affiche sur la TV** : il est propre à cet appareil et demandé une seule fois.
 
 La recopie s'ouvre dans l'app **Téléphone › Projection**, dans un cadre 16:9 :
 
@@ -144,6 +144,10 @@ Contenu (sections réordonnables, personnalisables depuis le téléphone avec le
 
 ### Code d'accès
 - Chaque téléphone saisit le code **une seule fois** ; il reçoit ensuite un jeton durable.
+- **Recopie AirPlay**, comme sur une Apple TV : quand un nouvel iPhone, iPad ou Mac se connecte, la TV
+  affiche en grand un **code à 4 chiffres tiré au hasard pour cet appareil**. Une fois saisi, l'appareil est
+  mémorisé et n'a plus de code à taper. La liste des appareils autorisés n'est jamais affichée ;
+  **Oublier les appareils** (onglet Projection) l'efface, et chacun recevra un nouveau code.
 - **Nouveau code** (onglet Projection ou Télécommande) : nouveau code, tous les téléphones et iPhone devront
   le saisir à nouveau.
 - **Ne plus demander de code** : tout appareil du Wi-Fi peut piloter la TV (déconseillé hors de chez soi).

@@ -4,7 +4,7 @@ import { h, $ } from './dom.js';
 import { icon, LOGO, wicon } from './icons.js';
 import { api, bus, send } from './api.js';
 import { pushLayer, popLayer, handle, focus, focused, top, keyState } from './nav.js';
-import { showVolume, toast } from './ui.js';
+import { showVolume, toast, modal } from './ui.js';
 import { audio } from './audio.js';
 
 const registry = new Map();
@@ -276,6 +276,21 @@ function installGlobalActions() {
   bus.on('ws:search', (m) => os.launch(m.app || 'youtube', { query: m.q }));
   bus.on('ws:config', (m) => os.applyConfig(m.config));
   bus.on('ws:toast', (m) => toast(m.text, { ico: m.icon || 'phone' }));
+
+  // ---- code AirPlay, comme sur une Apple TV : un nouvel iPhone / iPad / Mac demande à se connecter,
+  // la TV affiche un code tiré au hasard pour lui ; saisi une fois, l'appareil est mémorisé
+  let pinBox = null;
+  bus.on('ws:airplay_pin', (m) => {
+    if (pinBox) { pinBox.close(); pinBox = null; }
+    if (!m.pin) return;
+    wakeFromSaver();
+    pinBox = modal(h('div.ap-pin', {},
+      h('div.ap-pin-ico', { html: icon('tv') }),
+      h('h2', { text: 'Code AirPlay' }),
+      h('div.ap-pin-code', {}, ...String(m.pin).split('').map((d) => h('b', { text: d }))),
+      h('p.muted', { text: 'Saisissez ce code sur l\'iPhone, l\'iPad ou le Mac. Il ne sera demandé qu\'une seule fois pour cet appareil.' })),
+      { onClose: () => { pinBox = null; } });
+  });
 
   // ---- projection depuis le téléphone
   bus.on('ws:cast', (m) => {

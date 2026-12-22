@@ -118,9 +118,14 @@ export function castView(onRemoteTab) {
           ? h('ol.cs-steps', {},
             step('1', 'Ouvrez le <b>Centre de contrôle</b> (glissez depuis le coin en haut à droite).'),
             step('2', 'Touchez <b>Recopie de l\'écran</b>.'),
-            step('3', `Choisissez <b>« ${name.replace(/[<>&]/g, '')} »</b>${pinOn && ap.pin ? `, puis saisissez le code <b>${os.config.remote_pin}</b> (demandé une seule fois)` : ''}. L'écran du téléphone apparaît sur la TV, avec le son.`))
+            step('3', `Choisissez <b>« ${name.replace(/[<>&]/g, '')} »</b>${pinOn && ap.pin ? ', puis saisissez le <b>code qui s\'affiche sur la TV</b> : il est propre à chaque appareil et demandé une seule fois' : ''}. L'écran du téléphone apparaît sur la TV, avec le son.`))
           : h('p.muted', { text: 'Activez la recopie pour que la TV apparaisse dans la liste de l\'iPhone.' }),
         h('div.row', { 'data-group': '' },
+          // la liste des appareils autorisés n'est jamais affichée : on peut seulement l'effacer
+          enabled && pinOn && ap.pin ? button('Oublier les appareils', { ico: 'close', onClick: async () => {
+            await api.post('/api/cast/forget', {});
+            toast('Appareils oubliés : chacun recevra un nouveau code', { ico: 'lock' });
+          } }) : null,
           button(enabled ? 'Désactiver la recopie' : 'Activer la recopie', { ico: enabled ? 'wifiOff' : 'wifi', cls: enabled ? '' : 'primary', onClick: async () => {
             await os.saveConfig({ airplay: !enabled });
             toast(enabled ? 'Recopie AirPlay désactivée' : 'Recopie AirPlay activée', { ico: 'tv' });
@@ -146,7 +151,7 @@ export function castView(onRemoteTab) {
       const had = root.contains(document.querySelector('.is-focused')) || wantFocus;
       wantFocus = false;
       root.replaceChildren(status, h('div.cs-grid', {}, air, send), h('div.cs-pin.glass', {},
-        h('div.grow', {}, h('b', { text: 'Code d\'accès' }), h('div.muted', { text: 'Demandé aux téléphones pour la télécommande et la projection, et aux iPhone pour la recopie. Chaque appareil ne le saisit qu\'une fois.' })),
+        h('div.grow', {}, h('b', { text: 'Code d\'accès' }), h('div.muted', { text: 'Demandé aux téléphones pour la télécommande et l\'envoi de photos (il est inclus dans le QR code). Pour la recopie AirPlay, chaque iPhone, iPad ou Mac reçoit son propre code, affiché sur la TV. Chaque appareil ne saisit son code qu\'une fois.' })),
         pinBlock(render)));
       if (had) { const f = root.querySelector('.f'); f && focus(f); }
     }

@@ -134,6 +134,7 @@ En mode `--dev`, le système est simulé (`MockSystem`) : les routes système r�
 | Méthode | Route | Paramètres | Rôle |
 |---|---|---|---|
 | GET | `/api/cast/status` | — | récepteur AirPlay disponible, recopie active, plein écran, code |
+| POST | `/api/cast/forget` | — | oublie les appareils AirPlay autorisés (TV seulement) : chacun recevra un nouveau code |
 | POST | `/api/cast/stop` | — | coupe la recopie en cours (UxPlay reste à l'écoute) |
 | POST | `/api/cast/layout` | `{full: true}` ou `{full: false, x, y, w, h}` (pixels écran, min. 160×90) | place la fenêtre de recopie dans le cadre ou en plein écran |
 | POST | `/api/cast/upload` | multipart (fichiers, 2 Go max. chacun) | photos et vidéos du téléphone, enregistrées dans Photos › Téléphone |
@@ -170,6 +171,7 @@ Connexion : `ws://<tv>:8080/ws?role=shell|remote&name=<nom>`. Messages JSON `{"t
 | `player` | tous | état de mpv |
 | `browser_opened`, `browser_closed` | interface | fenêtre Chrome |
 | `cast` | tous | recopie AirPlay commencée ou terminée |
+| `airplay_pin` | shell | code à 4 chiffres à afficher pour un nouvel appareil AirPlay (`pin`), `null` pour le masquer |
 | `cast_media`, `cast_link` | interface | média ou lien envoyé par un téléphone |
 | `remotes` | interface | nombre de téléphones connectés |
 | `install`, `wifi`, `power`, `toast`, `buzz`, `img`, `pong` | selon le cas | progression d'installation, réseau, alimentation, notifications |
