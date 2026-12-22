@@ -49,67 +49,14 @@ En session live, tout fonctionne mais rien n'est conservé à l'arrêt.
 
 ## 3. Installer sur le disque interne
 
-Tout se fait à la télécommande, dans l'interface Chablais : aucun écran Debian. Deux façons d'ouvrir
-l'assistant :
-
-- choisir **« Installer Chablais OS sur ce Mac »** dans le menu de démarrage ;
-- ou, en session live : **Réglages → Système → Installer Chablais OS sur ce Mac**.
-
-Si le disque choisi contient déjà Chablais OS, l'assistant propose **Mettre à jour** (réglages, Wi-Fi,
-fichiers et préférences conservés) ou **Réinstaller** (tout effacer).
-
-L'assistant enchaîne six écrans :
-
-1. **Bienvenue** et langue du système (français, português, english, deutsch, italiano)
-2. **Réseau** : choix du Wi-Fi et mot de passe au clavier virtuel (étape facultative)
-3. **Nom** de la TV : il s'affiche sur la télécommande du téléphone et sur le réseau (`nom.local`)
-4. **Disque** : modèle, taille et contenu actuel de chaque disque. La clé USB d'installation n'apparaît pas dans la liste.
-5. **Récapitulatif**, option rEFInd, avertissement d'effacement, puis une confirmation
-6. **Installation** : anneau de progression en direct, puis « Redémarrer maintenant »
-
-En coulisses, l'assistant lance `chablais-install --progress` : le serveur suit les étapes et la copie
-(rsync) et transmet l'avancement à l'écran par WebSocket. En mode développement sous Windows,
-`http://localhost:8080/?install` ouvre l'assistant avec des disques fictifs et une installation simulée.
-
-Pour les dépanneurs, l'installateur reste utilisable en ligne de commande (Ctrl+Alt+F2, identifiant
-`chablais`, mot de passe `chablais`) :
-
-```bash
-sudo chablais-install            # liste les disques et demande confirmation
-sudo chablais-install /dev/sda   # disque explicite
-sudo chablais-install --refind   # ajoute rEFInd (voir plus bas)
-```
-
-L'installateur :
-1. efface le disque et crée une table GPT : 1 Mo BIOS boot, 512 Mo EFI (FAT32), le reste en ext4
-2. copie le système de la clé (≈ 5 min)
-3. reprend les réglages faits en session live (Wi-Fi, préférences)
-4. retire live-boot et régénère l'initramfs
-5. prépare la **veille prolongée** : un fichier d'échange de la taille de la mémoire (2 à 4 Go) sur le disque,
-   paramètres `resume` de GRUB, bouton d'alimentation = hibernation
-6. installe GRUB en **EFI 32 bits**, en EFI 64 bits et en BIOS, en mode « removable » (`/EFI/BOOT/BOOTIA32.EFI`) :
-   aucune variable NVRAM n'est nécessaire, ce qui évite les soucis classiques des Mac
-
-Retirer la clé, redémarrer : l'iMac démarre directement sur Chablais OS. S'il affiche un dossier avec un point
-d'interrogation, maintenir Alt au démarrage une fois et choisir « EFI Boot ». Pour qu'il démarre ensuite seul,
-choisir le disque dans le sélecteur en maintenant **Ctrl** au moment de cliquer.
-
-> Garder macOS à côté : l'installateur prend le disque entier. Pour un double démarrage, partitionnez d'abord
-> depuis l'Utilitaire de disque de macOS, puis installez rEFInd côté macOS (voir ci-dessous).
+Suivez ensuite les instructions d'installation en passant par les étapes Réseau; Nom; Disque; Options puis assisté au statut d'installation: Installation. 
 
 ## 4. rEFInd (facultatif)
 
 [rEFInd](https://www.rodsbooks.com/refind/) remplace le sélecteur Alt par un menu graphique. C'est utile en
 double démarrage macOS / Chablais OS.
 
-- **Installé par Chablais** : `sudo chablais-install --refind` (télécharge le paquet `refind`, réseau requis).
-  `refind-install --usedefault` place la version 32 bits (`BOOTIA32.EFI`) dans la partition EFI.
-- **Depuis macOS** (10.4 à 10.11 sur cet iMac) : télécharger le zip rEFInd, puis
-  `sudo ./refind-install --alldrivers`. Sur El Capitan, SIP n'existe pas sur ce modèle (10.11 n'est pas
-  supporté officiellement), donc aucune manipulation de csrutil n'est nécessaire.
-- Pour démarrer Chablais OS sans menu, mettre `timeout 3` et `default_selection "Chablais"` dans `refind.conf`.
-
-## 5. Matériel de l'iMac
+## 5. Matériel de l'iMac utilisé pour les tests
 
 | Élément | État | Remarque |
 |---|---|---|
