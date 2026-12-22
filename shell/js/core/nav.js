@@ -196,10 +196,25 @@ export function handle(action, source = 'key') {
 
 // molette de la souris : au-dessus d'une rangée horizontale (Applications, vidéos…),
 // elle fait défiler la rangée de gauche à droite au lieu de la page ; arrivée au
-// bout, elle s'arrête (la page ne part pas) : on sort de la rangée pour défiler la page
+// bout, elle s'arrête (la page ne part pas) : on sort de la rangée pour défiler la page.
+// Seulement pour une souris : avec un trackpad, glisser vers le bas fait défiler la page
+// (et glisser de côté fait défiler la rangée, nativement).
+// Une molette avance par crans : multiples de 120 (wheelDelta) ou en lignes. Un trackpad
+// envoie de petites valeurs quelconques, souvent avec un peu de deltaX ; on retient
+// qu'un trackpad est en cours d'usage pendant 600 ms pour ne pas se tromper sur un cran.
+let padUntil = 0;
+function fromMouseWheel(e) {
+  const now = performance.now();
+  const wd = e.wheelDeltaY || 0;
+  const notched = e.deltaMode === 1 || e.deltaMode === 2 || (wd !== 0 && wd % 120 === 0 && e.deltaX === 0);
+  if (!notched) { padUntil = now + 600; return false; }
+  return now > padUntil;
+}
+
 function installWheel() {
   window.addEventListener('wheel', (e) => {
     const row = e.target.closest && e.target.closest('.hscroll, .wg-chips, [data-hwheel]');
+    if (!fromMouseWheel(e)) return;
     if (!row || Math.abs(e.deltaX) > Math.abs(e.deltaY) || row.scrollWidth <= row.clientWidth + 2) return;
     e.preventDefault();
     const step = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
