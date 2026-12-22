@@ -32,7 +32,7 @@ En session live, tout fonctionne mais rien n'est conservé à l'arrêt.
 1. Brancher la clé (de préférence directement sur un port USB de l'ordinateur, pas sur un hub).
 2. Allumer et ouvrir le **menu de boot** : selon la marque, appuyer immédiatement sur la touche prévue — **F12** (Dell, Lenovo, Acer), **F9** (HP), **F8** (Asus), **Échap** (certains modèles), ou **F2/Suppr** pour entrer dans le BIOS/UEFI si le menu de boot n'apparaît pas.
 3. Dans le menu de boot du firmware, choisir l'entrée correspondant à la clé USB (le nom de la clé apparaît, ex. « Chablais »).
-4. Le **menu de démarrage Chablais** s'affiche (fond clair, logo, sélection verte) :
+4. Le **menu de démarrage Chablais** s'affiche :
 
 | Entrée | Effet |
 |---|---|
