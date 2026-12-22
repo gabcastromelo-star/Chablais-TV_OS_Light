@@ -43,11 +43,9 @@ En session live, tout fonctionne mais rien n'est conservé à l'arrêt.
 
    Puis le splash Chablais et l'interface (≈ 40 s, parfois jusqu'à 5 minutes).
 
-> Si la clé n'apparaît pas dans le menu de boot : activer le démarrage UEFI dans le BIOS (désactiver **Secure Boot** si nécessaire) et vérifier que le mode de démarrage est réglé sur **UEFI** (pas Legacy/CSM).
->
-> Clavier USB : la touche correspondante (F8, F9, F12…) doit être pressée dès l'allumage, plusieurs fois si besoin. Sur un ordinateur portable, le clavier intégré fonctionne dès le menu de boot.
->
-> En session live, tout fonctionne mais rien n'est conservé à l'arrêt.
+Clavier USB : la touche correspondante (F8, F9, F12…) doit être pressée dès l'allumage, plusieurs fois si besoin. Sur un ordinateur portable, le clavier intégré fonctionne dès le menu de boot.
+
+En session live, tout fonctionne mais rien n'est conservé à l'arrêt.
 
 ## 3. Installer sur le disque interne
 
