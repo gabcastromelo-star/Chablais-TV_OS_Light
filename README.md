@@ -48,10 +48,10 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 | **Médias** : musique, vidéos, photos et fichiers | **Paramètres** : réseau, son, affichage, lecture… |
 | <img src="docs/images/quitter_une_app_chrome.png" alt="Quitter une application tournant sur Chrome"> | <img src="docs/images/info_sytème.png" alt="Info Système"> |
 | **Application Chrome** : Quitter l'application en faisant apparaître un popup| **Application** : les infos sysètme |
-| <img src="docs/images/solitaire.png" alt="Solitaire"> | <img src="docs/images/telecommande.png" alt="Télécommande du téléphone" height="420"> |
-| **Jeux** : Serpent, Blocs, Memory, Solitaire | **Média app** : Pour vos fichiers |
 | <img src="docs/images/telephone.png" alt="Application Téléphone"> | <img src="docs/images/telecommande.png" alt="Télécommande du téléphone" height="420"> |
-| **Application téléphone** : Pour gérer ses connexions | **Télécommande** : sur le téléphone |
+| **Application téléphone** : Pour gérer ses connexions | **Installation** : le menu  |
+| <img src="docs/images/solitaire.png" alt="Solitaire"> | <img src="docs/images/installation.png" alt="Télécommande du téléphone" height="420"> |
+| **Jeux** : Serpent, Blocs, Memory, Solitaire | **Média app** : Pour vos fichiers |
 
 *Captures prises en mode développement, avec des données de démonstration.*
 
