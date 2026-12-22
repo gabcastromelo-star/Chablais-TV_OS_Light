@@ -27,26 +27,27 @@ sélecteur de démarrage sur ce modèle, utilisez un clavier filaire.
 
 En session live, tout fonctionne mais rien n'est conservé à l'arrêt.
 
-## 2.2 Démarrer un ordinateur sur la clé
+## 2.2 Démarrer un PC sur la clé
 
-1. Brancher la clé (de préférence directement sur l'iMac, pas sur le clavier ou sur un hub).
-2. Allumer en maintenant **Alt (⌥)** jusqu'à l'apparition du sélecteur de démarrage.
-3. Choisir l'icône **« EFI Boot »** (orange).
+1. Brancher la clé (de préférence directement sur un port USB de l'ordinateur, pas sur un hub).
+2. Allumer et ouvrir le **menu de boot** : selon la marque, appuyer immédiatement sur la touche prévue — **F12** (Dell, Lenovo, Acer), **F9** (HP), **F8** (Asus), **Échap** (certains modèles), ou **F2/Suppr** pour entrer dans le BIOS/UEFI si le menu de boot n'apparaît pas.
+3. Dans le menu de boot du firmware, choisir l'entrée **UEFI** correspondant à la clé USB (le nom de la clé apparaît, ex. « UEFI: SanDisk »).
 4. Le **menu de démarrage Chablais** s'affiche (fond clair, logo, sélection verte) :
 
    | Entrée | Effet |
    |---|---|
    | **Démarrer Chablais OS** | session live (choisie seule après 6 s) |
-   | **Installer Chablais OS sur ce Mac** | démarre directement sur l'assistant d'installation |
-   | **Mode sans échec (affichage de base)** | `nomodeset`, si l'écran reste noir avec le pilote Radeon |
-   | **Démarrer un autre système (macOS…)** | rend la main au firmware Apple |
+   | **Installer Chablais OS sur ce PC** | démarre directement sur l'assistant d'installation |
+   | **Mode sans échec (affichage de base)** | `nomodeset`, si l'écran reste noir (problème de pilote graphique) |
+   | **Démarrer un autre système** | rend la main au firmware (BIOS/UEFI) |
 
    Puis le splash Chablais et l'interface (≈ 40 s, parfois jusqu'à 5 minutes).
 
-Clavier USB non-Apple : la touche Alt correspond à ⌥. Clavier sans fil Bluetooth : il ne fonctionne pas au
-sélecteur de démarrage sur ce modèle, utilisez un clavier filaire.
-
-En session live, tout fonctionne mais rien n'est conservé à l'arrêt.
+> Si la clé n'apparaît pas dans le menu de boot : activer le démarrage UEFI dans le BIOS (désactiver **Secure Boot** si nécessaire) et vérifier que le mode de démarrage est réglé sur **UEFI** (pas Legacy/CSM).
+>
+> Clavier USB : la touche correspondante (F8, F9, F12…) doit être pressée dès l'allumage, plusieurs fois si besoin. Sur un ordinateur portable, le clavier intégré fonctionne dès le menu de boot.
+>
+> En session live, tout fonctionne mais rien n'est conservé à l'arrêt.
 
 ## 3. Installer sur le disque interne
 
