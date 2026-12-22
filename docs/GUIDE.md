@@ -61,9 +61,7 @@ Connectez-vous une fois (clavier du téléphone pratique) : la session est mémo
   désactivable dans **Paramètres › Lecture › Ouverture rapide**).
 - **Revenir à Chablais** : touche Accueil (téléphone, clavier ou Apple Remote), ou amener la souris tout en haut
   à gauche puis « Quitter ».
-- Sans Google Chrome, ces services **chargent en boucle sans rien afficher** : construisez l'ISO avec
-  `.\build\build.ps1 -Chrome`, ou laissez la TV l'installer au premier démarrage avec Internet.
-- Le gestionnaire de mots de passe de Chrome est désactivé : Chrome ne propose pas d'enregistrer vos mots de passe.
+- Le gestionnaire de mots de passe de Chrome est désactivé : Chrome ne propose pas d'enregistrer vos mots de passe...
 
 ### Médias
 Une app, quatre onglets :
