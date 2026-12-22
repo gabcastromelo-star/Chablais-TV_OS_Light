@@ -121,10 +121,9 @@ de l'interface est donc un peu optimiste et la lecture vidéo un peu pessimiste.
 | Symptôme | Solution |
 |---|---|
 | La clé n'apparaît pas au sélecteur Alt | recréer la clé en mode DD, essayer un autre port USB, attendre 10 s au sélecteur |
-| Écran noir après GRUB | au menu GRUB, `e` puis ajouter `nomodeset` à la ligne `linux` ; vérifier `firmware-amd-graphics` |
 | Interface lente | Paramètres → Personnalisation → Effets « Économie » (désactive flous et animations coûteuses) |
 | YouTube « Lecture impossible » | Paramètres → Système → « Mettre à jour le moteur YouTube » ; vérifier `deno --version` |
-| Netflix, Disney+, Sunrise TV, Spotify chargent en boucle ou « pas de streaming possible » | Google Chrome absent (Chromium n'a pas Widevine) : ISO construite avec `-Chrome`, ou `sudo chablais-firstboot` (réseau requis). L'app du service affiche « Lecture protégée » si Chrome est là, « Google Chrome requis » sinon |
+| Netflix, Disney+, Sunrise TV, Spotify chargent en boucle ou « pas de streaming possible » |
 | Le téléphone redemande le code | le code a été changé sur la TV (« Nouveau code ») : saisir le nouveau, affiché dans Téléphone › Projection |
 | L'iPhone ne voit pas la TV | même Wi-Fi ; Paramètres › Réseau › Recopie AirPlay activée ; `journalctl -u chablais-server -b \| grep -i uxplay` |
 | La recopie reste dans un coin de l'écran | appuyer sur Plein écran ; vérifier que `xdotool` est installé |
