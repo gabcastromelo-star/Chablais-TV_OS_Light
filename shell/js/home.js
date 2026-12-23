@@ -22,15 +22,17 @@ export function homeWidgets(cfg) {
   return [...saved, ...missing];
 }
 
-// Applications dans l'ordre de l'accueil : ordre choisi (favorite_apps), puis celles qui n'y sont pas encore
-export function homeApps() {
+// Applications dans l'ordre de l'accueil : ordre choisi (favorite_apps), puis celles qui n'y sont pas encore.
+// Celles masquées dans Paramètres › Accueil (hidden_apps) n'y sont pas, sauf avec `all`.
+export function homeApps(all = false) {
   const fav = os.config.favorite_apps || [];
   const rank = (a) => (fav.includes(a.id) ? fav.indexOf(a.id) : 99 + a.order);
-  return os.apps().filter((a) => !a.hidden).sort((a, b) => rank(a) - rank(b));
+  const off = all ? [] : os.config.hidden_apps || [];
+  return os.apps().filter((a) => !a.hidden && !off.includes(a.id)).sort((a, b) => rank(a) - rank(b));
 }
 
 // Services : logo dessiné en SVG (core/brandicons.js), net à toute taille et sans réseau.
-export function appTile(def) {
+function appTile(def) {
   const brand = BRANDS[def.id];
   const card = h('div.icon' + (brand ? '.has-brand' : ''), { html: brand ? brand.art : icon(def.icon) });
   if (brand) card.style.setProperty('--logo-bg', brand.bg);

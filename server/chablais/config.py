@@ -28,6 +28,7 @@ DEFAULTS: dict = {
     "remote_pin": "",        # 4 chiffres, tiré au hasard au premier démarrage           # Chrome gardé prêt en arrière-plan : Netflix, Disney+… s'ouvrent et se ferment vite
     "sleep_minutes": 0,             # veille prolongée automatique après N min sans activité (0 = jamais)
     "favorite_apps": ["youtube", "rts", "sunrise", "netflix", "disney", "spotify", "rtp", "news20", "tv", "radio", "music", "photos", "weather", "games", "settings"],
+    "hidden_apps": [],        # applications masquées sur l'accueil
     "radio_favorites": [],
     "radio_country": "FR",
     "iptv_playlist": "https://iptv-org.github.io/iptv/countries/fr.m3u",

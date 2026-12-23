@@ -168,7 +168,7 @@ clavier pendant qu'il est ouvert, accents morts compris (^ ¨ ´ `), et au clavi
 | **Personnalisation** | fond d'écran (Aurore, Prairie, Agrume, Lac, Brume), horloge 24 h, navigation Apple Remote |
 | **Lecture** | lecteur vidéo, haute qualité du lecteur intégré, ouverture rapide de Netflix/Disney+, qualité YouTube maximale, playlist TV, pays des radios |
 | **Région & heure** | ville de la météo, horloges du monde, nom de l'appareil |
-| **Accueil** | ordre des applications (glisser-déposer), widgets (affichés, position, ordre) |
+| **Accueil** | applications (affichées, ordre), widgets (affichés, position, ordre) |
 | **Système** | installer sur le disque (depuis la clé), infos système, mettre à jour le moteur YouTube, réinitialiser la télécommande, alimentation |
 
 **Effets « Automatique »** : « Économie » sur une machine à 2 cœurs ou moins (cas de l'iMac), ombres courtes

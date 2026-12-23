@@ -5,8 +5,7 @@ import { api, bus } from '../core/api.js';
 import { os } from '../core/os.js';
 import { spinner, toast, modal, toggleRow, choose, confirm, openKeyboard, powerMenu, button } from '../core/ui.js';
 import { focus } from '../core/nav.js';
-import { WIDGETS, homeWidgets } from '../home.js';
-import { appSorter } from './_appsorter.js';
+import { WIDGETS, homeWidgets, homeApps } from '../home.js';
 
 const WALLPAPERS = [['aurore', 'Aurore', 'Vert et orange, l\'original'], ['prairie', 'Prairie', 'Verts tendres et soleil'], ['agrume', 'Agrume', 'Orange vitaminé'], ['lac', 'Lac', 'Bleu-vert du Léman'], ['brume', 'Brume', 'Discret et lumineux']];
 const EFFECTS = [['auto', 'Automatiques', 'Économie sur l\'iMac 2007, équilibrés sur une machine plus puissante — recommandé'], ['balanced', 'Équilibrés', 'Verre simulé, flou sur la barre et les dialogues'], ['eco', 'Économie', 'Aucun flou, animations minimales']];
@@ -116,7 +115,6 @@ os.register({
       ['home', 'Accueil', 'home'], ['system', 'Système', 'chip'],
     ];
     let cur = 'network';
-    let sorter = null;              // rangement des applications (section Accueil)
     const nav = h('div.set-nav.glass', { 'data-group': '' });
     const panel = h('div.set-panel');
     ctx.body.append(h('div.set-layout', {}, nav, panel));
@@ -304,9 +302,23 @@ os.register({
           }));
       },
       home() {
-        // widgets : afficher/masquer, position (en haut ou tout en bas), ordre
+        // applications et widgets : même liste (afficher/masquer, monter, descendre) ; les widgets ont en plus
+        // leur position (en haut ou tout en bas)
         const list = homeWidgets(os.config);
-        const saveW = async (next, refocus) => { await save({ home_widgets: next }); await select('home'); requestAnimationFrame(() => { const f = panel.querySelector(refocus); f && focus(f); }); };
+        const saveH = async (patch, refocus) => { await save(patch); await select('home'); requestAnimationFrame(() => { const f = panel.querySelector(refocus); f && focus(f); }); };
+        const saveW = (next, refocus) => saveH({ home_widgets: next }, refocus);
+        const apps = homeApps(true).map((a) => ({ id: a.id, name: a.name }));
+        const off = os.config.hidden_apps || [];
+        const aRows = apps.map((a, i) => {
+          const hidden = off.includes(a.id);
+          const move = (d) => { const n = apps.map((x) => x.id); [n[i], n[i + d]] = [n[i + d], n[i]]; return { favorite_apps: n }; };
+          return h('div.item.wg-set' + (hidden ? '.off' : ''), { 'data-group': '' },
+            h('div.txt', {}, h('div.t', { text: a.name })),
+            // Paramètres reste toujours affiché : sans lui, on ne pourrait plus rien remettre
+            a.id === 'settings' ? null : h('button.btn.f', { 'data-k': `ashow-${a.id}`, onclick: () => saveH({ hidden_apps: hidden ? off.filter((x) => x !== a.id) : [...off, a.id] }, `[data-k="ashow-${a.id}"]`) }, hidden ? 'Masqué' : 'Affiché'),
+            h('button.btn.f.icon', { 'data-k': `aup-${a.id}`, disabled: i === 0 || null, html: icon('arrowUp'), title: 'Monter', onclick: () => saveH(move(-1), `[data-k="${i === 1 ? 'adn' : 'aup'}-${a.id}"]`) }),
+            h('button.btn.f.icon', { 'data-k': `adn-${a.id}`, disabled: i === apps.length - 1 || null, html: icon('arrowDown'), title: 'Descendre', onclick: () => saveH(move(1), `[data-k="${i === apps.length - 2 ? 'aup' : 'adn'}-${a.id}"]`) }));
+        });
         const wRows = list.map((w, i) => {
           const [, name, sub] = WIDGETS.find(([id]) => id === w.id);
           const upd = (patch) => list.map((x, j) => (j === i ? { ...x, ...patch } : x));
@@ -318,13 +330,13 @@ os.register({
             h('button.btn.f.icon', { 'data-k': `up-${w.id}`, disabled: i === 0 || null, html: icon('arrowUp'), title: 'Monter', onclick: () => saveW(move(-1), `[data-k="up-${w.id}"]`) }),
             h('button.btn.f.icon', { 'data-k': `dn-${w.id}`, disabled: i === list.length - 1 || null, html: icon('arrowDown'), title: 'Descendre', onclick: () => saveW(move(1), `[data-k="dn-${w.id}"]`) }));
         });
-        sorter = appSorter((ids) => save({ favorite_apps: ids }));
         return h('div', {},
           h('div.section', { text: 'Applications' }),
-          h('p.muted', { text: 'Souris : glissez une application à sa nouvelle place. Télécommande : OK pour la prendre, les flèches pour la déplacer, OK pour la poser.' }),
-          sorter.el,
+          h('p.muted', { text: 'L\'ordre de la liste est celui de l\'écran. Une application masquée n\'apparaît plus sur l\'accueil.' }),
+          h('div.list', {}, aRows),
           h('div.row', {}, button('Ordre d\'origine', { ico: 'refresh', onClick: async () => {
-            if (!await confirm('Remettre l\'ordre d\'origine ?', 'Votre rangement des applications sera perdu.')) return;
+            if (!await confirm('Remettre l\'ordre d\'origine ?', 'Votre rangement des applications sera perdu, et toutes seront affichées.')) return;
+            await api.post('/api/config/reset', { section: 'hidden_apps' });
             os.config = await api.post('/api/config/reset', { section: 'favorite_apps' }); toast('Ordre d\'origine remis'); select('home');
           } })),
           h('div.section', { text: 'Widgets' }),
@@ -355,7 +367,6 @@ os.register({
     return {
       // Retour / Échap : quitter d'abord la sous-page (bibliothèque de photos…), puis l'app
       onBack: () => ctx.pop(),
-      onKey: (a) => (cur === 'home' && sorter ? sorter.onKey(a) : false),
       onArgs: (a) => { if (a && a.section && builders[a.section]) { ctx.reset(); select(a.section, true); } },
     };
   },

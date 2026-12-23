@@ -574,17 +574,6 @@ body.install-mode .topbar, body.install-mode #stage { display: none !important; 
 .set-card .aud-bal + span + b { min-width: 9rem; text-align: right; }
 .item.aud-cur .trail { color: var(--green-dd); }
 
-/* rangement des applications (Paramètres › Accueil) */
-.app-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.6rem, 1fr)); gap: .8rem .4rem; margin-bottom: 1rem; }
-.app-grid .app-tile, .app-ghost { width: auto; padding: .8rem .2rem .6rem; gap: .6rem; cursor: grab; }
-.app-grid .app-tile .icon, .app-ghost .icon { width: 8rem; height: 6rem; border-radius: 1.4rem; pointer-events: none; }
-.app-grid .app-tile .icon svg:not(.brand), .app-ghost .icon svg:not(.brand) { width: 3.4rem; height: 3.4rem; }
-.app-grid .app-tile .name, .app-ghost .name { font-size: 1rem; }
-.app-grid .app-tile.dragging { opacity: .25; }
-.app-grid .app-tile.held { background: var(--orange-ll); }
-.app-ghost { position: fixed; z-index: 999; pointer-events: none; transform: scale(1.08); transition: none; }
-body.grabbing, body.grabbing * { cursor: grabbing !important; }
-
 /* ---------------------------------------------------------------- 20 Minutes */
 .n20-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.4rem; padding-bottom: 3rem; }
 .n20-grid .wg-art { background: #fff; }
