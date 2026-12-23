@@ -25,6 +25,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Num
   présents aussi en 1080p sur Play RTS ; un message prévient quand YouTube refuse une traduction automatique.
 - **YouTube** : « Lecture impossible » au lancement (flux refusés les premières secondes) et vidéo doublée lue dans une
   langue au hasard au lieu de l'originale.
+- **Installateur** : la langue choisie traduit enfin l'installateur (français, anglais, allemand, italien, portugais) et
+  s'applique au système et au navigateur. L'interface de la TV reste en français.
 
 ### Retiré
 - Effets visuels « Complets » : restent Automatiques, Équilibrés et Économie.

@@ -94,6 +94,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         await hub.broadcast({"type": "browser_closed"}, role="shell")
 
     browser = ExternalBrowser(dev, on_browser_closed)
+    browser.lang = cfg.data.get("language", "fr")
     pointer = Pointer(dev)
 
     async def on_media_key(name):

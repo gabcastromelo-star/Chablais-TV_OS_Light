@@ -1,4 +1,5 @@
 // Composants d'interface partagés : toasts, modales, clavier virtuel, OSD, etc.
+import { t } from './i18n.js';
 import { h, $ } from './dom.js';
 import { icon } from './icons.js';
 import { pushLayer, popLayer, focus, focused } from './nav.js';
@@ -70,7 +71,7 @@ export function modal(content, { wide = false, onClose, cls = '' } = {}) {
   return { close, box, layer };
 }
 
-export function confirm(title, text, { ok = 'Confirmer', cancel = 'Annuler', danger = false } = {}) {
+export function confirm(title, text, { ok = 'Confirmer', cancel = t('Annuler'), danger = false } = {}) {
   return new Promise((resolve) => {
     let m;
     const content = h('div', {}, h('h2', { text: title }), text ? h('p', { text }) : null,
@@ -139,7 +140,7 @@ export function openKeyboard(input, { label, onSubmit, suggest } = {}) {
       h('button.key.f.mod.w2', { onclick: () => { mode = mode === 'lower' ? 'upper' : 'lower'; build(); } , html: icon('shift') }),
       h('button.key.f.w4', { onclick: () => setVal(input.value + ' '), html: icon('space') }),
       h('button.key.f.mod.w2', { onclick: () => setVal(input.value.slice(0, -1)), html: icon('backspace') }),
-      h('button.key.f.mod.w2', { onclick: () => setVal(''), text: 'Effacer' }),
+      h('button.key.f.mod.w2', { onclick: () => setVal(''), text: t('Effacer') }),
       h('button.key.f.go.w2', { onclick: () => submit(), html: icon('check') }),
     );
   };

@@ -13,6 +13,7 @@ OBSOLETE = ("player_backend", "html5_hd")
 DEFAULTS: dict = {
     "device_name": "Chablais TV",
     "location": {"name": "Thonon-les-Bains", "lat": 46.3705, "lon": 6.4793, "country": "France"},
+    "language": "fr",               # fr | en | de | it | pt : choisie à l'installation (sites web ; interface en français)
     "clock_24h": True,
     "world_clocks": ["Europe/Paris", "America/New_York", "Asia/Tokyo"],
     "effects": "auto",              # auto | balanced | eco (auto : eco sur machine modeste)
