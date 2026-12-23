@@ -19,7 +19,6 @@ import './apps/radio.js';
 import './apps/weather.js';
 import './apps/clock.js';
 import './apps/browser.js';
-import './apps/games.js';
 import './apps/files.js';
 import './apps/settings.js';
 import './apps/remote.js';
