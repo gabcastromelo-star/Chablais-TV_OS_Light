@@ -97,7 +97,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
 
     browser = ExternalBrowser(dev, on_browser_closed)
     pointer = Pointer(dev)
-    local_search = LocalSearch()
+    local_search = LocalSearch(data_dir, dev)
 
     async def on_media_key(name):
         if name in ("volup", "voldown", "mute"):
@@ -149,6 +149,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
                 browser.keep_warm = cfg.data.get("browser_warm", True)
                 await browser.warm()
         app_["warm_task"] = asyncio.create_task(warm_browser())
+        app_["search_task"] = asyncio.create_task(local_search.keep_installed())
 
     async def cleanup(app_):
         await app_["http"].close()

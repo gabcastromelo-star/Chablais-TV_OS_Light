@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Num
 
 ## [Non publié]
 
+### Corrigé
+- **Navigateur** : après une mise à jour par Internet (Paramètres › Système), le moteur de recherche manquait et toutes les
+  recherches échouaient. Il s'installe maintenant tout seul, avec un message pendant l'installation.
+
 ## [1.2.4-beta] — 2026-12-23
 
 ### Modifié

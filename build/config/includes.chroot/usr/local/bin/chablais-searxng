@@ -1,13 +1,21 @@
 #!/bin/bash
 # Moteur de recherche du Navigateur : SearXNG (licence AGPL-3.0, https://github.com/searxng/searxng),
-# installé dans /opt/chablais/searxng. Lancé à la construction de l'image, puis chaque jour avec la mise à
-# jour de yt-dlp : ne fait rien si la version voulue est déjà là. Le serveur le démarre à la demande.
+# démarré à la demande par le serveur (server/chablais/searx.py). Ne fait rien si la version voulue est déjà là.
+#   chablais-searxng             à la construction de l'image : dans /opt/chablais/searxng
+#   chablais-searxng <dossier>   lancé par le serveur, sans droits : après une mise à jour par Internet (qui ne
+#                                remplace que l'application), le moteur s'installe dans ce dossier
 set -euo pipefail
 COMMIT=83df62b08fba75f8bc54de31e44a105291cbd125
 VERSION=2026.12.23
-DEST=/opt/chablais/searxng
+SYSTEM=/opt/chablais/searxng
+DEST=${1:-$SYSTEM}
 NEW=$DEST.nouveau
 
+if [ "$(cat "$SYSTEM/.version" 2>/dev/null)" = "$COMMIT" ]; then
+  # celui de l'image est à jour (mise à jour par clé USB) : la copie du serveur ne sert plus
+  [ "$DEST" = "$SYSTEM" ] || rm -rf "$DEST"
+  exit 0
+fi
 [ "$(cat "$DEST/.version" 2>/dev/null)" = "$COMMIT" ] && exit 0
 trap 'rm -rf "$NEW" "$NEW.tar.gz"' EXIT
 rm -rf "$NEW"; mkdir -p "$NEW"

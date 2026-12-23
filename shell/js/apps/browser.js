@@ -68,8 +68,8 @@ os.register({
         if (!el.isConnected) return;      // recherche quittée entre-temps
         const about = d.about;
         const main = h('div.sr-main', { 'data-group': '' },
-          d.limited ? h('div.sr-note.glass', {}, h('div', { html: icon('info') }), h('div.grow', {}, h('b', { text: 'Recherche sur tout le web indisponible' }),
-            h('div.muted', { text: 'Les moteurs ne répondent pas pour le moment : seuls les articles de Wikipédia sont affichés. Réessayez dans quelques minutes.' }))) : null,
+          d.limited ? h('div.sr-note.glass', {}, h('div', { html: icon('info') }), h('div.grow', {}, h('b', { text: d.installing ? 'Le moteur de recherche s\'installe' : 'Recherche sur tout le web indisponible' }),
+            h('div.muted', { text: d.installing ? 'Cela n\'arrive qu\'une fois, après une mise à jour. Refaites votre recherche dans une à deux minutes.' : 'Les moteurs ne répondent pas pour le moment : seuls les articles de Wikipédia sont affichés. Réessayez dans quelques minutes.' }))) : null,
           d.results.map((r) => h('button.sr-card.glass.f', { onclick: () => openReader(r.url) },
             h('div.sr-from', {}, favicon(r.site), h('span.ellipsis', { text: r.site })),
             h('div.t', { text: r.title }), r.snippet ? h('div.s', { text: r.snippet }) : null)),

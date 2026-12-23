@@ -522,10 +522,11 @@ _found: dict = {}
 async def web_search(session, q: str, key: str = "", local=None) -> dict:
     """Résultats affichés par l'interface de Chablais OS (jamais la page d'un moteur).
 
-    `limited` : aucun moteur n'a répondu, il ne reste que les articles de Wikipédia."""
+    `limited` : aucun moteur n'a répondu, il ne reste que les articles de Wikipédia ;
+    `installing` : parce que le moteur de la TV est en cours d'installation."""
     q = (q or "").strip()[:200]
     if not q:
-        return {"query": q, "results": [], "engine": "", "about": None, "limited": False}
+        return {"query": q, "results": [], "engine": "", "about": None, "limited": False, "installing": False}
     hit = _found.get(q.lower())
     if hit and time.time() - hit[0] < 900:
         return hit[1]
@@ -548,7 +549,7 @@ async def web_search(session, q: str, key: str = "", local=None) -> dict:
                 continue
             except Exception:                            # noqa: BLE001 — réseau, page inattendue
                 continue
-            if res:
+            if res or name == "SearXNG":                 # SearXNG a répondu : il n'y a vraiment rien
                 return res, name
         return [], ""
 
@@ -561,7 +562,8 @@ async def web_search(session, q: str, key: str = "", local=None) -> dict:
     (results, engine), wiki = await asyncio.gather(web(), wikipedia())
     about = _about(q, wiki)
     out = {"query": q, "results": results or [p for p in wiki if p is not about],
-           "engine": engine or ("Wikipédia" if wiki else ""), "about": about, "limited": not results}
+           "engine": engine or ("Wikipédia" if wiki else ""), "about": about, "limited": not engine,
+           "installing": bool(local and local.installing and not engine)}
     if results:
         if len(_found) > 100:
             _found.clear()
