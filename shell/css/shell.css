@@ -171,8 +171,9 @@ body.media-on #os * { animation-play-state: paused !important; }
 .wg-skel { flex: 1; border-radius: 1rem; background: linear-gradient(90deg, rgba(24,38,30,.05), rgba(24,38,30,.1), rgba(24,38,30,.05)); background-size: 200% 100%; animation: wgskel 1.4s linear infinite; }
 @keyframes wgskel { to { background-position: -200% 0; } }
 .wg-err { margin: auto; }
-/* pastilles et vignettes : contour orange commun (.f.is-focused) ; le titre (.flat) n'en a pas, d'où cette ligne */
-.wg-head.is-focused { outline: .22rem solid var(--orange); outline-offset: .15rem; }
+/* outline plutôt que l'ombre commune : épaisseur en pixels entiers, donc identique sur chaque élément */
+.wg-chip.is-focused, .wg-tab.is-focused, .wg-news.is-focused, .wg-head.is-focused { outline: max(3px, .2rem) solid var(--orange); outline-offset: .2rem; }
+.wg-chip.is-focused, .wg-tab.is-focused, .wg-news.is-focused { box-shadow: 0 0 0 .22rem #fff; }
 
 /* widgets Sport et 20 minutes */
 .wg-ico { width: 2.55rem; height: 2.55rem; border-radius: .7rem; display: grid; place-items: center; background: var(--grad-green); color: #fff; flex: none; }
