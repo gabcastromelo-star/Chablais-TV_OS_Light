@@ -86,7 +86,6 @@ class ExternalBrowser:
         # Ouvrir Disney+ = une fenêtre de plus (≈0,1 s) ; quitter = fermer la fenêtre.
         self.warm_proc = None
         self.target = None           # fenêtre ouverte dans le Chrome prêt (id CDP)
-        self.lang = "fr"             # langue des sites (réglage « language »)
         self.keep_warm = False       # réglage « Ouverture rapide » (activé par le serveur au démarrage)
         self.on_closed = on_closed      # rappel quand la fenêtre se ferme (coin actif, plantage…)
         self.binary = next((b for b in ("google-chrome-stable", "google-chrome", "chromium", "chromium-browser")
@@ -105,15 +104,15 @@ class ExternalBrowser:
                 "--window-position=0,0", f"--window-size={w},{h}", "--force-device-scale-factor=1",
                 "--no-first-run", "--no-default-browser-check", "--disable-infobars",
                 "--disable-session-crashed-bubble", "--autoplay-policy=no-user-gesture-required",
-                "--password-store=basic", f"--lang={self.lang}", "--hide-scrollbars",
+                "--password-store=basic", "--lang=fr", "--hide-scrollbars",
                 "--enable-features=VaapiVideoDecoder",
                 # pas de traduction ni de modèles téléchargés (traduction locale, IA embarquée)
                 "--disable-features=Translate,TranslateUI,TranslationAPI,LanguageDetectionAPI,"
                 "OptimizationGuideModelDownloading,OptimizationHintsFetching,OnDeviceModelService,MediaRouter"]
 
-    def _env(self) -> dict:
-        # sous Linux, Chrome lit sa langue dans LANGUAGE et ignore --lang
-        return {**os.environ, "DISPLAY": os.environ.get("DISPLAY", ":0"), "LANGUAGE": self.lang}
+    @staticmethod
+    def _env() -> dict:
+        return {**os.environ, "DISPLAY": os.environ.get("DISPLAY", ":0")}
 
     # ------------------------------------------------------------ Chrome prêt à l'emploi
     async def warm(self):

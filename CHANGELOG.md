@@ -10,13 +10,14 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Num
   haut-parleur activé ou désactivé séparément, son d'essai de chaque côté.
 - **Paramètres › Accueil** : applications à ranger par glisser-déposer (ou à la télécommande : OK, flèches, OK), avec
   un bouton « Ordre d'origine ». Remplace les applications épinglées ; l'ordre déjà choisi est gardé.
-- **YouTube** : langue du son au choix dans le lecteur pour les vidéos doublées (bouton « Audio »).
 - **Paramètres › Affichage › Sous-titres** : affichage automatique et langue, taille, couleur, fond, avec un aperçu.
 - **20 Minutes** : nouvelle application (rubriques, articles en mode lecture), reliée au widget de l'accueil.
 - **RTP Play** : sous-titres portugais dans le lecteur pour les épisodes qui en ont.
 
 ### Modifié
 - Nouveaux logos de YouTube, de Netflix, de RTS, de RTP Play, de Sunrise TV et de Disney+ sur l'accueil.
+- **YouTube** : titres en français quand la chaîne les a traduits.
+- Le bouton « Sous-titres » du lecteur n'apparaît que s'il y en a.
 
 ### Corrigé
 - **Navigateur** : la recherche ne donnait rien dans l'OS (DuckDuckGo refuse les requêtes du serveur). Les résultats
@@ -29,10 +30,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Num
   langue au hasard au lieu de l'originale.
 - **RTP Play** : le lecteur essayait un vieux programme de démonstration au lieu de l'épisode ; les épisodes chiffrés sont
   maintenant annoncés comme tels, avec RTP Play dans Chrome.
-- **Installateur** : la langue choisie traduit enfin l'installateur (français, anglais, allemand, italien, portugais) et
-  s'applique au système et au navigateur. L'interface de la TV reste en français.
 
 ### Retiré
+- **Installateur** : choix de la langue, qui n'avait pas d'effet sur l'interface (en français uniquement pour l'instant).
 - Effets visuels « Complets » : restent Automatiques, Équilibrés et Économie.
 
 ## [1.2.1-beta] — 2026-12-23

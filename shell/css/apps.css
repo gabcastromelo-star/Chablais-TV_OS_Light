@@ -350,13 +350,10 @@
 .inst-hero-logo svg { width: 6rem; height: 6rem; display: block; }
 @keyframes inst-float { 50% { transform: translateY(-.4rem); } }
 .inst-label { font-size: 1rem; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3); font-weight: 600; margin-top: .6rem; }
-.inst-langs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .9rem; }
-.inst-opt, .inst-row, .inst-disk, .inst-field { border: 2px solid transparent; background: rgba(255,255,255,.65); border-radius: var(--r-md); color: var(--ink); font: inherit; cursor: pointer;
+.inst-row, .inst-disk, .inst-field { border: 2px solid transparent; background: rgba(255,255,255,.65); border-radius: var(--r-md); color: var(--ink); font: inherit; cursor: pointer;
   transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast), border-color var(--t-fast), background var(--t-fast); box-shadow: 0 .2rem .6rem rgba(24,38,30,.06); }
-.inst-opt { display: flex; flex-direction: column; gap: .2rem; padding: 1.1rem 1rem; text-align: left; }
-.inst-opt b { font-size: 1.3rem; } .inst-opt small { color: var(--ink-3); font-size: .95rem; }
-.inst-opt.sel, .inst-disk.sel { border-color: var(--green); background: rgba(232,247,238,.9); }
-.inst-opt.is-focused, .inst-row.is-focused, .inst-disk.is-focused, .inst-field.is-focused { transform: scale(1.03); box-shadow: 0 0 0 .22rem var(--orange), 0 .8rem 1.6rem rgba(236,107,28,.18); }
+.inst-disk.sel { border-color: var(--green); background: rgba(232,247,238,.9); }
+.inst-row.is-focused, .inst-disk.is-focused, .inst-field.is-focused { transform: scale(1.03); box-shadow: 0 0 0 .22rem var(--orange), 0 .8rem 1.6rem rgba(236,107,28,.18); }
 .inst-list { display: flex; flex-direction: column; gap: .6rem; }
 /* lignes pleine largeur (réseaux, disques, nom) : pas d'agrandissement au focus, il les ferait déborder
    de la carte ; le contour orange et le fond blanc suffisent */

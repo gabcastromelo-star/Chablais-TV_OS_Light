@@ -6,9 +6,11 @@ TV interface feels instant when navigating back and forth.
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 import time
 import urllib.parse
+import urllib.request
 
 try:
     import yt_dlp  # type: ignore
@@ -49,6 +51,51 @@ class _Cache:
 
 def _thumb(video_id: str, quality: str = "mqdefault") -> str:
     return f"https://i.ytimg.com/vi/{video_id}/{quality}.jpg"
+
+
+def _fr_count(text: str | None) -> int | None:
+    """« 67 251 329 vues », « 1,2 M de vues », « 15 k spectateurs » → nombre."""
+    m = re.match(r"(\d[\d\s]*(?:,\d+)?)\s*(k|M|Md)?(?![A-Za-zé])", (text or "").strip())
+    if not m:
+        return None
+    n = float(re.sub(r"\s", "", m[1]).replace(",", "."))
+    return round(n * {None: 1, "k": 1e3, "M": 1e6, "Md": 1e9}[m[2]])
+
+
+def _patch_counts():
+    """Listes demandées en français : yt-dlp ne sait lire que les nombres écrits à l'anglaise
+    (67 251 329 devenait 67)."""
+    from yt_dlp.extractor.youtube._base import YoutubeBaseInfoExtractor as base
+    original = base._get_count
+
+    def get_count(self, data, *paths):
+        if self._preferred_lang == "fr" and (n := _fr_count(self._get_text(data, *paths))) is not None:
+            return n
+        return original(self, data, *paths)
+    base._get_count = get_count
+
+
+if yt_dlp:
+    try:
+        _patch_counts()
+    except Exception:           # yt-dlp se met à jour seul : son intérieur peut changer
+        pass
+
+
+def _french_title(video_id: str) -> str | None:
+    """Titre traduit par la chaîne, sinon l'original : yt-dlp ne donne que l'original pour une vidéo seule."""
+    body = {"videoId": video_id, "context": {"client": {"clientName": "WEB", "clientVersion": "2.20261201.00.00",
+                                                        "hl": "fr", "gl": "CH"}}}
+    try:
+        req = urllib.request.Request("https://www.youtube.com/youtubei/v1/next?prettyPrint=false",
+                                     json.dumps(body).encode(), {"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=6) as r:
+            data = json.load(r)
+        parts = data["contents"]["twoColumnWatchNextResults"]["results"]["results"]["contents"]
+        runs = next(p["videoPrimaryInfoRenderer"] for p in parts if "videoPrimaryInfoRenderer" in p)["title"]["runs"]
+        return "".join(x["text"] for x in runs) or None
+    except Exception:
+        return None
 
 
 def _best_thumb(thumbs, fallback=""):
@@ -131,14 +178,6 @@ def clean_vtt(text: str) -> str:
     return "\n\n".join(out) + "\n"
 
 
-def _audio_tracks(auds: list[dict]) -> list[dict]:
-    """Une piste par langue pour les vidéos doublées, l'originale en tête (`auds` : la meilleure en dernier)."""
-    best = {f.get("language") or "": f for f in auds}
-    tracks = [{"lang": lang, "url": f["url"], "original": (f.get("language_preference") or -1) > 0}
-              for lang, f in best.items()]
-    return sorted(tracks, key=lambda t: not t["original"]) if len(tracks) > 1 else []
-
-
 def _video_entry(e: dict) -> dict | None:
     vid = e.get("id")
     if not vid or e.get("ie_key") not in (None, "Youtube") and len(vid) != 11:
@@ -169,7 +208,9 @@ class YouTube:
         base = {"quiet": True, "no_warnings": True, "skip_download": True,
                 "socket_timeout": 15,
                 # moteur JavaScript pour les signatures YouTube : deno (ISO) ou node (poste de dev)
-                "js_runtimes": {"deno": {}, "node": {}}}
+                "js_runtimes": {"deno": {}, "node": {}},
+                # titres des listes en français quand la chaîne les a traduits
+                "extractor_args": {"youtube": {"lang": ["fr"]}, "youtubetab": {"lang": ["fr"]}}}
         base.update(opts)
         return yt_dlp.YoutubeDL(base)
 
@@ -228,7 +269,7 @@ class YouTube:
         banner = next((t["url"] for t in thumbs if t.get("id") == "banner_uncropped"), None)
         res = {
             "id": info.get("channel_id") or channel,
-            "title": (info.get("channel") or info.get("title") or channel).removesuffix(" - Videos"),
+            "title": (info.get("channel") or info.get("title") or channel).removesuffix(" - Videos").removesuffix(" - Vidéos"),
             "subscribers": info.get("channel_follower_count"),
             "description": (info.get("description") or "")[:600],
             "avatar": avatar or _best_thumb([t for t in thumbs if (t.get("width") or 0) ==
@@ -242,8 +283,10 @@ class YouTube:
         if (hit := self.cache.get(key, 3 * 3600)) is not None:
             return hit
         # « android_vr » fournit encore un MP4 progressif lisible sans jeton PO
-        info = await self._extract(f"https://www.youtube.com/watch?v={video_id}",
-                                   extractor_args={"youtube": {"player_client": ["default", "android_vr"]}})
+        title, info = await asyncio.gather(
+            asyncio.to_thread(_french_title, video_id),
+            self._extract(f"https://www.youtube.com/watch?v={video_id}",
+                          extractor_args={"youtube": {"player_client": ["default", "android_vr"]}}))
         formats = info.get("formats") or []
         # progressive (audio+video in one file) streams playable by a <video> tag
         prog = [f for f in formats if f.get("vcodec") not in (None, "none")
@@ -281,7 +324,7 @@ class YouTube:
             self.http_headers = dict(hls[0]["http_headers"])
         res = {
             "id": video_id,
-            "title": info.get("title"),
+            "title": title or info.get("title"),
             "description": (info.get("description") or "")[:3000],
             "channel": info.get("channel") or info.get("uploader"),
             "channel_id": info.get("channel_id"),
@@ -298,7 +341,6 @@ class YouTube:
             "video_hd": hd_v["url"] if hd_v and hd_a else None,
             "audio_hd": hd_a["url"] if hd_v and hd_a else None,
             "hd_height": hd_v.get("height") if hd_v and hd_a else None,
-            "audio_tracks": _audio_tracks(auds) if hd_v else [],
             "hls": next((f.get("manifest_url") for f in hls if f.get("manifest_url")), None)
             or (hls[-1]["url"] if hls else None),
             "watch_url": f"https://www.youtube.com/watch?v={video_id}",

@@ -82,7 +82,7 @@ En mode `--dev`, le système est simulé (`MockSystem`) : les routes système r�
 | GET | `/api/yt/search` | `q`, `limit` | recherche |
 | GET | `/api/yt/suggest` | `q` | suggestions de recherche |
 | GET | `/api/yt/channel` | `id` | page d'une chaîne |
-| GET | `/api/yt/video` | `id`, `q` (hauteur max., défaut : réglage `video_quality`) | infos et flux : `stream` (360p tout-en-un), `video_hd` + `audio_hd` (pistes séparées), `hls`, sous-titres, `audio_tracks` (vidéos doublées), chapitres |
+| GET | `/api/yt/video` | `id`, `q` (hauteur max., défaut : réglage `video_quality`) | infos et flux : `stream` (360p tout-en-un), `video_hd` + `audio_hd` (pistes séparées), `hls`, sous-titres, chapitres |
 | GET | `/api/yt/hls` | `id`, `q` | liste HLS limitée à la hauteur max. (directs) |
 | POST | `/api/yt/history` | objet vidéo (`id`, `title`, `position`…) | historique et reprise |
 | POST | `/api/yt/subscribe` | `{id, subscribe}` | abonnements locaux, sans compte |
