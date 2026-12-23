@@ -192,4 +192,19 @@
 .scrim { z-index: 100; }
 .osk-wrap { z-index: 110; }
 .toasts { z-index: 120; }
-.player video::cue { font: 600 1.7rem/1.3 Inter, "DejaVu Sans", sans-serif; color: #fff; background: rgba(0,0,0,.62); }
+/* taille, couleur et fond : Paramètres › Affichage › Sous-titres */
+:root { --sub-size: 2.2rem; --sub-color: #fff; --sub-back: rgba(0,0,0,.62); --sub-shadow: none; }
+:root[data-sub-size="small"] { --sub-size: 1.7rem; }
+:root[data-sub-size="large"] { --sub-size: 2.8rem; }
+:root[data-sub-size="xl"] { --sub-size: 3.5rem; }
+:root[data-sub-color="yellow"] { --sub-color: #ffe14d; }
+:root[data-sub-back="solid"] { --sub-back: #000; }
+:root[data-sub-back="none"] { --sub-back: transparent; --sub-shadow: 0 0 .25rem #000, 0 0 .25rem #000, 0 .1rem .5rem #000; }
+/* au-dessus du bord, et au-dessus de la barre de commandes quand elle est affichée */
+.player .cues { position: absolute; left: 8%; right: 8%; bottom: 13rem; text-align: center; pointer-events: none; }
+.player.idle .cues { bottom: 3.4rem; }
+.player .cues span { white-space: pre-line; padding: .1em .35em; border-radius: .2em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.sub-preview { height: 11rem; margin-bottom: .9rem; border-radius: var(--r-xl); display: flex; align-items: flex-end; justify-content: center; padding: 1.2rem; overflow: hidden;
+  background: linear-gradient(180deg, #7fb3d8 0%, #dfe9e2 48%, #5f8f5a 49%, #2f5a3c 100%); }
+.sub-preview span { padding: .1em .35em; border-radius: .2em; }
+.player .cues span, .sub-preview span { font-size: var(--sub-size); font-weight: 600; line-height: 1.4; color: var(--sub-color); background: var(--sub-back); text-shadow: var(--sub-shadow); }

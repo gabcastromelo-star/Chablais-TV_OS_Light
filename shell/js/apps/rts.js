@@ -24,9 +24,8 @@ export function playRts(m, from) {
     },
     resolve: async () => {
       const r = await api.get('/api/rts/resolve', { urn: m.urn });
-      // MP4 progressif = 1080p fixe ; en dessous on passe par HLS plafonné
-      const q = os.config.video_quality || 720;
-      if (r.hls && q < 1080) return { ...r, src: null, maxHeight: q };
+      // HLS d'abord : lui seul porte les sous-titres, et il monte aussi en 1080p ; le MP4 en secours
+      if (r.hls) return { ...r, src: null, fallbackSrc: r.src, maxHeight: os.config.video_quality || 720 };
       return r;
     },
   });

@@ -21,7 +21,7 @@ from .media import Media
 from .hotkeys import MediaKeys
 from .player import ExternalBrowser, Pointer
 from .system import lan_ip, make_system
-from .youtube import YouTube
+from .youtube import YouTube, clean_vtt
 from .broadcasters import RTP, SRG
 from .installer import Installer
 from .updater import Updater
@@ -592,7 +592,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
             return web.Response(status=502)
         if not text.lstrip().startswith("WEBVTT"):
             return web.Response(status=502)
-        return web.Response(text=text, content_type="text/vtt", headers={"Cache-Control": "max-age=3600"})
+        return web.Response(text=clean_vtt(text), content_type="text/vtt", headers={"Cache-Control": "max-age=3600"})
 
     @routes.get("/api/yt/video")
     @yt_guard
@@ -637,6 +637,13 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
             return await http().get(url, headers={**headers, "Range": f"bytes={a}-{b}"}, timeout=None)
         first_end = start + CHUNK - 1 if want_end is None else min(want_end, start + CHUNK - 1)
         r = await fetch(start, first_end)
+        # adresse toute neuve : YouTube répond 403 pendant les premières secondes, puis l'accepte
+        for _ in range(5):
+            if r.status != 403:
+                break
+            r.release()
+            await asyncio.sleep(1)
+            r = await fetch(start, first_end)
         if r.status not in (200, 206):
             r.release()
             raise web.HTTPBadGateway(text=f"upstream {r.status}")

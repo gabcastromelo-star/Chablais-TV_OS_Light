@@ -32,6 +32,8 @@ function playHtml5(opts) {
   const hint = h('div.seek-hint.glass.glass-strong');
   // sous-titres (pistes fournies par l'app ou intégrées au flux HLS) et vitesse de lecture
   const subBtn = h('button.btn.f.lg', { onclick: () => pickSubs() }, h('span', { html: icon('subtitles'), style: { display: 'contents' } }), h('span.lbl', { text: 'Sous-titres' }));
+  // langue du son : vidéos YouTube doublées, ou pistes audio du flux HLS (bouton caché s'il n'y a pas le choix)
+  const audBtn = h('button.btn.f.lg.hidden', { onclick: () => pickAudio() }, h('span', { html: icon('volume'), style: { display: 'contents' } }), h('span.lbl', { text: 'Audio' }));
   const speedBtn = h('button.btn.f.lg', { onclick: () => pickSpeed() }, h('span.lbl', { text: 'Vitesse 1×' }));
   const ctrls = h('div.controls', { 'data-group': '' },
     h('button.btn.f.lg.icon', { onclick: () => seek(-10), html: icon('back10') }),
@@ -39,7 +41,7 @@ function playHtml5(opts) {
     h('button.btn.f.lg.icon', { onclick: () => seek(30), html: icon('fwd10') }),
     time,
     h('div.grow'),
-    subBtn, speedBtn,
+    audBtn, subBtn, speedBtn,
     opts.next ? h('button.btn.f.lg', { onclick: () => { close(); opts.next(); } }, h('span', { html: icon('next'), style: { display: 'contents' } }), 'Suivant') : null,
     h('button.btn.f.lg.icon', { onclick: () => close(), html: icon('close') }),
   );
@@ -47,7 +49,8 @@ function playHtml5(opts) {
     h('div.grow', {}, h('div.ttl', { text: opts.title || '' }), opts.subtitle ? h('div.sub', { text: opts.subtitle }) : null),
     opts.live ? h('div.tag', { text: 'EN DIRECT' }) : null);
   const ui = h('div.ui', {}, top, h('div.bottom.glass', {}, bar, ctrls));
-  const root = h('div.player', {}, video, poster, spin, ui, hint);
+  const cues = h('div.cues');
+  const root = h('div.player', {}, video, poster, spin, cues, ui, hint);
   $('#overlays').append(root);
 
   let idleT, hintT, closed = false, hlsjs = null;
@@ -56,11 +59,11 @@ function playHtml5(opts) {
     clearTimeout(idleT);
     idleT = setTimeout(() => { if (!video.paused) root.classList.add('idle'); }, 4200);
   };
-  const showHint = (txt) => {
+  const showHint = (txt, ms = 900) => {
     hint.textContent = txt;
     hint.classList.add('show');
     clearTimeout(hintT);
-    hintT = setTimeout(() => hint.classList.remove('show'), 900);
+    hintT = setTimeout(() => hint.classList.remove('show'), ms);
   };
   const toggle = () => { video.paused ? video.play().catch(() => {}) : video.pause(); wake(); };
   const seek = (d) => {
@@ -94,7 +97,7 @@ function playHtml5(opts) {
   video.addEventListener('ended', () => { report(); if (opts.next) { close(); opts.next(); } else close(); opts.onEnd && opts.onEnd(); });
   video.addEventListener('error', () => {
     // 720p (vidéo + son séparés) refusé : on retente avec le MP4 « tout-en-un »
-    if (opts.audioSrc && opts.fallbackSrc) { detachAudio(); opts.src = opts.fallbackSrc; opts.audioSrc = opts.fallbackSrc = null; setSource(); return; }
+    if (opts.audioSrc && opts.fallbackSrc) { useFallback(); return; }
     if (video.getAttribute('src') || opts.hls) fail();
   });
   root.addEventListener('mousemove', wake);
@@ -131,9 +134,30 @@ function playHtml5(opts) {
   const tracks = () => [...video.textTracks].filter((t) => t.kind === 'subtitles' || t.kind === 'captions');
   function addSubtitles(list) {
     for (const s of list || []) {
-      video.append(h('track', { kind: 'subtitles', srclang: s.lang, label: s.label, src: s.src || `/api/sub?u=${encodeURIComponent(s.url)}` }));
+      video.append(h('track', { kind: 'subtitles', srclang: s.lang, label: /^( |$)/.test(s.label) ? langName(s.lang) + s.label : s.label, src: s.src || `/api/sub?u=${encodeURIComponent(s.url)}` }));
     }
-    requestAnimationFrame(() => tracks().forEach((t) => { t.mode = 'disabled'; }));
+    requestAnimationFrame(() => {
+      tracks().forEach((t) => { t.mode = 'disabled'; });
+      // langue choisie dans Paramètres › Affichage › Sous-titres
+      const i = tracks().findIndex((t) => t.language === subPref());
+      if (i >= 0) showSub(i, true);
+    });
+  }
+  const subPref = () => os.config.subtitles?.auto || 'auto';
+  /** Affiche la piste i (-1 : aucune) ; quiet : ne rien dire si elle est refusée. */
+  async function showSub(i, quiet) {
+    const list = tracks();
+    // on vérifie que le fichier arrive avant de l'activer : YouTube refuse souvent les traductions automatiques
+    const el = i >= 0 && [...video.querySelectorAll('track')].find((e) => e.track === list[i]);
+    if (el && el.readyState !== 2) {
+      const ok = await fetch(el.src).then((r) => r.ok, () => false);
+      if (closed) return;
+      if (!ok) {
+        if (!quiet) showHint(/traduction/.test(el.label) ? 'YouTube refuse cette traduction pour l\'instant' : 'Sous-titres indisponibles pour l\'instant', 3500);
+        return;
+      }
+    }
+    list.forEach((t, n) => { t.mode = n === i ? 'hidden' : 'disabled'; });
   }
   async function pickSubs() {
     const list = tracks();
@@ -145,14 +169,71 @@ function playHtml5(opts) {
       focus(subBtn); return;
     }
     if (!list.length) { showHint('Aucun sous-titre pour cette vidéo'); return; }
-    const cur = list.findIndex((t) => t.mode === 'showing');
+    const cur = list.findIndex((t) => t.mode !== 'disabled');
     const v = await choose('Sous-titres', [{ value: -1, label: 'Désactivés', icon: 'close' },
       ...list.map((t, i) => ({ value: i, label: t.label || t.language || `Piste ${i + 1}`, icon: 'subtitles' }))], { current: cur });
-    if (v != null) {
-      list.forEach((t, i) => { t.mode = i === v ? 'showing' : 'disabled'; });
-      subBtn.querySelector('.lbl').textContent = v >= 0 ? `Sous-titres · ${list[v].language || list[v].label}` : 'Sous-titres';
-    }
     focus(subBtn);
+    if (v != null) showSub(v);
+  }
+  // Le texte est dessiné ici et non par le navigateur (piste en mode « hidden ») : taille, couleur, fond
+  // et position suivent nos réglages partout. Vaut aussi pour la piste que le flux active seul (RTS).
+  let subTrack = null;
+  const drawCues = () => cues.replaceChildren(...[...(subTrack?.activeCues || [])].map((c) => h('div', {}, h('span', {}, c.getCueAsHTML()))));
+  const syncSubs = () => {
+    const t = tracks().find((x) => x.mode !== 'disabled') || null;
+    if (t?.mode === 'showing') t.mode = 'hidden';
+    if (t !== subTrack) {
+      subTrack?.removeEventListener('cuechange', drawCues);
+      subTrack = t;
+      t?.addEventListener('cuechange', drawCues);
+      drawCues();
+    }
+    subBtn.querySelector('.lbl').textContent = t ? `Sous-titres · ${t.language || t.label}` : 'Sous-titres';
+  };
+  video.textTracks.addEventListener('change', syncSubs);
+  video.textTracks.addEventListener('addtrack', syncSubs);
+  // ---- langue du son
+  let audCur = 0;
+  const langName = (code) => {
+    const c = String(code || '').replace(/-desc$/, '');
+    let n = c;
+    try { n = new Intl.DisplayNames(['fr'], { type: 'language' }).of(c) || c; } catch { /* code inconnu */ }
+    return (n ? n[0].toUpperCase() + n.slice(1) : 'Piste') + (/-desc$/.test(code) ? ' (audiodescription)' : '');
+  };
+  const audioList = () => (hlsjs
+    ? hlsjs.audioTracks.map((t, i) => ({ value: i, lang: t.lang, label: t.name || langName(t.lang) }))
+    : (opts.audioTracks || []).map((t, i) => ({ value: i, lang: t.lang, label: langName(t.lang) + (t.original ? ' (original)' : ''), original: t.original })));
+  function syncAudio() {
+    const list = audioList(), cur = list[hlsjs ? hlsjs.audioTrack : audCur];
+    audBtn.classList.toggle('hidden', list.length < 2);
+    audBtn.querySelector('.lbl').textContent = cur?.lang ? `Audio · ${cur.lang.split('-')[0]}` : 'Audio';
+  }
+  async function pickAudio() {
+    // l'originale, puis le français, puis l'ordre alphabétique
+    const rank = (t) => (t.original ? 0 : /^fr/.test(t.lang || '') ? 1 : 2);
+    const list = audioList().sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label, 'fr'));
+    const cur = hlsjs ? hlsjs.audioTrack : audCur;
+    const v = await choose('Langue du son', list.map((t) => ({ value: t.value, label: t.label, icon: 'volume' })), { current: cur });
+    focus(audBtn);
+    if (v == null || v === cur || closed) return;
+    if (hlsjs) hlsjs.audioTrack = v;
+    else {
+      audCur = v;
+      const src = opts.audioTracks[v].src;
+      if (snd) {
+        // la vidéo continue ; le son repart au même endroit dans la nouvelle langue
+        snd.src = src;
+        snd.currentTime = video.currentTime;
+        snd.playbackRate = video.playbackRate;
+        if (!video.paused) snd.play().catch(() => {});
+      } else {
+        // lecture en MP4 « tout-en-un » : on passe à la vidéo seule + la piste choisie
+        opts.fallbackSrc = opts.src; opts.start = video.currentTime;
+        opts.src = opts.videoOnly; opts.audioSrc = src;
+        setSource();
+      }
+    }
+    syncAudio();
   }
   // ---- vitesse
   const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -237,8 +318,7 @@ function playHtml5(opts) {
     snd.addEventListener('seeked', resume);
     snd.addEventListener('error', () => {
       if (closed || !opts.fallbackSrc) return;
-      const t = video.currentTime;
-      detachAudio(); opts.src = opts.fallbackSrc; opts.audioSrc = opts.fallbackSrc = null; opts.start = t; setSource();
+      useFallback();
     });
     syncT = setInterval(() => {
       resume();
@@ -249,6 +329,16 @@ function playHtml5(opts) {
       else if (Math.abs(drift) > 0.04) snd.playbackRate = base * (drift > 0 ? 0.97 : 1.03);
       else snd.playbackRate = base;
     }, 500);
+  }
+  // MP4 « tout-en-un » de secours, repris au même endroit (son d'origine)
+  function useFallback() {
+    opts.start = video.currentTime || opts.start;
+    detachAudio();
+    if (hlsjs) { hlsjs.destroy(); hlsjs = null; }
+    opts.src = opts.fallbackSrc; opts.audioSrc = opts.fallbackSrc = null;
+    if (audCur) { audCur = 0; showHint('Cette langue est indisponible pour l\'instant', 3500); }
+    syncAudio();
+    setSource();
   }
   function detachAudio() {
     clearInterval(syncT); syncT = null;
@@ -266,9 +356,23 @@ function playHtml5(opts) {
         // décodage/transmux dans un worker, jamais sur le fil de l'interface
         hlsjs = new Hls({ maxBufferLength: 30, maxMaxBufferLength: 60, backBufferLength: 60, capLevelToPlayerSize: true,
           enableWorker: true, startLevel: -1, abrEwmaDefaultEstimate: 3_000_000, startFragPrefetch: true });
+        hlsjs.subtitleDisplay = false;      // dessinés par le lecteur (syncSubs)
         hlsjs.loadSource(opts.hls);
         hlsjs.attachMedia(video);
-        hlsjs.on(Hls.Events.ERROR, (_, d) => d.fatal && fail());
+        hlsjs.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) opts.fallbackSrc ? useFallback() : fail(); });
+        // le flux active seul ses sous-titres : le réglage de l'utilisateur passe avant (une fois, au départ)
+        let subsSet = subPref() === 'auto';
+        hlsjs.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, (_, d) => {
+          if (subsSet || !d.subtitleTracks.length) return;
+          subsSet = true;
+          setTimeout(() => {
+            if (!hlsjs) return;
+            const i = hlsjs.subtitleTracks.findIndex((t) => (t.lang || '').split('-')[0] === subPref());
+            hlsjs.subtitleTrack = i;
+          });
+        });
+        hlsjs.on(Hls.Events.AUDIO_TRACKS_UPDATED, syncAudio);
+        hlsjs.on(Hls.Events.AUDIO_TRACK_SWITCHED, syncAudio);
         // plafond : qualité choisie dans Réglages (720p par défaut), et 30 i/s de préférence au-delà de 720p :
         // tout est décodé par le processeur sur l'iMac, le 1080p50 le saturerait
         const maxH = opts.maxHeight || os.config.video_quality || 720;
@@ -298,6 +402,7 @@ function playHtml5(opts) {
       Object.assign(opts, r);
       if (opts.live) speedBtn.classList.add('hidden');
       addSubtitles(opts.subtitles);
+      syncAudio();
       top.querySelector('.ttl').textContent = opts.title || '';
       setSource();
     }).catch((e) => { if (!closed) { opts.src = opts.hls = null; fail(e.message, { plain: !!e.plain, web: e.web, heading: e.heading }); } });

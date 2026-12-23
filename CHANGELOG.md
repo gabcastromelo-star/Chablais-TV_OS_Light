@@ -10,6 +10,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Num
   haut-parleur activé ou désactivé séparément, son d'essai de chaque côté.
 - **Paramètres › Accueil** : applications à ranger par glisser-déposer (ou à la télécommande : OK, flèches, OK), avec
   un bouton « Ordre d'origine ». Remplace les applications épinglées ; l'ordre déjà choisi est gardé.
+- **YouTube** : langue du son au choix dans le lecteur pour les vidéos doublées (bouton « Audio »).
+- **Paramètres › Affichage › Sous-titres** : affichage automatique et langue, taille, couleur, fond, avec un aperçu.
 
 ### Modifié
 - Nouveaux logos de YouTube, de Netflix, de RTS, de RTP Play, de Sunrise TV et de Disney+ sur l'accueil.
@@ -19,6 +21,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Num
   s'ouvrent alors dans le navigateur plein écran, avec un bouton « Résultats web » au retour.
 - Le contour orange n'est plus coupé sur les côtés dans les listes de choix (Résolution, Effets visuels…).
 - Widgets de l'accueil : contour de sélection orange, sans le vert qui s'y ajoutait, et de la même épaisseur partout.
+- **Sous-titres** : plus de texte décalé ou affiché en double sur YouTube, toujours au-dessus de la barre de commandes,
+  présents aussi en 1080p sur Play RTS ; un message prévient quand YouTube refuse une traduction automatique.
+- **YouTube** : « Lecture impossible » au lancement (flux refusés les premières secondes) et vidéo doublée lue dans une
+  langue au hasard au lieu de l'originale.
 
 ### Retiré
 - Effets visuels « Complets » : restent Automatiques, Équilibrés et Économie.

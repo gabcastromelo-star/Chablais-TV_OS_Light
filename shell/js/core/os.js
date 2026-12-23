@@ -161,6 +161,8 @@ export const os = {
     root.classList.remove('fx-balanced', 'fx-eco');
     root.classList.add('fx-' + effectsLevel(cfg.effects));
     root.dataset.wallpaper = cfg.wallpaper && cfg.wallpaper !== 'photo' ? cfg.wallpaper : 'aurore';
+    // sous-titres du lecteur : le style vient des attributs data-sub-* (components.css)
+    for (const k of ['size', 'color', 'back']) root.dataset['sub' + k[0].toUpperCase() + k.slice(1)] = cfg.subtitles?.[k] || '';
     keyState.appleRemoteNav = cfg.apple_remote_nav ?? !this.state.dev;
     bus.emit('config', cfg);
   },

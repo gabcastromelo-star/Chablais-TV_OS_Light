@@ -11,6 +11,15 @@ import { appSorter } from './_appsorter.js';
 const WALLPAPERS = [['aurore', 'Aurore', 'Vert et orange, l\'original'], ['prairie', 'Prairie', 'Verts tendres et soleil'], ['agrume', 'Agrume', 'Orange vitaminé'], ['lac', 'Lac', 'Bleu-vert du Léman'], ['brume', 'Brume', 'Discret et lumineux']];
 const EFFECTS = [['auto', 'Automatiques', 'Économie sur l\'iMac 2007, équilibrés sur une machine plus puissante — recommandé'], ['balanced', 'Équilibrés', 'Verre simulé, flou sur la barre et les dialogues'], ['eco', 'Économie', 'Aucun flou, animations minimales']];
 
+// sous-titres du lecteur : valeur, libellé, précision
+const SUBS = {
+  auto: ['Affichage automatique', 'subtitles', [['auto', 'Selon la vidéo', 'RTS : affichés quand ils existent ; YouTube : à activer dans le lecteur'], ['off', 'Jamais', 'À activer dans le lecteur'],
+    ['fr', 'Français'], ['en', 'English'], ['de', 'Deutsch'], ['it', 'Italiano'], ['pt', 'Português'], ['es', 'Español']]],
+  size: ['Taille', 'subtitles', [['small', 'Petite'], ['normal', 'Normale'], ['large', 'Grande'], ['xl', 'Très grande']]],
+  color: ['Couleur', 'sparkle', [['white', 'Blanc'], ['yellow', 'Jaune']]],
+  back: ['Fond', 'display', [['none', 'Aucun', 'Texte ombré, sans bande'], ['soft', 'Transparent'], ['solid', 'Noir']]],
+};
+
 function item(ico, title, sub, trail, onclick, cls = '') {
   return h('button.item.f' + cls, { onclick }, h('div.lead', { html: icon(ico) }),
     h('div.txt', {}, h('div.t', { text: title }), sub ? h('div.s', { text: sub }) : null),
@@ -221,7 +230,17 @@ os.register({
       },
       async display() {
         const m = await api.get('/api/display/modes').catch(() => ({ modes: [], current: null }));
-        return h('div.list', {},
+        const subs = h('div.list', { 'data-group': '' });
+        const drawSubs = () => subs.replaceChildren(...Object.entries(SUBS).map(([key, [title, ico, opts]], i) => {
+          const cur = os.config.subtitles?.[key];
+          return item(ico, title, opts.find((o) => o[0] === cur)?.[1], null, async () => {
+            const pick = await choose(title, opts.map(([value, label, sub]) => ({ value, label, sub })), { current: cur });
+            if (pick) { await save({ subtitles: { [key]: pick } }); drawSubs(); }
+            focus(subs.children[i]);
+          });
+        }));
+        drawSubs();
+        return h('div', {}, h('div.list', {},
           item('display', 'Résolution', m.current || 'Inconnue', null, async () => {
             const pick = await choose('Résolution', m.modes.map((x) => ({ value: x, label: x.replace('x', ' × '), sub: x === '1920x1200' ? 'Native (iMac 24")' : x === '1680x1050' ? 'Native (iMac 20")' : '' })), { current: m.current });
             if (pick) { const r = await api.post('/api/display/mode', { mode: pick }); toast(r.message || 'Résolution modifiée'); select('display'); }
@@ -237,7 +256,9 @@ os.register({
           item('power', 'Veille automatique', os.config.sleep_minutes ? `Après ${os.config.sleep_minutes >= 60 ? os.config.sleep_minutes / 60 + ' h' : os.config.sleep_minutes + ' min'} sans activité` : 'Désactivée', null, async () => {
             const pick = await choose('Veille automatique', [0, 30, 60, 120, 240].map((n) => ({ value: n, label: n ? `Après ${n >= 60 ? n / 60 + ' h' : n + ' minutes'} sans activité` : 'Jamais', sub: n ? 'Veille prolongée : ventilateurs et disque arrêtés. Réveil par le bouton d\'alimentation.' : '' })), { current: os.config.sleep_minutes || 0 });
             if (pick != null) { await save({ sleep_minutes: pick }); select('display'); }
-          }));
+          })),
+          h('div.section', { text: 'Sous-titres' }),
+          h('div.sub-preview', {}, h('span', { text: 'Voici un exemple de sous-titre' })), subs);
       },
       look() {
         return h('div', {},

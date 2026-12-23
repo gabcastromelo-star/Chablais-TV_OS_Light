@@ -6,6 +6,7 @@ TV interface feels instant when navigating back and forth.
 from __future__ import annotations
 
 import asyncio
+import re
 import time
 import urllib.parse
 
@@ -66,20 +67,71 @@ SUB_LANGS = {"fr": "Français", "en": "English", "pt": "Português", "de": "Deut
 
 
 def _subtitles(info: dict) -> list[dict]:
-    """Sous-titres WebVTT : ceux de l'auteur d'abord, puis les automatiques (traduits par YouTube)."""
+    """Sous-titres WebVTT : ceux de l'auteur, puis l'automatique dans la langue parlée,
+    puis ses traductions par YouTube (souvent refusées : erreur 429)."""
     out, seen = [], set()
-    for auto, table in ((False, info.get("subtitles") or {}), (True, info.get("automatic_captions") or {})):
-        for code, tracks in table.items():
-            base = code.split("-")[0]
-            if base not in SUB_LANGS or base in seen or code.endswith("-orig") and auto is False:
-                continue
-            vtt = next((t for t in tracks if t.get("ext") == "vtt" and t.get("url")), None)
-            if not vtt:
-                continue
-            seen.add(base)
-            out.append({"lang": base, "label": SUB_LANGS[base] + (" (auto)" if auto else ""), "url": vtt["url"], "auto": auto})
+
+    def add(code, tracks, auto, translated=False):
+        base = code.split("-")[0]
+        vtt = next((t for t in tracks if t.get("ext") == "vtt" and t.get("url")), None)
+        if not vtt or base in seen or ("tlang=" in vtt["url"]) != translated:
+            return
+        # la langue parlée est toujours proposée ; pour le reste, les langues de SUB_LANGS
+        if base not in SUB_LANGS and (translated or "kind=asr" not in vtt["url"]):
+            return
+        seen.add(base)
+        # langue hors liste : le shell la nomme en français d'après son code
+        out.append({"lang": base, "label": SUB_LANGS.get(base, "") + (" (traduction auto)" if translated else " (auto)" if auto else ""),
+                    "url": vtt["url"], "auto": auto, "translated": translated})
+
+    for code, tracks in (info.get("subtitles") or {}).items():
+        add(code, tracks, False)
+    autos = info.get("automatic_captions") or {}
+    for translated in (False, True):
+        for code, tracks in autos.items():
+            add(code, tracks, True, translated)
     order = list(SUB_LANGS)
-    return sorted(out, key=lambda t: (t["auto"], order.index(t["lang"])))
+    return sorted(out, key=lambda t: (t["auto"], t["translated"], order.index(t["lang"]) if t["lang"] in order else 99))
+
+
+_VTT_TIME = re.compile(r"((?:\d+:)?\d+:\d+\.\d+)\s+-->\s+((?:\d+:)?\d+:\d+\.\d+)")
+
+
+def _vtt_seconds(t: str) -> float:
+    total = 0.0
+    for part in t.split(":"):
+        total = total * 60 + float(part)
+    return total
+
+
+def clean_vtt(text: str) -> str:
+    """Sous-titres lisibles : texte centré en bas, sans doublon. Les fichiers YouTube portent des
+    positions, des couleurs et des lignes répétées (effets de contour) prévues pour son seul lecteur."""
+    out, seen = ["WEBVTT"], set()
+    # séparateur : ligne vraiment vide (les automatiques contiennent des lignes d'une seule espace)
+    for block in re.split(r"\n{2,}", text.replace("\r\n", "\n")):
+        lines = block.split("\n")
+        i = next((n for n, line in enumerate(lines) if _VTT_TIME.match(line.strip())), None)
+        if i is None:
+            continue
+        start, end = _VTT_TIME.match(lines[i].strip()).groups()
+        body = [re.sub(r"</?(?!i>)[^>]*>|[\u200b-\u200f\u2060\ufeff]", "", line) for line in lines[i + 1:]]
+        body = [s for s in (" ".join(line.split()) for line in body) if s]
+        key = (start, end, tuple(body))
+        # automatiques : une image de transition de 10 ms entre deux lignes, inutile et clignotante
+        if not body or key in seen or _vtt_seconds(end) - _vtt_seconds(start) < 0.05:
+            continue
+        seen.add(key)
+        out.append(f"{start} --> {end}\n" + "\n".join(body))
+    return "\n\n".join(out) + "\n"
+
+
+def _audio_tracks(auds: list[dict]) -> list[dict]:
+    """Une piste par langue pour les vidéos doublées, l'originale en tête (`auds` : la meilleure en dernier)."""
+    best = {f.get("language") or "": f for f in auds}
+    tracks = [{"lang": lang, "url": f["url"], "original": (f.get("language_preference") or -1) > 0}
+              for lang, f in best.items()]
+    return sorted(tracks, key=lambda t: not t["original"]) if len(tracks) > 1 else []
 
 
 def _video_entry(e: dict) -> dict | None:
@@ -216,7 +268,8 @@ class YouTube:
         auds = [f for f in formats if http_ok(f) and f.get("ext") == "m4a"
                 and str(f.get("acodec") or "").startswith("mp4a") and f.get("vcodec") in (None, "none")
                 and "drc" not in str(f.get("format_id"))]
-        auds.sort(key=lambda f: f.get("abr") or f.get("tbr") or 0)
+        # vidéos doublées : la langue d'origine d'abord, sinon la piste retenue serait celle d'un doublage quelconque
+        auds.sort(key=lambda f: (f.get("language_preference") or -1, f.get("abr") or f.get("tbr") or 0))
         hd_v = vids[-1] if vids else None
         hd_a = auds[-1] if auds else None
         if hls and hls[0].get("http_headers"):
@@ -240,6 +293,7 @@ class YouTube:
             "video_hd": hd_v["url"] if hd_v and hd_a else None,
             "audio_hd": hd_a["url"] if hd_v and hd_a else None,
             "hd_height": hd_v.get("height") if hd_v and hd_a else None,
+            "audio_tracks": _audio_tracks(auds) if hd_v else [],
             "hls": next((f.get("manifest_url") for f in hls if f.get("manifest_url")), None)
             or (hls[-1]["url"] if hls else None),
             "watch_url": f"https://www.youtube.com/watch?v={video_id}",
