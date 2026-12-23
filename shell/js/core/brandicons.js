@@ -1,5 +1,5 @@
 // Logos des services pour les tuiles de l'accueil, dessinés en SVG :
-// nets à toute taille, sans réseau, cadrés pour la tuile 4:3.
+// nets à toute taille, sans réseau, cadrés pour la tuile 4:3 (Play RTS : image locale).
 // Chaque entrée : couleur de fond de la tuile + dessin dans un cadre 120×90 (4:3).
 const SANS = 'font-family="Inter, DejaVu Sans, Helvetica, Arial, sans-serif"';
 const SERIF = 'font-family="Georgia, DejaVu Serif, serif"';
@@ -37,11 +37,10 @@ export const BRANDS = {
       <path d="M46.5 46c8.6-2.4 17.6-1.6 25.4 2.4" fill="none" stroke="#121212" stroke-width="3.8" stroke-linecap="round"/>
       <path d="M48.5 54c6.8-1.7 13.6-1.1 19.6 1.9" fill="none" stroke="#121212" stroke-width="3.1" stroke-linecap="round"/>`),
   },
-  // carré rouge RTS, mention Play
+  // logo officiel de Play RTS (Wikimedia Commons, RTS_PlayRTS_Logo.png, 615×215), entier sur fond blanc
   rts: {
-    bg: '#e3001b',
-    art: svg(`<text x="60" y="34" text-anchor="middle" ${SANS} font-size="11" font-weight="600" fill="#fff" letter-spacing="4" opacity=".9">PLAY</text>
-      <text x="60" y="66" text-anchor="middle" ${SANS} font-size="34" font-weight="800" fill="#fff" letter-spacing="1">RTS</text>`),
+    bg: '#ffffff',
+    art: svg('<image href="/assets/brands/play-rts.png" x="5" y="25.8" width="110" height="38.4"/>'),
   },
   // sigle RTP sombre, pastille Play rouge
   rtp: {

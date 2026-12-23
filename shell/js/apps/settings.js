@@ -6,6 +6,7 @@ import { os } from '../core/os.js';
 import { spinner, toast, modal, toggleRow, choose, confirm, openKeyboard, powerMenu, button } from '../core/ui.js';
 import { focus } from '../core/nav.js';
 import { WIDGETS, homeWidgets } from '../home.js';
+import { appSorter } from './_appsorter.js';
 
 const WALLPAPERS = [['aurore', 'Aurore', 'Vert et orange, l\'original'], ['prairie', 'Prairie', 'Verts tendres et soleil'], ['agrume', 'Agrume', 'Orange vitaminé'], ['lac', 'Lac', 'Bleu-vert du Léman'], ['brume', 'Brume', 'Discret et lumineux']];
 const EFFECTS = [['auto', 'Automatiques', 'Économie sur l\'iMac 2007, équilibrés sur une machine plus puissante — recommandé'], ['balanced', 'Équilibrés', 'Verre simulé, flou sur la barre et les dialogues'], ['eco', 'Économie', 'Aucun flou, animations minimales']];
@@ -106,6 +107,7 @@ os.register({
       ['home', 'Accueil', 'home'], ['system', 'Système', 'chip'],
     ];
     let cur = 'network';
+    let sorter = null;              // rangement des applications (section Accueil)
     const nav = h('div.set-nav.glass', { 'data-group': '' });
     const panel = h('div.set-panel');
     ctx.body.append(h('div.set-layout', {}, nav, panel));
@@ -281,7 +283,6 @@ os.register({
           }));
       },
       home() {
-        const favs = os.config.favorite_apps || [];
         // widgets : afficher/masquer, position (en haut ou tout en bas), ordre
         const list = homeWidgets(os.config);
         const saveW = async (next, refocus) => { await save({ home_widgets: next }); await select('home'); requestAnimationFrame(() => { const f = panel.querySelector(refocus); f && focus(f); }); };
@@ -296,16 +297,18 @@ os.register({
             h('button.btn.f.icon', { 'data-k': `up-${w.id}`, disabled: i === 0 || null, html: icon('arrowUp'), title: 'Monter', onclick: () => saveW(move(-1), `[data-k="up-${w.id}"]`) }),
             h('button.btn.f.icon', { 'data-k': `dn-${w.id}`, disabled: i === list.length - 1 || null, html: icon('arrowDown'), title: 'Descendre', onclick: () => saveW(move(1), `[data-k="dn-${w.id}"]`) }));
         });
+        sorter = appSorter((ids) => save({ favorite_apps: ids }));
         return h('div', {},
+          h('div.section', { text: 'Applications' }),
+          h('p.muted', { text: 'Souris : glissez une application à sa nouvelle place. Télécommande : OK pour la prendre, les flèches pour la déplacer, OK pour la poser.' }),
+          sorter.el,
+          h('div.row', {}, button('Ordre d\'origine', { ico: 'refresh', onClick: async () => {
+            if (!await confirm('Remettre l\'ordre d\'origine ?', 'Votre rangement des applications sera perdu.')) return;
+            os.config = await api.post('/api/config/reset', { section: 'favorite_apps' }); toast('Ordre d\'origine remis'); select('home');
+          } })),
           h('div.section', { text: 'Widgets' }),
           h('p.muted', { text: '« En haut » : sous les applications. « Tout en bas » : à la fin de l\'accueil. L\'ordre de la liste est celui de l\'écran.' }),
-          h('div.list', {}, wRows),
-          h('div.section', { text: 'Applications épinglées' }),
-          h('p.muted', { text: 'Les applications épinglées apparaissent en premier sur l\'accueil, dans cet ordre.' }),
-          h('div.list', {}, os.apps().map((a) => toggleRow({ title: a.name, ico: a.icon, value: favs.includes(a.id), onChange: (v) => {
-            const list = v ? [...(os.config.favorite_apps || []), a.id] : (os.config.favorite_apps || []).filter((x) => x !== a.id);
-            save({ favorite_apps: list });
-          } }))));
+          h('div.list', {}, wRows));
       },
       system() {
         return h('div.list', {},
@@ -331,6 +334,7 @@ os.register({
     return {
       // Retour / Échap : quitter d'abord la sous-page (bibliothèque de photos…), puis l'app
       onBack: () => ctx.pop(),
+      onKey: (a) => (cur === 'home' && sorter ? sorter.onKey(a) : false),
       onArgs: (a) => { if (a && a.section && builders[a.section]) { ctx.reset(); select(a.section, true); } },
     };
   },

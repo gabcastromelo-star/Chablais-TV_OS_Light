@@ -21,6 +21,13 @@ export function homeWidgets(cfg) {
   return [...saved, ...missing];
 }
 
+// Applications dans l'ordre de l'accueil : ordre choisi (favorite_apps), puis celles qui n'y sont pas encore
+export function homeApps() {
+  const fav = os.config.favorite_apps || [];
+  const rank = (a) => (fav.includes(a.id) ? fav.indexOf(a.id) : 99 + a.order);
+  return os.apps().filter((a) => !a.hidden).sort((a, b) => rank(a) - rank(b));
+}
+
 // Services : logo dessiné en SVG (core/brandicons.js), net à toute taille et sans réseau.
 export function appTile(def) {
   const brand = BRANDS[def.id];
@@ -53,20 +60,13 @@ export function buildHome() {
   const topShelf = h('section.shelf', {}, h('div.shelf-title', {}, 'En direct', h('small', { text: 'Vos widgets · ordre réglable dans Paramètres › Accueil' })), widgets);
   const bottomShelf = h('section.shelf', {}, h('div.shelf-title', {}, 'À lire', h('small', { text: 'Actualités' })), widgetsBottom);
   const scroll = h('div.home-scroll', {}, hero,
-    h('section.shelf', {}, h('div.shelf-title', {}, 'Applications', h('small', { text: 'Toutes vos chaînes, votre musique et vos jeux' })), appsRow),
+    h('section.shelf', {}, h('div.shelf-title', {}, 'Applications', h('small', { text: 'Ordre réglable dans Paramètres › Accueil' })), appsRow),
     topShelf, rows, bottomShelf);
   const root = h('section.layer.active#home', {}, scroll);
   $('#stage').append(root);
 
-  // carrousel des apps : favoris d'abord, puis le reste
   const renderApps = () => {
-    const fav = os.config.favorite_apps || [];
-    const apps = os.apps().filter((a) => !a.hidden);
-    apps.sort((a, b) => {
-      const ia = fav.indexOf(a.id), ib = fav.indexOf(b.id);
-      return (ia < 0 ? 99 + a.order : ia) - (ib < 0 ? 99 + b.order : ib);
-    });
-    appsRow.replaceChildren(...apps.map(appTile),
+    appsRow.replaceChildren(...homeApps().map(appTile),
       h('button.app-tile.f', { onclick: powerMenu, style: { '--tile': 'linear-gradient(140deg,#8a9a90,#5d6e64)', '--tile-shadow': 'rgba(60,80,70,.25)' } },
         h('div.icon', { html: icon('power') }), h('div.name', { text: 'Éteindre' })));
   };

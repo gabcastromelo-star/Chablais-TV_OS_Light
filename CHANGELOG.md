@@ -8,6 +8,11 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Num
 ### Ajouté
 - **Paramètres › Son** : choix de la sortie (haut-parleurs, casque, HDMI, USB…), équilibre gauche-droite, chaque
   haut-parleur activé ou désactivé séparément, son d'essai de chaque côté.
+- **Paramètres › Accueil** : applications à ranger par glisser-déposer (ou à la télécommande : OK, flèches, OK), avec
+  un bouton « Ordre d'origine ». Remplace les applications épinglées ; l'ordre déjà choisi est gardé.
+
+### Modifié
+- Logo officiel de Play RTS sur l'accueil.
 
 ### Corrigé
 - **Navigateur** : la recherche ne donnait rien dans l'OS (DuckDuckGo refuse les requêtes du serveur). Les résultats

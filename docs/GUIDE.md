@@ -22,7 +22,8 @@ Trois façons de piloter, utilisables en même temps :
 
 - Salutation, heure, date et météo de votre ville.
 - **Reprendre sur YouTube** : la dernière vidéo, là où vous l'aviez laissée.
-- **Applications** : vos favoris. L'ordre et la liste se règlent dans **Paramètres › Accueil**.
+- **Applications** : leur ordre se règle dans **Paramètres › Accueil**, en les glissant à la souris, ou à la
+  télécommande : OK pour prendre une application, les flèches pour la déplacer, OK pour la poser (Retour annule).
 - **En direct** : les widgets RTS, RTP, Sport (résultats de football) et 20 minutes. Dans **Paramètres › Accueil**,
   chacun peut être affiché ou masqué, placé en haut ou tout en bas, et déplacé.
 - La barre du haut : retour à l'accueil (logo), lecture en cours, téléphones connectés, météo, réseau, horloge.
@@ -162,7 +163,7 @@ clavier pendant qu'il est ouvert, accents morts compris (^ ¨ ´ `), et au clavi
 | **Personnalisation** | fond d'écran (Aurore, Prairie, Agrume, Lac, Brume), horloge 24 h, navigation Apple Remote |
 | **Lecture** | lecteur vidéo, haute qualité du lecteur intégré, ouverture rapide de Netflix/Disney+, qualité YouTube maximale, playlist TV, pays des radios |
 | **Région & heure** | ville de la météo, horloges du monde, nom de l'appareil |
-| **Accueil** | applications favorites, widgets (affichés, position, ordre) |
+| **Accueil** | ordre des applications (glisser-déposer), widgets (affichés, position, ordre) |
 | **Système** | installer sur le disque (depuis la clé), infos système, mettre à jour le moteur YouTube, réinitialiser la télécommande, alimentation |
 
 **Effets « Automatique »** : « Économie » sur une machine à 2 cœurs ou moins (cas de l'iMac), ombres courtes
