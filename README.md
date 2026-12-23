@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/installation.png" width="880" alt="Menu d'installation">
+  <img src="docs/images/installation2.png" width="880" alt="Menu d'installation">
 </p>
 
 Chablais OS transforme un **iMac mi-2007** par exemple,
@@ -42,7 +42,7 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 
 | | |
 |---|---|
-| <img src="docs/images/accueil.png" alt="Accueil"> | <img src="docs/images/lecteur.png" alt="Lecteur"> |
+| <img src="docs/images/accueil2.png" alt="Accueil"> | <img src="docs/images/lecteur.png" alt="Lecteur"> |
 | **Aperçu** : La page d'accueil en développement | **Lecteur** : pour regarder une vidéo |
 | <img src="docs/images/media.png" alt="Médias"> | <img src="docs/images/parametres.png" alt="Paramètres"> |
 | **Médias** : musique, vidéos, photos et fichiers | **Paramètres** : réseau, son, affichage, lecture… |
@@ -50,7 +50,7 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 | **Application Chrome** : Quitter l'application en faisant apparaître un popup| **Application** : les infos sysètme |
 | <img src="docs/images/telephone.png" alt="Application Téléphone"> | <img src="docs/images/telecommande.png" alt="Télécommande du téléphone" height="420"> |
 | **Application téléphone** : Pour gérer ses connexions | **Installation** : le menu  |
-| <img src="docs/images/solitaire.png" alt="Solitaire"> | <img src="docs/images/installation.png" alt="Télécommande du téléphone" height="420"> |
+| <img src="docs/images/solitaire.png" alt="Solitaire"> | <img src="docs/images/installation2.png" alt="Télécommande du téléphone" height="420"> |
 | **Jeux** : Serpent, Blocs, Memory, Solitaire | **Média app** : Pour vos fichiers |
 
 *Captures prises en mode développement, avec des données de démonstration.*
