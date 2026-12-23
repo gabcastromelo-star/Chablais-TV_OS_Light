@@ -32,6 +32,8 @@ function playHtml5(opts) {
   const hint = h('div.seek-hint.glass.glass-strong');
   // sous-titres (pistes fournies par l'app ou intégrées au flux HLS ; bouton caché s'il n'y en a pas) et vitesse de lecture
   const subBtn = h('button.btn.f.lg.hidden', { onclick: () => pickSubs() }, h('span', { html: icon('subtitles'), style: { display: 'contents' } }), h('span.lbl', { text: 'Sous-titres' }));
+  // langue du son : vidéos YouTube doublées, ou pistes audio du flux HLS (bouton caché s'il n'y a pas le choix)
+  const audBtn = h('button.btn.f.lg.hidden', { onclick: () => pickAudio() }, h('span', { html: icon('volume'), style: { display: 'contents' } }), h('span.lbl', { text: 'Audio' }));
   const speedBtn = h('button.btn.f.lg', { onclick: () => pickSpeed() }, h('span.lbl', { text: 'Vitesse 1×' }));
   const ctrls = h('div.controls', { 'data-group': '' },
     h('button.btn.f.lg.icon', { onclick: () => seek(-10), html: icon('back10') }),
@@ -39,7 +41,7 @@ function playHtml5(opts) {
     h('button.btn.f.lg.icon', { onclick: () => seek(30), html: icon('fwd10') }),
     time,
     h('div.grow'),
-    subBtn, speedBtn,
+    audBtn, subBtn, speedBtn,
     opts.next ? h('button.btn.f.lg', { onclick: () => { close(); opts.next(); } }, h('span', { html: icon('next'), style: { display: 'contents' } }), 'Suivant') : null,
     h('button.btn.f.lg.icon', { onclick: () => close(), html: icon('close') }),
   );
@@ -191,12 +193,49 @@ function playHtml5(opts) {
   };
   video.textTracks.addEventListener('change', syncSubs);
   video.textTracks.addEventListener('addtrack', syncSubs);
-  // langue inconnue du serveur : nommée d'après son code
+  // ---- langue du son
+  let audCur = 0;
   const langName = (code) => {
-    let n = String(code || '');
-    try { n = new Intl.DisplayNames(['fr'], { type: 'language' }).of(n) || n; } catch { /* code inconnu */ }
-    return n ? n[0].toUpperCase() + n.slice(1) : 'Piste';
+    const c = String(code || '').replace(/-desc$/, '');
+    let n = c;
+    try { n = new Intl.DisplayNames(['fr'], { type: 'language' }).of(c) || c; } catch { /* code inconnu */ }
+    return (n ? n[0].toUpperCase() + n.slice(1) : 'Piste') + (/-desc$/.test(code) ? ' (audiodescription)' : '');
   };
+  const audioList = () => (hlsjs
+    ? hlsjs.audioTracks.map((t, i) => ({ value: i, lang: t.lang, label: t.name || langName(t.lang) }))
+    : (opts.audioTracks || []).map((t, i) => ({ value: i, lang: t.lang, label: langName(t.lang) + (t.original ? ' (original)' : ''), original: t.original })));
+  function syncAudio() {
+    const list = audioList(), cur = list[hlsjs ? hlsjs.audioTrack : audCur];
+    audBtn.classList.toggle('hidden', list.length < 2);
+    audBtn.querySelector('.lbl').textContent = cur?.lang ? `Audio · ${cur.lang.split('-')[0]}` : 'Audio';
+  }
+  async function pickAudio() {
+    // l'originale, puis le français, puis l'ordre alphabétique
+    const rank = (t) => (t.original ? 0 : /^fr/.test(t.lang || '') ? 1 : 2);
+    const list = audioList().sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label, 'fr'));
+    const cur = hlsjs ? hlsjs.audioTrack : audCur;
+    const v = await choose('Langue du son', list.map((t) => ({ value: t.value, label: t.label, icon: 'volume' })), { current: cur });
+    focus(audBtn);
+    if (v == null || v === cur || closed) return;
+    if (hlsjs) hlsjs.audioTrack = v;
+    else {
+      audCur = v;
+      const src = opts.audioTracks[v].src;
+      if (snd) {
+        // la vidéo continue ; le son repart au même endroit dans la nouvelle langue
+        snd.src = src;
+        snd.currentTime = video.currentTime;
+        snd.playbackRate = video.playbackRate;
+        if (!video.paused) snd.play().catch(() => {});
+      } else {
+        // lecture en MP4 « tout-en-un » : on passe à la vidéo seule + la piste choisie
+        opts.fallbackSrc = opts.src; opts.start = video.currentTime;
+        opts.src = opts.videoOnly; opts.audioSrc = src;
+        setSource();
+      }
+    }
+    syncAudio();
+  }
   // ---- vitesse
   const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
   const fmtSpeed = (r) => String(r).replace('.', ',') + '×';
@@ -298,6 +337,8 @@ function playHtml5(opts) {
     detachAudio();
     if (hlsjs) { hlsjs.destroy(); hlsjs = null; }
     opts.src = opts.fallbackSrc; opts.audioSrc = opts.fallbackSrc = null;
+    if (audCur) { audCur = 0; showHint('Cette langue est indisponible pour l\'instant', 3500); }
+    syncAudio();
     setSource();
   }
   function detachAudio() {
@@ -332,6 +373,8 @@ function playHtml5(opts) {
             hlsjs.subtitleTrack = i;
           });
         });
+        hlsjs.on(Hls.Events.AUDIO_TRACKS_UPDATED, syncAudio);
+        hlsjs.on(Hls.Events.AUDIO_TRACK_SWITCHED, syncAudio);
         // plafond : qualité choisie dans Réglages (720p par défaut), et 30 i/s de préférence au-delà de 720p :
         // tout est décodé par le processeur sur l'iMac, le 1080p50 le saturerait
         const maxH = opts.maxHeight || os.config.video_quality || 720;
@@ -361,6 +404,7 @@ function playHtml5(opts) {
       Object.assign(opts, r);
       if (opts.live) speedBtn.classList.add('hidden');
       addSubtitles(opts.subtitles);
+      syncAudio();
       top.querySelector('.ttl').textContent = opts.title || '';
       setSource();
     }).catch((e) => { if (!closed) { opts.src = opts.hls = null; fail(e.message, { plain: !!e.plain, web: e.web, heading: e.heading }); } });

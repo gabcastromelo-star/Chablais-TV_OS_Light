@@ -178,6 +178,14 @@ def clean_vtt(text: str) -> str:
     return "\n\n".join(out) + "\n"
 
 
+def _audio_tracks(auds: list[dict]) -> list[dict]:
+    """Une piste par langue pour les vidéos doublées, l'originale en tête (`auds` : la meilleure en dernier)."""
+    best = {f.get("language") or "": f for f in auds}
+    tracks = [{"lang": lang, "url": f["url"], "original": (f.get("language_preference") or -1) > 0}
+              for lang, f in best.items()]
+    return sorted(tracks, key=lambda t: not t["original"]) if len(tracks) > 1 else []
+
+
 def _video_entry(e: dict) -> dict | None:
     vid = e.get("id")
     if not vid or e.get("ie_key") not in (None, "Youtube") and len(vid) != 11:
@@ -341,6 +349,7 @@ class YouTube:
             "video_hd": hd_v["url"] if hd_v and hd_a else None,
             "audio_hd": hd_a["url"] if hd_v and hd_a else None,
             "hd_height": hd_v.get("height") if hd_v and hd_a else None,
+            "audio_tracks": _audio_tracks(auds) if hd_v else [],
             "hls": next((f.get("manifest_url") for f in hls if f.get("manifest_url")), None)
             or (hls[-1]["url"] if hls else None),
             "watch_url": f"https://www.youtube.com/watch?v={video_id}",

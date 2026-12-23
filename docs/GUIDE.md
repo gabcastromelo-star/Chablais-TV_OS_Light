@@ -41,7 +41,7 @@ synchronisés (le flux simple 360p sert de secours).
 égale, la version à 30 images/s est préférée. Le 1440p n'existe chez YouTube qu'en VP9 : trop lourd pour un
 Core 2 Duo (et l'écran de l'iMac fait 1920×1200), il est prévu pour un ordinateur plus récent.
 
-Pendant la lecture : pause, avance et recul, **sous-titres** au
+Pendant la lecture : pause, avance et recul, **langue du son** (vidéos YouTube doublées), **sous-titres** au
 choix, **vitesse** de lecture. Retour ou Échap ferme le lecteur. L'aspect des sous-titres et leur langue se règlent
 dans Paramètres › Affichage. YouTube refuse souvent ses traductions automatiques : le lecteur le signale.
 

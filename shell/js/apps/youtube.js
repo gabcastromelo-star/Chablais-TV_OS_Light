@@ -38,7 +38,8 @@ export function playYouTube(v) {
       // vidéo et son séparés, lus ensemble ; le MP4 « tout-en-un » (360p) en secours
       const hd = !info.live && info.video_hd && info.audio_hd && (info.hd_height || 0) > (info.stream_height || 0);
       return { src: hd ? px(info.video_hd) : info.live || !info.stream ? null : px(info.stream),
-        audioSrc: hd ? px(info.audio_hd) : null, fallbackSrc: hd && info.stream ? px(info.stream) : null,
+        audioSrc: hd ? px(info.audio_hd) : null, videoOnly: info.video_hd ? px(info.video_hd) : null,
+        audioTracks: info.live ? [] : (info.audio_tracks || []).map((t) => ({ ...t, src: px(t.url) })), fallbackSrc: hd && info.stream ? px(info.stream) : null,
         hls: info.hls ? `/api/yt/hls?id=${v.id}` : null,
         maxHeight: os.config.video_quality || 720, live: info.live, chapters: info.chapters, title: info.title, subtitle: info.channel, subtitles: info.subtitles || [] };
     },

@@ -12,6 +12,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Num
   haut-parleur activé ou désactivé séparément, son d'essai de chaque côté.
 - **Paramètres › Accueil** : applications à ranger par glisser-déposer (ou à la télécommande : OK, flèches, OK), avec
   un bouton « Ordre d'origine ». Remplace les applications épinglées ; l'ordre déjà choisi est gardé.
+- **YouTube** : langue du son au choix dans le lecteur pour les vidéos doublées (bouton « Audio »).
 - **Paramètres › Affichage › Sous-titres** : affichage automatique et langue, taille, couleur, fond, avec un aperçu.
 - **20 Minutes** : nouvelle application (rubriques, articles en mode lecture), reliée au widget de l'accueil.
 - **RTP Play** : sous-titres portugais dans le lecteur pour les épisodes qui en ont.
