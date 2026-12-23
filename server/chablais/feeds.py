@@ -363,15 +363,21 @@ def _clean(s: str) -> str:
 
 async def web_search(session, q: str) -> dict:
     """Résultats de recherche lisibles à la télécommande : DuckDuckGo (version HTML, analysée ici
-    plutôt qu'affichée telle quelle), puis Wikipédia si DuckDuckGo refuse la requête."""
+    plutôt qu'affichée telle quelle), puis Wikipédia si DuckDuckGo refuse la requête.
+
+    DuckDuckGo prend souvent le serveur de l'OS pour un robot et renvoie une vérification (code 202)
+    au lieu des résultats. On ne la contourne pas : `blocked` dit à l'interface d'ouvrir `web`, la
+    vraie page de résultats, dans le navigateur plein écran."""
     q = (q or "").strip()[:200]
     if not q:
-        return {"query": q, "results": [], "engine": ""}
-    results = []
+        return {"query": q, "results": [], "engine": "", "blocked": False, "web": ""}
+    results, blocked = [], False
+    web = "https://duckduckgo.com/?" + urllib.parse.urlencode({"q": q, "kl": "ch-fr"})
     try:
         async with session.post("https://html.duckduckgo.com/html/", data={"q": q, "kl": "ch-fr"},
                                 headers=SEARCH_UA, timeout=8) as r:
-            page = await r.text() if r.status == 200 else ""
+            blocked = r.status != 200
+            page = "" if blocked else await r.text()
         for block in re.split(r'<div class="result results_links', page)[1:]:
             a = re.search(r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', block, re.S)
             if not a:
@@ -389,7 +395,7 @@ async def web_search(session, q: str) -> dict:
     except Exception:
         results = []
     if results:
-        return {"query": q, "results": results, "engine": "DuckDuckGo"}
+        return {"query": q, "results": results, "engine": "DuckDuckGo", "blocked": False, "web": web}
     # repli : Wikipédia en français
     try:
         async with session.get("https://fr.wikipedia.org/w/api.php", params={
@@ -402,7 +408,7 @@ async def web_search(session, q: str) -> dict:
                             "site": "fr.wikipedia.org", "snippet": _clean(it.get("snippet"))})
     except Exception:
         pass
-    return {"query": q, "results": results, "engine": "Wikipédia" if results else ""}
+    return {"query": q, "results": results, "engine": "Wikipédia" if results else "", "blocked": blocked, "web": web}
 
 
 # --------------------------------------------------------------------------- sport et actualités

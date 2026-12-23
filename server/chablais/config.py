@@ -15,7 +15,7 @@ DEFAULTS: dict = {
     "location": {"name": "Thonon-les-Bains", "lat": 46.3705, "lon": 6.4793, "country": "France"},
     "clock_24h": True,
     "world_clocks": ["Europe/Paris", "America/New_York", "Asia/Tokyo"],
-    "effects": "auto",              # auto | full | balanced | eco (auto : eco sur machine modeste)
+    "effects": "auto",              # auto | balanced | eco (auto : eco sur machine modeste)
     "wallpaper": "aurore",          # aurore | prairie | agrume | lac | brume
     "video_quality": 720,           # lecteur intégré : définition YouTube (360 à 1440p)
     "screensaver_minutes": 10,

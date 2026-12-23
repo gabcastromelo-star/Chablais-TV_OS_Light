@@ -158,7 +158,7 @@ clavier pendant qu'il est ouvert, accents morts compris (^ ¨ ´ `), et au clavi
 |---|---|
 | **Réseau** | état de la connexion et adresse IP, recopie AirPlay (activer / désactiver), réseaux Wi-Fi et connexion avec mot de passe |
 | **Son** | volume (plus fort, moins fort, muet) ; sortie sur les haut-parleurs internes de l'iMac |
-| **Affichage** | résolution, effets visuels (Automatique, Complets, Équilibrés, Économie), économiseur d'écran, **veille automatique** |
+| **Affichage** | résolution, effets visuels (Automatiques, Équilibrés, Économie), économiseur d'écran, **veille automatique** |
 | **Personnalisation** | fond d'écran (Aurore, Prairie, Agrume, Lac, Brume), horloge 24 h, navigation Apple Remote |
 | **Lecture** | lecteur vidéo, haute qualité du lecteur intégré, ouverture rapide de Netflix/Disney+, qualité YouTube maximale, playlist TV, pays des radios |
 | **Région & heure** | ville de la météo, horloges du monde, nom de l'appareil |

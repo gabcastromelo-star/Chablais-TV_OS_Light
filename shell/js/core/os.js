@@ -13,7 +13,7 @@ const instances = new Map();
 // Effets « auto » : économie sur une machine modeste (iMac 2007 : 2 cœurs, 4 Go, Radeon HD 2600),
 // où le flou et les fonds animés coûtent cher à la carte graphique ; équilibrés ailleurs.
 export function effectsLevel(pref) {
-  if (pref && pref !== 'auto') return pref;
+  if (pref === 'balanced' || pref === 'eco') return pref;
   const cores = navigator.hardwareConcurrency || 2;
   const mem = navigator.deviceMemory || 4;
   return cores <= 2 || mem <= 4 ? 'eco' : 'balanced';
@@ -158,7 +158,7 @@ export const os = {
   applyConfig(cfg) {
     this.config = cfg;
     const root = document.documentElement;
-    root.classList.remove('fx-full', 'fx-balanced', 'fx-eco');
+    root.classList.remove('fx-balanced', 'fx-eco');
     root.classList.add('fx-' + effectsLevel(cfg.effects));
     root.dataset.wallpaper = cfg.wallpaper && cfg.wallpaper !== 'photo' ? cfg.wallpaper : 'aurore';
     keyState.appleRemoteNav = cfg.apple_remote_nav ?? !this.state.dev;

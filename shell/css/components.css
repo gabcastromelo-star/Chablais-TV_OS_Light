@@ -116,7 +116,7 @@
 .osd-volume .v { font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 
 .scrim { position: absolute; inset: 0; background: rgba(240, 246, 241, .55); animation: fadein .25s ease both; display: grid; place-items: center; }
-.fx-full .scrim, .fx-balanced .scrim { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.fx-balanced .scrim { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 @keyframes fadein { from { opacity: 0; } }
 .modal { width: 46rem; max-width: 90vw; border-radius: var(--r-xl); padding: 2.2rem; animation: modalin .35s var(--ease-spring) both; }
 .modal.wide { width: 70rem; }

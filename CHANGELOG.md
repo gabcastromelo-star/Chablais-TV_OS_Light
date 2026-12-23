@@ -3,6 +3,15 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Numérotation
 [SemVer](https://semver.org/lang/fr/).
 
+## [Non publié]
+
+### Corrigé
+- **Navigateur** : la recherche ne donnait rien dans l'OS (DuckDuckGo refuse les requêtes du serveur). Les résultats
+  s'ouvrent alors dans le navigateur plein écran, avec un bouton « Résultats web » au retour.
+
+### Retiré
+- Effets visuels « Complets » : restent Automatiques, Équilibrés et Économie.
+
 ## [1.2.1-beta] — 2026-12-23
 
 Version d'essai de la mise à jour sans clé USB : aucun autre changement.

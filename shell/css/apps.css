@@ -467,6 +467,7 @@ body.install-mode .topbar, body.install-mode #stage { display: none !important; 
 .wp-tabs { gap: .8rem; margin: .8rem 0 1.2rem; }
 
 /* navigateur : résultats de recherche */
+.sr-head { display: flex; align-items: center; justify-content: space-between; padding: 0 .4rem; }
 .sr-engine { margin: .2rem 0 1rem; }
 .sr-item .lead img { width: 1.8rem; height: 1.8rem; border-radius: .4rem; }
 .sr-item .txt .s { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

@@ -8,7 +8,7 @@ import { focus } from '../core/nav.js';
 import { WIDGETS, homeWidgets } from '../home.js';
 
 const WALLPAPERS = [['aurore', 'Aurore', 'Vert et orange, l\'original'], ['prairie', 'Prairie', 'Verts tendres et soleil'], ['agrume', 'Agrume', 'Orange vitaminé'], ['lac', 'Lac', 'Bleu-vert du Léman'], ['brume', 'Brume', 'Discret et lumineux']];
-const EFFECTS = [['auto', 'Automatiques', 'Économie sur l\'iMac 2007, équilibrés sur une machine plus puissante — recommandé'], ['full', 'Complets', 'Vrai flou de verre partout, fond animé (plus gourmand)'], ['balanced', 'Équilibrés', 'Verre simulé, flou sur la barre et les dialogues'], ['eco', 'Économie', 'Aucun flou, animations minimales']];
+const EFFECTS = [['auto', 'Automatiques', 'Économie sur l\'iMac 2007, équilibrés sur une machine plus puissante — recommandé'], ['balanced', 'Équilibrés', 'Verre simulé, flou sur la barre et les dialogues'], ['eco', 'Économie', 'Aucun flou, animations minimales']];
 
 function item(ico, title, sub, trail, onclick, cls = '') {
   return h('button.item.f' + cls, { onclick }, h('div.lead', { html: icon(ico) }),

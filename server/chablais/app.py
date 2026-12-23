@@ -473,6 +473,9 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         code, out = await run("/opt/chablais/venv/bin/pip", "install", "-U", "yt-dlp", timeout=240)
         return J({"ok": code == 0, "message": out.strip().splitlines()[-1] if out else ""})
 
+    # effets « Complets » retirés : retour au choix automatique
+    if cfg.data.get("effects") == "full":
+        cfg.update({"effects": "auto"})
     # fond d'écran photo retiré : retour au fond par défaut, photo copiée supprimée
     if cfg.data.get("wallpaper") == "photo":
         cfg.update({"wallpaper": "aurore"})

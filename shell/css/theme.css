@@ -107,12 +107,6 @@ svg { display: block; }
 [data-wallpaper="lac"] { --eco-a: rgba(60,170,170,.26); --eco-b: rgba(47,179,107,.14); --eco-base: linear-gradient(165deg, #eef7f7, #f3f8f4 55%, #fbf5ee); }
 [data-wallpaper="brume"] { --eco-a: rgba(47,179,107,.08); --eco-b: rgba(255,138,61,.06); --eco-base: linear-gradient(170deg, #f6f8f6, #f7f7f3 60%, #f8f4f0); }
 
-.fx-full .wallpaper .b1 { animation: drift1 38s var(--ease) infinite alternate; }
-.fx-full .wallpaper .b2 { animation: drift2 44s var(--ease) infinite alternate; }
-.fx-full .wallpaper .b4 { animation: drift3 30s ease-in-out infinite alternate; }
-@keyframes drift1 { to { transform: translate3d(8rem, 5rem, 0) scale(1.08); } }
-@keyframes drift2 { to { transform: translate3d(-6rem, 7rem, 0) scale(1.12); } }
-@keyframes drift3 { to { transform: translate3d(-10rem, -4rem, 0) scale(.9); } }
 
 /* ------------------------------------------------------------------ verre */
 .glass {
@@ -133,7 +127,7 @@ svg { display: block; }
 .glass-strong { --glass-a: #ffffff; --glass-b: #f8fbf7; }
 
 /* (flou d'arrière-plan inutile sous une carte opaque : réservé aux éléments .blur sans .glass) */
-.fx-full .blur:not(.glass), .fx-balanced .blur:not(.glass) {
+.fx-balanced .blur:not(.glass) {
   -webkit-backdrop-filter: blur(22px) saturate(1.7);
   backdrop-filter: blur(22px) saturate(1.7);
 }
