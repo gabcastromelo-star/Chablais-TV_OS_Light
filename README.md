@@ -50,7 +50,7 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 | **Application Chrome** : Quitter l'application en faisant apparaître un popup| **Application** : les infos sysètme |
 | <img src="docs/images/telephone.png" alt="Application Téléphone"> | <img src="docs/images/telecommande.png" alt="Télécommande du téléphone" height="420"> |
 | **Application téléphone** : Pour gérer ses connexions | **Installation** : le menu  |
-| <img src="docs/images/solitaire.png" alt="Solitaire"> | <img src="docs/images/installation2.png" alt="Télécommande du téléphone" height="420"> |
+| <img src="docs/images/solitaire.png" alt="Solitaire"> | <img src="docs/images/media2.png" alt="Médias : musique"> |
 | **Jeux** : Serpent, Blocs, Memory, Solitaire | **Média app** : Pour vos fichiers |
 
 *Captures prises en mode développement, avec des données de démonstration.*
