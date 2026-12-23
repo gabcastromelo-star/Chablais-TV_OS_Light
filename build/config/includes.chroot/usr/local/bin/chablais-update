@@ -7,6 +7,7 @@
 --apply se détache dans un service systemd : il survit au redémarrage du serveur. L'avancement est
 écrit dans /run/chablais-update/status.json, que le serveur relit. L'ancienne version de
 l'application est gardée le temps de vérifier que la nouvelle démarre, et remise en place sinon.
+Si quelque chose a été installé, l'ordinateur redémarre à la fin.
 Le noyau et le chargeur de démarrage ne changent pas : ils se mettent à jour avec la clé USB.
 """
 import json
@@ -90,7 +91,8 @@ def status(**kw):
     tmp.replace(STATE)
 
 
-status.cur = {"state": "running", "pct": 0, "step": "", "version": None}
+# reboot : ce programme redémarre lui-même l'ordinateur (voir Updater.finish_reboot côté serveur)
+status.cur = {"state": "running", "pct": 0, "step": "", "version": None, "reboot": True}
 
 
 def apt(lo, hi, *args):
@@ -168,7 +170,7 @@ def put(data, dst, mode):
 
 
 def systemctl(*a):
-    subprocess.run(["systemctl", *a], check=False)
+    return subprocess.run(["systemctl", *a], check=False).returncode
 
 
 def healthy(tries=45):
@@ -258,8 +260,9 @@ def apply():
                 version = application(info["tag"], Path(d))
         status(state="done", pct=100, step="Système à jour", version=version, packages=count)
         if version or count:
-            time.sleep(5)       # le temps de lire le résultat sur la TV
-            systemctl("restart", "chablais-kiosk.service")
+            time.sleep(8)       # le temps de lire le résultat sur la TV
+            if systemctl("reboot"):
+                systemctl("restart", "chablais-kiosk.service")
     except Failure as e:
         status(state="error", step=str(e))
         return 1

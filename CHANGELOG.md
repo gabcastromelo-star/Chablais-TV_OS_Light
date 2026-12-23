@@ -5,6 +5,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Num
 
 ## [Non publié]
 
+## [2.5.2] — 2026-12-23
+
+### Modifié
+- **Mise à jour du système** : l'ordinateur redémarre complètement à la fin, au lieu de relancer seulement l'interface.
+  Si tout était déjà à jour, il ne redémarre pas.
+
 ## [1.2.5-beta] — 2026-12-23
 
 ### Corrigé

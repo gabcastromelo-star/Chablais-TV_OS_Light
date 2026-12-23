@@ -58,6 +58,19 @@ class Updater:
         _, out = await run("systemctl", "is-active", "chablais-update.service", timeout=5)
         return out.strip() in ("active", "activating", "deactivating")
 
+    async def finish_reboot(self, reboot):
+        """Au démarrage du serveur pendant une mise à jour lancée par un `chablais-update` d'avant la 2.5.2,
+        qui ne relançait que l'interface : c'est le serveur qui redémarre l'ordinateur à la fin."""
+        if self.dev:
+            return
+        st = await self.status()
+        while st.get("state") == "running" and not st.get("reboot"):
+            await asyncio.sleep(1)
+            st = await self.status()
+            if st.get("state") == "done":
+                await asyncio.sleep(4)                   # le temps de lire le résultat sur la TV
+                await reboot()
+
     async def start(self) -> dict:
         if self.dev:
             self._dev_start = time.time()

@@ -150,6 +150,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
                 await browser.warm()
         app_["warm_task"] = asyncio.create_task(warm_browser())
         app_["search_task"] = asyncio.create_task(local_search.keep_installed())
+        app_["reboot_task"] = asyncio.create_task(updater.finish_reboot(lambda: system.power("reboot")))
 
     async def cleanup(app_):
         await app_["http"].close()

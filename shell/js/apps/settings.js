@@ -56,7 +56,7 @@ async function updateSystem() {
       const now = c.available ? `Version installée : ${c.current}. Les logiciels Debian seront aussi mis à jour.`
         : c.error ? `${c.error} : seuls les logiciels Debian seront mis à jour.`
           : `Chablais OS ${c.current} est à jour. Les logiciels Debian seront vérifiés et mis à jour.`;
-      if (!await confirm(title, `${now} Vos réglages et vos fichiers sont conservés. L'interface redémarre à la fin ; n'éteignez pas l'ordinateur.`, { ok: 'Mettre à jour' })) return;
+      if (!await confirm(title, `${now} Vos réglages et vos fichiers sont conservés. L'ordinateur redémarre à la fin ; ne l'éteignez pas.`, { ok: 'Mettre à jour' })) return;
       const r = await api.post('/api/system/update');
       if (!r.ok) { toast(r.message, { kind: 'warn' }); return; }
     }
@@ -74,7 +74,7 @@ function followUpdate() {
     const step = h('p.upd-step', { text: 'Préparation' });
     const fill = h('i');
     const bar = h('div.upd-bar', {}, fill);
-    const note = h('p.muted', { text: 'N\'éteignez pas l\'ordinateur. Vous pouvez fermer cette fenêtre : la mise à jour continue.' });
+    const note = h('p.muted', { text: 'N\'éteignez pas l\'ordinateur. Vous pouvez fermer cette fenêtre : la mise à jour continue, puis l\'ordinateur redémarre.' });
     let timer = null;
     const m = modal(h('div.upd', {}, title, step, bar, note, h('div.actions', {}, button('Fermer', { autofocus: true, onClick: () => m.close() }))),
       { onClose: () => { clearTimeout(timer); timer = -1; resolve(); } });
@@ -88,7 +88,7 @@ function followUpdate() {
           const did = [st.version && `Chablais OS ${st.version} installé`, st.packages && `${st.packages} logiciel${st.packages > 1 ? 's' : ''} Debian mis à jour`].filter(Boolean);
           title.textContent = 'Système à jour';
           step.textContent = did.length ? did.join(', ') + '.' : 'Rien à installer : tout était déjà à jour.';
-          note.textContent = did.length ? 'L\'interface redémarre dans quelques secondes.' : '';
+          note.textContent = did.length ? 'L\'ordinateur redémarre dans quelques secondes.' : '';
           return;
         }
         if (st.state === 'error' || st.state === 'idle') {
