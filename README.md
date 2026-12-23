@@ -115,7 +115,6 @@ Pas de framework ni d'étape de compilation pour l'interface : le navigateur cha
 | [**DESIGN.md**](docs/DESIGN.md) | développeurs | architecture, choix techniques, performances, sécurité |
 | [**API.md**](docs/API.md) | développeurs | API REST et messages WebSocket du serveur |
 | [**DEVELOPPEMENT.md**](docs/DEVELOPPEMENT.md) | développeurs | environnement de développement, organisation du code, ajouter une application |
-| [**CHANGELOG.md**](CHANGELOG.md) | tous | contenu de chaque version |
 
 ## Sécurité
 
