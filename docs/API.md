@@ -127,7 +127,7 @@ En mode `--dev`, le système est simulé (`MockSystem`) : les routes système r�
 |---|---|---|---|
 | POST | `/api/browser/open` | `{url, name}` | ouvre un service dans Google Chrome (`--app`) |
 | POST | `/api/browser/close` | — | ferme la fenêtre Chrome |
-| GET | `/api/browser/search` | `q` | recherche web (DuckDuckGo, puis Wikipédia) ; `blocked` : DuckDuckGo a refusé, ouvrir `web` dans le navigateur |
+| GET | `/api/browser/search` | `q` | recherche web (DuckDuckGo, puis Bing, puis Wikipédia) ; `web` : page de résultats complète |
 | GET | `/api/browser/read` | `url` | page simplifiée (mode lecture) |
 
 ## Projection

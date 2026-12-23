@@ -117,7 +117,8 @@ done | tee "$OUT/build.log"
 
 ISO="$(ls -1 "$WORK"/*.iso | head -1)"
 DEST="$OUT/chablais-os-$VERSION-amd64.iso"
-mv "$ISO" "$DEST"
+step "démarrage depuis une clé USB (BIOS et EFI)"
+bash "$SRC/build/hybrid.sh" "$ISO" "$DEST"
 ( cd "$OUT" && sha256sum "$(basename "$DEST")" > "$(basename "$DEST").sha256" )
 
 # contrôle : le chargeur EFI 32 bits doit être présent pour l'iMac

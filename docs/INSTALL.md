@@ -11,11 +11,11 @@ Avec [Rufus](https://rufus.ie) : choisir **mode DD** quand il le propose (pas le
 1. Brancher la clé (de préférence directement sur l'iMac, pas sur le clavier).
 2. Allumer en maintenant **Alt (⌥)** jusqu'à l'apparition du sélecteur de démarrage.
 3. Choisir l'icône **« EFI Boot »** (orange).
-4. Le **menu de démarrage Chablais** s'affiche :
+4. Le **menu de démarrage Chablais** s'affiche et attend votre choix :
 
 | Entrée | Effet |
 |---|---|
-| **Démarrer Chablais OS** | session live (choisie seule après 6 s) |
+| **Démarrer Chablais OS** | session live, sans rien installer |
 | $\color{#d73a49}{\textsf{\textbf{Installer Chablais OS}}}$ | démarre directement sur l'assistant d'installation |
 | **Mode sans échec (affichage de base)** | `nomodeset`, si l'écran reste noir avec le pilote Radeon |
 | **Démarrer un autre système (macOS…)** | rend la main au firmware Apple |
@@ -32,11 +32,11 @@ En session live, tout fonctionne mais rien n'est conservé à l'arrêt.
 1. Brancher la clé (de préférence directement sur un port USB de l'ordinateur, pas sur un hub).
 2. Allumer et ouvrir le **menu de boot** : selon la marque, appuyer immédiatement sur la touche prévue — **F12** (Dell, Lenovo, Acer), **F9** (HP), **F8** (Asus), **Échap** (certains modèles), ou **F2/Suppr** pour entrer dans le BIOS/UEFI si le menu de boot n'apparaît pas.
 3. Dans le menu de boot du firmware, choisir l'entrée correspondant à la clé USB (le nom de la clé apparaît, ex. « Chablais »).
-4. Le **menu de démarrage Chablais** s'affiche :
+4. Le **menu de démarrage Chablais** s'affiche et attend votre choix :
 
 | Entrée | Effet |
 |---|---|
-| **Démarrer Chablais OS** | session live (choisie seule après 6 s) |
+| **Démarrer Chablais OS** | session live, sans rien installer |
 | $\color{#d73a49}{\textsf{\textbf{Installer Chablais OS}}}$ | démarre directement sur l'assistant d'installation |
 | **Mode sans échec (affichage de base)** | `nomodeset`, si l'écran reste noir (problème de pilote graphique) |
 | **Démarrer un autre système** | rend la main au firmware (BIOS/UEFI) |

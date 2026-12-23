@@ -5,6 +5,14 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Num
 
 ## [Non publié]
 
+### Modifié
+- **Menu de démarrage de la clé USB** : plus de démarrage automatique, le menu attend votre choix.
+- **Navigateur** : les résultats de recherche s'affichent toujours dans l'application, plus en page web plein écran
+  (Bing prend le relais quand DuckDuckGo refuse de répondre).
+
+### Corrigé
+- **Clé USB** : l'ISO démarre aussi sur les PC en mode BIOS (secteur de démarrage et table de partitions manquants).
+
 ## [1.2.2-beta] — 2026-12-23
 
 ### Ajouté

@@ -103,8 +103,8 @@ la croix même si elle est en mode pavé tactile.
 - **Météo** : prévisions Open-Meteo, lever et coucher du soleil. La ville se change dans l'app ou dans
   **Paramètres › Région & heure**.
 - **Horloge** : horloges du monde, alarmes, minuteur.
-- **Navigateur** : recherche (DuckDuckGo, puis Wikipédia en secours) avec résultats lisibles à la télécommande,
-  pages en mode lecture. Quand DuckDuckGo refuse la recherche intégrée, ses résultats s'ouvrent en plein écran.
+- **Navigateur** : recherche (DuckDuckGo, puis Bing et Wikipédia en secours) avec résultats lisibles à la télécommande,
+  pages en mode lecture. Tout reste dans l'application ; « Web complet » ouvre la vraie page en plein écran.
 - **Infos système** : processeur, mémoire, carte graphique, réseau, versions.
 
 ## 4. Projection depuis un téléphone

@@ -165,7 +165,7 @@ Données et contenus en ligne :
 | [Radio Browser](https://www.radio-browser.info/) | annuaire des radios | domaine public |
 | [iptv-org](https://github.com/iptv-org/iptv) | liste de chaînes TV par défaut | Unlicense (la liste, pas les chaînes) |
 | [Wikipédia](https://fr.wikipedia.org/) | résultats de recherche | textes sous CC BY-SA 4.0 |
-| DuckDuckGo, ESPN, 20 minutes, Apple Podcasts, Radio France, RTS, RTP, YouTube | recherche, sport, actualités, podcasts, radios, vidéos | conditions de chaque service |
+| DuckDuckGo, Bing, ESPN, 20 minutes, Apple Podcasts, Radio France, RTS, RTP, YouTube | recherche, sport, actualités, podcasts, radios, vidéos | conditions de chaque service |
 
 Chablais OS n'est affilié à aucun des services cités (YouTube, RTS, RTP, Netflix, Disney+, Sunrise, Spotify,
 Apple, Google, DuckDuckGo, ESPN, 20 minutes, Radio France…). Leurs noms, marques et logos appartiennent à leurs

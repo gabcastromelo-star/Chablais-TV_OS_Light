@@ -41,18 +41,14 @@ os.register({
       ctx.push(el, { title: `Recherche : ${q}` });
       api.get('/api/browser/search', { q }).then((d) => {
         if (!el.isConnected) return;      // recherche quittée entre-temps
-        const web = () => d.web ? button('Résultats web', { ico: 'external', cls: 'primary', onClick: () => openExternal(d.web, 'DuckDuckGo') }) : null;
-        // DuckDuckGo n'a pas répondu au serveur : ses résultats s'ouvrent directement dans le navigateur
-        // plein écran ; au retour, cette page garde le bouton et les résultats de Wikipédia
-        if (d.blocked) api.post('/api/browser/open', { url: d.web, name: 'DuckDuckGo' }).catch(() => {});
         if (!d.results.length) {
-          el.replaceChildren(d.blocked ? empty('globe', 'Résultats en plein écran', 'La recherche s\'ouvre dans le navigateur. Accueil pour revenir.', web())
-            : empty('search', 'Aucun résultat', 'Vérifiez la connexion ou essayez d\'autres mots.', web()));
+          el.replaceChildren(empty('search', 'Aucun résultat', 'Vérifiez la connexion ou essayez d\'autres mots.',
+            d.web ? button('Web complet', { ico: 'external', cls: 'primary', onClick: () => openExternal(d.web, 'DuckDuckGo') }) : null));
           requestAnimationFrame(() => { const f = el.querySelector('.f'); f && focus(f); });
           return;
         }
         el.replaceChildren(
-          h('div.sr-head', {}, h('div.muted.sr-engine', { text: `${d.results.length} résultats · ${d.engine}` }), d.blocked ? web() : null),
+          h('div.sr-head', {}, h('div.muted.sr-engine', { text: `${d.results.length} résultats · ${d.engine}` })),
           h('div.list', { 'data-group': '' }, d.results.map((r) => h('button.item.f.sr-item', { onclick: () => openReader(r.url) },
             h('div.lead', {}, imgEl(`https://www.google.com/s2/favicons?sz=64&domain=${r.site}`)),
             h('div.txt', {}, h('div.t', { text: r.title }), h('div.s.sr-site', { text: r.site }), r.snippet ? h('div.s', { text: r.snippet }) : null)))));

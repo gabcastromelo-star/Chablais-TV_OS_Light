@@ -1,7 +1,7 @@
 # Thème GRUB « Chablais » : même direction artistique que l'interface.
 # Fond clair aux lueurs verte et orange (fond « Aurore »), carte blanche opaque arrondie,
 # entrée choisie entourée d'orange comme le focus de l'interface, icônes en tuiles.
-# Le bloc (du logo au compte à rebours, 706 px de haut) est centré verticalement : 50%-365 = haut du bloc.
+# Le bloc (du logo au bas de la carte) est placé un peu au-dessus du milieu : plus bas, la 4e entrée et la ligne d'aide n'auraient plus la place en 800×600.
 # Images générées à la construction par build/grub-theme.sh (fond, logo, cartes, icônes, polices).
 desktop-image: "background.png"
 desktop-image-scale-method: "stretch"
@@ -68,31 +68,6 @@ terminal-border: "0"
 	item_pixmap_style = "item_*.png"
 	selected_item_pixmap_style = "select_*.png"
 	scrollbar = false
-}
-
-# GRUB dessine la barre plus épaisse que « height » : le texte est placé 36 px plus bas
-+ progress_bar {
-	id = "__timeout__"
-	left = 50%-150
-	width = 300
-	top = 50%+281
-	height = 6
-	show_text = false
-	fg_color = "#2fb36b"
-	bg_color = "#dde9e1"
-	border_color = "#dde9e1"
-}
-
-+ label {
-	id = "__timeout__"
-	top = 50%+317
-	left = 0
-	width = 100%
-	height = 24
-	align = "center"
-	text = "Démarrage automatique dans %d s"
-	font = "DejaVu Sans Regular 18"
-	color = "#7b8c82"
 }
 
 + label {
