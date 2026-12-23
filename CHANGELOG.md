@@ -12,7 +12,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Num
   un bouton « Ordre d'origine ». Remplace les applications épinglées ; l'ordre déjà choisi est gardé.
 
 ### Modifié
-- Logo officiel de Play RTS sur l'accueil.
+- Nouveaux logos de Play RTS et de Sunrise TV sur l'accueil.
 
 ### Corrigé
 - **Navigateur** : la recherche ne donnait rien dans l'OS (DuckDuckGo refuse les requêtes du serveur). Les résultats
