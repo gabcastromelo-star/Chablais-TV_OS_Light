@@ -1,7 +1,7 @@
 # Chablais OS — design
 
 ## Vision
-Un « OS TV » pour iMac mi-2007 : on allume, on tombe sur une interface claire,
+Un « OS TV »  : on allume, on tombe sur une interface claire,
 vert/orange, pilotable à la télécommande (Apple Remote IR, clavier, souris ou téléphone).
 Aucun environnement de bureau : le **shell HTML/CSS/JS rendu en plein écran EST l'interface**.
 
