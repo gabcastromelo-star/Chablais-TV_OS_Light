@@ -59,7 +59,7 @@ class Updater:
         return out.strip() in ("active", "activating", "deactivating")
 
     async def finish_reboot(self, reboot):
-        """Au démarrage du serveur pendant une mise à jour lancée par un `chablais-update` d'avant la 2.5.2,
+        """Au démarrage du serveur pendant une mise à jour lancée par un `chablais-update` d'avant la 1.5.2,
         qui ne relançait que l'interface : c'est le serveur qui redémarre l'ordinateur à la fin."""
         if self.dev:
             return
