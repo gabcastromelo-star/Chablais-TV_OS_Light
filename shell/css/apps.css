@@ -568,3 +568,10 @@ body.install-mode .topbar, body.install-mode #stage { display: none !important; 
 .upd-step { font-weight: 600; }
 .upd-bar { height: .8rem; border-radius: 99px; background: #dde9e1; overflow: hidden; margin: 1.2rem 0; }
 .upd-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--grad-green); transition: width .4s; }
+
+/* son (Paramètres › Son) : équilibre gauche-droite, sortie en cours */
+.aud-bal { position: relative; height: .7rem; border-radius: 99rem; background: rgba(24,38,30,.1); }
+.aud-bal::before { content: ""; position: absolute; left: calc(50% - .1rem); top: -.35rem; width: .2rem; height: 1.4rem; border-radius: 99rem; background: rgba(24,38,30,.25); }
+.aud-bal i { position: absolute; top: 50%; width: 1.7rem; height: 1.7rem; margin: -.85rem 0 0 -.85rem; border-radius: 50%; background: var(--grad-green); box-shadow: 0 .15rem .4rem rgba(29,145,82,.35); transition: left var(--t-fast); }
+.set-card .aud-bal + span + b { min-width: 9rem; text-align: right; }
+.item.aud-cur .trail { color: var(--green-dd); }

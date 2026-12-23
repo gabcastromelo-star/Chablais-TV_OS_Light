@@ -5,9 +5,14 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Num
 
 ## [Non publié]
 
+### Ajouté
+- **Paramètres › Son** : choix de la sortie (haut-parleurs, casque, HDMI, USB…), équilibre gauche-droite, chaque
+  haut-parleur activé ou désactivé séparément, son d'essai de chaque côté.
+
 ### Corrigé
 - **Navigateur** : la recherche ne donnait rien dans l'OS (DuckDuckGo refuse les requêtes du serveur). Les résultats
   s'ouvrent alors dans le navigateur plein écran, avec un bouton « Résultats web » au retour.
+- Le contour orange n'est plus coupé sur les côtés dans les listes de choix (Résolution, Effets visuels…).
 
 ### Retiré
 - Effets visuels « Complets » : restent Automatiques, Équilibrés et Économie.

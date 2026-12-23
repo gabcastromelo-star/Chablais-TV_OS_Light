@@ -98,7 +98,7 @@ la croix même si elle est en mode pavé tactile.
   **Paramètres › Région & heure**.
 - **Horloge** : horloges du monde, alarmes, minuteur.
 - **Navigateur** : recherche (DuckDuckGo, puis Wikipédia en secours) avec résultats lisibles à la télécommande,
-  pages en mode lecture.
+  pages en mode lecture. Quand DuckDuckGo refuse la recherche intégrée, ses résultats s'ouvrent en plein écran.
 - **Infos système** : processeur, mémoire, carte graphique, réseau, versions.
 
 ## 4. Projection depuis un téléphone
@@ -157,7 +157,7 @@ clavier pendant qu'il est ouvert, accents morts compris (^ ¨ ´ `), et au clavi
 | Section | Réglages |
 |---|---|
 | **Réseau** | état de la connexion et adresse IP, recopie AirPlay (activer / désactiver), réseaux Wi-Fi et connexion avec mot de passe |
-| **Son** | volume (plus fort, moins fort, muet) ; sortie sur les haut-parleurs internes de l'iMac |
+| **Son** | volume (plus fort, moins fort, muet) ; **sortie** (haut-parleurs, casque, HDMI, USB… selon l'ordinateur) ; **équilibre** gauche-droite et bouton *Centrer* ; **haut-parleurs** à activer ou désactiver un par un, avec un son d'essai de chaque côté. Les réglages sont retenus pour chaque sortie. Des haut-parleurs branchés sur le même canal (grave et aigu du côté gauche, par exemple) apparaissent comme un seul |
 | **Affichage** | résolution, effets visuels (Automatiques, Équilibrés, Économie), économiseur d'écran, **veille automatique** |
 | **Personnalisation** | fond d'écran (Aurore, Prairie, Agrume, Lac, Brume), horloge 24 h, navigation Apple Remote |
 | **Lecture** | lecteur vidéo, haute qualité du lecteur intégré, ouverture rapide de Netflix/Disney+, qualité YouTube maximale, playlist TV, pays des radios |

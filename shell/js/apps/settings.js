@@ -16,6 +16,22 @@ function item(ico, title, sub, trail, onclick, cls = '') {
     h('div.trail', {}, trail ?? h('span', { html: icon('arrowRight'), style: { display: 'contents' } })));
 }
 
+// son d'essai (deux notes) joué d'un seul côté
+let toneCtx = null;
+function testTone(pan) {
+  toneCtx = toneCtx || new AudioContext();
+  toneCtx.resume();
+  const t0 = toneCtx.currentTime + 0.05;
+  const p = new StereoPannerNode(toneCtx, { pan });
+  p.connect(toneCtx.destination);
+  [523, 784].forEach((f, i) => {
+    const o = new OscillatorNode(toneCtx, { frequency: f }), g = new GainNode(toneCtx, { gain: 0 });
+    const t = t0 + i * 0.28;
+    g.gain.linearRampToValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35, t + 0.02); g.gain.linearRampToValueAtTime(0, t + 0.26);
+    o.connect(g).connect(p); o.start(t); o.stop(t + 0.27);
+  });
+}
+
 // Mise à jour du système : vérification, confirmation, puis suivi. Le serveur redémarre en route :
 // une requête sans réponse est normale, on continue d'interroger. Fermer la fenêtre n'arrête rien.
 let updOpen = false;
@@ -143,15 +159,63 @@ os.register({
         return wrap;
       },
       async sound() {
-        const v = await api.get('/api/system/volume');
-        const meter = h('i', { style: { width: v.level + '%' } }), val = h('b.tabular', { text: v.level + ' %' });
-        const setV = async (body) => { const r = await api.post('/api/system/volume', body); meter.style.width = (r.muted ? 0 : r.level) + '%'; val.textContent = r.muted ? 'Muet' : r.level + ' %'; };
-        const off = bus.on('ws:volume', (m) => { meter.style.width = (m.volume.muted ? 0 : m.volume.level) + '%'; val.textContent = m.volume.muted ? 'Muet' : m.volume.level + ' %'; });
-        setTimeout(() => panel.isConnected || off(), 0);
-        return h('div.col', {},
+        let a = await api.get('/api/system/audio');
+        const v = a.volume;
+        const meter = h('i', { style: { width: (v.muted ? 0 : v.level) + '%' } }), val = h('b.tabular', { text: v.muted ? 'Muet' : v.level + ' %' });
+        const show = (r) => { meter.style.width = (r.muted ? 0 : r.level) + '%'; val.textContent = r.muted ? 'Muet' : r.level + ' %'; };
+        const setV = async (body) => show(await api.post('/api/system/volume', body));
+        const off = bus.on('ws:volume', (m) => (meter.isConnected ? show(m.volume) : off()));
+        const col = h('div.col', {},
           h('div.set-card.glass', {}, h('div.lead', { html: icon('volume') }), h('div.grow.slider', {}, h('div.meter', {}, meter), val)),
-          h('div.row', { 'data-group': '' }, button('Moins fort', { ico: 'minus', onClick: () => setV({ delta: -5 }) }), button('Plus fort', { ico: 'plus', onClick: () => setV({ delta: 5 }) }), button('Muet', { ico: 'mute', onClick: () => setV({ toggle_mute: true }) })),
-          h('p.muted', { text: 'Sortie : haut-parleurs internes de l\'iMac (Intel HDA). Les boutons volume de la télécommande et du téléphone agissent ici.' }));
+          h('div.row', { 'data-group': '' }, button('Moins fort', { ico: 'minus', onClick: () => setV({ delta: -5 }) }), button('Plus fort', { ico: 'plus', onClick: () => setV({ delta: 5 }) }), button('Muet', { ico: 'mute', onClick: () => setV({ toggle_mute: true }) })));
+        if (!a.available) return col;
+
+        const set = async (body) => {
+          const r = await api.post('/api/system/audio', body).catch((e) => ({ ok: false, message: e.message }));
+          if (!r.ok) { toast(r.message, { kind: 'warn' }); return false; }
+          a = r; show(r.volume);
+          return true;
+        };
+
+        // sorties : une ligne par prise ou carte ; en changer remplace aussi l'équilibre et les haut-parleurs
+        const outs = h('div.list', { 'data-group': '' });
+        const drawOuts = () => outs.replaceChildren(...(a.outputs.length ? a.outputs.map((o) => item(o.current ? 'volume' : 'speaker', o.name, o.sub + (o.plugged ? '' : ' · non branché'),
+          o.current ? h('span', { html: icon('check'), style: { display: 'contents' } }) : h('span'), async () => {
+            if (o.current) return;
+            const at = a.outputs.indexOf(o);
+            if (await set({ output: o.id })) { toast('Sortie : ' + o.name, { ico: 'volume' }); drawOuts(); drawBalance(); drawSpeakers(); focus(outs.children[at]); }
+          }, o.current ? '.aud-cur' : '')) : [h('p.muted', { text: 'Aucune sortie audio détectée.' })]));
+
+        // équilibre : repère entre gauche et droite, au centre par défaut
+        const dot = h('i'), bal = h('b.tabular');
+        const balance = h('div.col', {},
+          h('div.section', { text: 'Équilibre' }),
+          h('div.set-card.glass', {}, h('span', { text: 'Gauche' }), h('div.aud-bal.grow', {}, dot), h('span', { text: 'Droite' }), bal),
+          h('div.row', { 'data-group': '' },
+            button('Vers la gauche', { ico: 'arrowLeft', onClick: () => move(-10) }),
+            button('Centrer', { onClick: () => move(0) }),
+            button('Vers la droite', { ico: 'arrowRight', onClick: () => move(10) })));
+        const drawBalance = () => {
+          balance.style.display = a.stereo ? '' : 'none';
+          dot.style.left = (a.balance + 100) / 2 + '%';
+          bal.textContent = a.balance ? `${Math.abs(a.balance)} % ${a.balance < 0 ? 'à gauche' : 'à droite'}` : 'Centré';
+        };
+        const move = async (d) => { if (await set({ balance: d ? Math.max(-100, Math.min(100, a.balance + d)) : 0 })) drawBalance(); };
+
+        // haut-parleurs : un interrupteur par canal, et un son d'essai à gauche ou à droite
+        const spk = h('div.list', { 'data-group': '' });
+        const speakers = h('div.col', {}, h('div.section', { text: 'Haut-parleurs' }), spk,
+          h('div.row.aud-test', { 'data-group': '' }, button('Tester à gauche', { ico: 'play', onClick: () => testTone(-1) }), button('Tester à droite', { ico: 'play', onClick: () => testTone(1) })));
+        const drawSpeakers = () => {
+          speakers.style.display = a.channels.length ? '' : 'none';
+          speakers.querySelector('.aud-test').style.display = a.stereo ? '' : 'none';
+          spk.replaceChildren(...a.channels.map((c, i) => item('speaker', c.name, c.on ? 'Activé' : 'Désactivé', h('div.toggle' + (c.on ? '.on' : '')), async () => {
+            if (await set({ channel: c.id, on: !c.on })) { drawSpeakers(); focus(spk.children[i]); }
+          })));
+        };
+        drawOuts(); drawBalance(); drawSpeakers();
+        col.append(h('div.section', { text: 'Sortie' }), outs, balance, speakers);
+        return col;
       },
       async display() {
         const m = await api.get('/api/display/modes').catch(() => ({ modes: [], current: null }));

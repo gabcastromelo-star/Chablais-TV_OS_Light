@@ -25,6 +25,7 @@ from .youtube import YouTube
 from .broadcasters import RTP, SRG
 from .installer import Installer
 from .updater import Updater
+from .audio import Audio
 from .cast import AirPlay, Uploads
 
 log = logging.getLogger("chablais")
@@ -84,6 +85,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     app = web.Application(client_max_size=4 * 1024 ** 2)
     hub = Hub()
     system = make_system(dev)
+    audio = Audio(system, cfg)
     yt = YouTube()
     media = Media(roots, browse)
     state = {"shell": {}, "volume": None, "shell_ready": 0.0}
@@ -129,7 +131,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         app_["http"] = ClientSession()
 
         async def read_volume():
-            state["volume"] = await system.get_volume()
+            state["volume"] = await audio.restore()
         # PipeWire peut tarder au premier démarrage : ne pas retarder l'interface
         app_["volume_task"] = asyncio.create_task(read_volume())
         media_keys.start()
@@ -262,7 +264,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
                   "remote_url": remote_url(), "remotes": len(hub.of("remote")), "config": cfg.data,
                   "external_browser": browser.available, "drm": browser.drm, "yt": yt.available,
                   "media_keys": media_keys.enabled, "airplay": airplay.status(),
-                  "volume": state["volume"] or await system.get_volume(),
+                  "volume": state["volume"] or await audio.get_volume(),
                   "live": installer.live, "install_mode": installer.requested})
 
     # chablais-session vérifie que l'interface s'est bien affichée après le lancement du moteur web
@@ -402,12 +404,12 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
 
     @routes.get("/api/system/volume")
     async def vol_get(req):
-        return J(await system.get_volume())
+        return J(await audio.get_volume())
 
     async def apply_volume(level=None, delta=None, mute=None, toggle_mute=False):
         if toggle_mute:
-            mute = not (await system.get_volume())["muted"]
-        state["volume"] = await system.set_volume(level, delta, mute)
+            mute = not (await audio.get_volume())["muted"]
+        state["volume"] = await audio.set_volume(level, delta, mute)
         await hub.broadcast({"type": "volume", "volume": state["volume"]})
         return state["volume"]
 
@@ -415,6 +417,18 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     async def vol_set(req):
         b = await body(req)
         return J(await apply_volume(b.get("level"), b.get("delta"), b.get("mute"), b.get("toggle_mute", False)))
+
+    @routes.get("/api/system/audio")
+    async def audio_get(req):
+        return J(await audio.info())
+
+    @routes.post("/api/system/audio")
+    async def audio_set(req):
+        res = await audio.set(await body(req))
+        if res.get("ok") and res["volume"] != state["volume"]:
+            state["volume"] = res["volume"]
+            await hub.broadcast({"type": "volume", "volume": state["volume"]})
+        return J(res)
 
     async def apply_power(action):
         await hub.broadcast({"type": "power", "action": action})
