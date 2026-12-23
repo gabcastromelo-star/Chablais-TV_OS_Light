@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Num
 
 ## [Non publié]
 
+## [1.2.3-beta] — 2026-12-23
+
 ### Modifié
 - **Menu de démarrage de la clé USB** : plus de démarrage automatique, le menu attend votre choix.
 - **Navigateur** : les résultats de recherche s'affichent toujours dans l'application, plus en page web plein écran
@@ -13,6 +15,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Num
   place du glisser-déposer.
 
 ### Corrigé
+- **iMac et autres ordinateurs en EFI 32 bits** : l'écran restait parfois noir au démarrage avec plus de 2 Go de
+  mémoire (option du noyau `nokaslr`, sur la clé et sur le système installé).
 - **Clé USB** : l'ISO démarre aussi sur les PC en mode BIOS (secteur de démarrage et table de partitions manquants).
 
 ## [1.2.2-beta] — 2026-12-23

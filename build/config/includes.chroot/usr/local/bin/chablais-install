@@ -227,6 +227,11 @@ GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3 vt.global_cursor_default=0 m
 GRUB_GFXPAYLOAD_LINUX=keep
 GRUB_DISABLE_OS_PROBER=true
 EOF
+  # EFI 32 bits (iMac 2007) : placé au hasard en mémoire, le noyau se bloque parfois au démarrage (écran noir)
+  rm -f "$MNT/etc/default/grub.d/chablais-efi32.cfg"
+  if [ "$(cat /sys/firmware/efi/fw_platform_size 2>/dev/null)" = 32 ]; then
+    echo 'GRUB_CMDLINE_LINUX="$GRUB_CMDLINE_LINUX nokaslr"' > "$MNT/etc/default/grub.d/chablais-efi32.cfg"
+  fi
   echo "COMPRESS=zstd" > "$MNT/etc/initramfs-tools/conf.d/chablais"
 }
 
