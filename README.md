@@ -43,7 +43,7 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 | | |
 |---|---|
 | <img src="docs/images/accueil2.png" alt="Accueil"> | <img src="docs/images/lecteur.png" alt="Lecteur"> |
-| **Aperçu** : La page d'accueil en développement | **Lecteur** : pour regarder une vidéo |
+| **Aperçu** : La page d'accueil | **Lecteur** : pour regarder une vidéo |
 | <img src="docs/images/media.png" alt="Médias"> | <img src="docs/images/parametres.png" alt="Paramètres"> |
 | **Médias** : musique, vidéos, photos et fichiers | **Paramètres** : réseau, son, affichage, lecture… |
 | <img src="docs/images/quitter_une_app_chrome.png" alt="Quitter une application tournant sur Chrome"> | <img src="docs/images/info_sytème.png" alt="Info Système"> |
