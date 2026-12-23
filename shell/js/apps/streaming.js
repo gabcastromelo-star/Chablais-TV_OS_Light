@@ -17,7 +17,7 @@ const SERVICES = [
   },
   {
     id: 'disney', name: 'Disney+', icon: 'sparkle', order: 1.8, url: 'https://www.disneyplus.com/home',
-    tile: 'linear-gradient(140deg,#3f6fd8 0%,#16348f 55%,#0a1650 100%)', shadow: 'rgba(22,52,143,.35)', accent: '#2fd0e6',
+    tile: 'linear-gradient(172deg,#032438 0%,#0a7f93 72%,#0db3c0 100%)', shadow: 'rgba(8,110,130,.35)', accent: '#2fd0e6',
     blurb: 'Disney, Pixar, Marvel, Star Wars et National Geographic. La session est mémorisée.',
   },
   {
