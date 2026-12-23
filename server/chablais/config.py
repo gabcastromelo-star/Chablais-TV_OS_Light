@@ -21,7 +21,7 @@ DEFAULTS: dict = {
     "video_quality": 720,           # lecteur intégré : définition YouTube (360 à 1440p)
     # auto : auto (selon la vidéo) | off | code de langue ; size : small | normal | large | xl ;
     # color : white | yellow ; back : none | soft | solid
-    "subtitles": {"auto": "auto", "size": "normal", "color": "white", "back": "soft"},
+    "subtitles": {"auto": "off", "size": "large", "color": "white", "back": "none"},
     "screensaver_minutes": 10,
     "airplay": True,                # récepteur AirPlay (recopie d'écran iPhone/iPad/Mac)
     "browser_warm": True,
