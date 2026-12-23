@@ -1057,12 +1057,13 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     app.middlewares.append(origin_guard)
     app.middlewares.append(phone_guard)
 
+    # fichiers de l'interface toujours revérifiés : sinon l'ancienne version reste affichée après une mise à jour
     @web.middleware
-    async def no_cache_dev(req, handler):
+    async def revalidate(req, handler):
         resp = await handler(req)
-        if dev and not req.path.startswith(("/api/", "/ws")) and not resp.prepared:
+        if not req.path.startswith(("/api/", "/ws")) and not resp.prepared:
             resp.headers["Cache-Control"] = "no-cache"
         return resp
 
-    app.middlewares.append(no_cache_dev)
+    app.middlewares.append(revalidate)
     return app

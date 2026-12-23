@@ -26,6 +26,13 @@ SIZE="${SIZE:-1920,1080}"
 PROFILE="$HOME/.local/share/chablais/shell"
 # mots de passe enregistrés par le navigateur : supprimés (gestionnaire désactivé par politique)
 rm -f "$PROFILE"/*/"Login Data"* 2>/dev/null || true
+# nouvelle version de Chablais OS : ne pas réafficher l'ancienne interface gardée en cache
+# (seulement les fichiers en cache : les réglages et les connexions restent)
+VERSION="$(cat /opt/chablais/VERSION 2>/dev/null)"
+if [ "$(cat "$PROFILE/.version" 2>/dev/null)" != "$VERSION" ]; then
+  rm -rf "$PROFILE/Default/Cache" "$PROFILE/Default/Code Cache"
+  mkdir -p "$PROFILE" && echo "$VERSION" > "$PROFILE/.version"
+fi
 # oublier la taille de fenêtre mémorisée par Chromium : elle primerait sur --window-size
 forget_placement() {
   local prefs="$PROFILE/Default/Preferences"
