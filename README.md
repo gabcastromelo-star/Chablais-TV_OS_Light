@@ -144,11 +144,30 @@ Composants tiers :
 | Composant | Licence | Inclusion |
 |---|---|---|
 | hls.js | Apache-2.0 | dans le dépôt (`shell/vendor/`, licence jointe) |
-| Debian, Chromium, GStreamer | licences libres respectives | installés à la construction de l'ISO |
+| Debian, noyau Linux, Chromium, GStreamer | licences libres respectives | installés à la construction de l'ISO |
+| PipeWire, WirePlumber | MIT (certaines parties de PipeWire : LGPL-2.1+, GPL-2.0) | installés à la construction (son) |
+| PulseAudio (`pactl`) | LGPL-2.1+ | installé à la construction (réglages du son) |
+| aiohttp, qrcode, Mutagen | Apache-2.0, BSD-3-Clause, GPL-2.0+ | installés à la construction (serveur) |
+| Polices Inter, Noto Color Emoji, DejaVu | OFL-1.1, OFL-1.1, licence Bitstream Vera | installées à la construction |
+| Microprogrammes AMD, Realtek, Atheros, Broadcom et microcode Intel | **non libres**, redistribuables, licences des fabricants | installés à la construction (carte graphique, Wi-Fi, processeur) |
 | yt-dlp | Unlicense | installé à la construction, mis à jour chaque jour |
 | UxPlay 1.71.1 | GPL-3.0 | compilé depuis les sources à la construction |
 | deno | MIT | installé à la construction (signatures YouTube) |
 | Google Chrome | conditions d'utilisation de Google | intégré avec `-Chrome` pour un usage personnel, sinon téléchargé au premier démarrage |
 
+Sur un système installé, la licence de chaque paquet Debian se trouve dans `/usr/share/doc/<paquet>/copyright`.
+
+Données et contenus en ligne :
+
+| Source | Utilisation | Conditions |
+|---|---|---|
+| [Open-Meteo](https://open-meteo.com/) | météo | données sous CC BY 4.0, usage non commercial |
+| [Radio Browser](https://www.radio-browser.info/) | annuaire des radios | domaine public |
+| [iptv-org](https://github.com/iptv-org/iptv) | liste de chaînes TV par défaut | Unlicense (la liste, pas les chaînes) |
+| [Wikipédia](https://fr.wikipedia.org/) | résultats de recherche | textes sous CC BY-SA 4.0 |
+| DuckDuckGo, ESPN, 20 minutes, Apple Podcasts, Radio France, RTS, RTP, YouTube | recherche, sport, actualités, podcasts, radios, vidéos | conditions de chaque service |
+
 Chablais OS n'est affilié à aucun des services cités (YouTube, RTS, RTP, Netflix, Disney+, Sunrise, Spotify,
-Apple). Leurs noms et logos appartiennent à leurs propriétaires respectifs.
+Apple, Google, DuckDuckGo, ESPN, 20 minutes, Radio France…). Leurs noms, marques et logos appartiennent à leurs
+propriétaires respectifs : ils servent seulement à reconnaître les services et ne sont **pas** couverts par la
+licence GPL de Chablais OS. Il en va de même des contenus visibles sur les captures d'écran.
