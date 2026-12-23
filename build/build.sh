@@ -118,7 +118,15 @@ done | tee "$OUT/build.log"
 ISO="$(ls -1 "$WORK"/*.iso | head -1)"
 DEST="$OUT/chablais-os-$VERSION-amd64.iso"
 step "démarrage depuis une clé USB (BIOS et EFI)"
-bash "$SRC/build/hybrid.sh" "$ISO" "$DEST"
+# image finie sur le disque local, puis copiée : écrite directement dans un dossier partagé avec
+# Windows, elle échouait parfois (« Cannot allocate memory »)
+LOCAL="$WORK/$(basename "$DEST")"
+bash "$SRC/build/hybrid.sh" "$ISO" "$LOCAL"
+for try in 1 2 3 4 5; do
+  if cp "$LOCAL" "$DEST" && cmp -s "$LOCAL" "$DEST"; then break; fi
+  [ "$try" -lt 5 ] || { echo "ERREUR : copie de l'ISO impossible" >&2; exit 1; }
+  sleep 10
+done
 ( cd "$OUT" && sha256sum "$(basename "$DEST")" > "$(basename "$DEST").sha256" )
 
 # contrôle : le chargeur EFI 32 bits doit être présent pour l'iMac
