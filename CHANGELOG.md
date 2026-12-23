@@ -5,6 +5,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Num
 
 ## [Non publié]
 
+## [1.2.2-beta] — 2026-12-23
+
 ### Ajouté
 - **Paramètres › Son** : choix de la sortie (haut-parleurs, casque, HDMI, USB…), équilibre gauche-droite, chaque
   haut-parleur activé ou désactivé séparément, son d'essai de chaque côté.
