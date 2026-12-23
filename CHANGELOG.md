@@ -5,6 +5,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Num
 
 ## [Non publié]
 
+### Corrigé
+- **Clavier à l'écran** : le contour orange des suggestions n'est plus coupé, et les suggestions trop longues défilent.
+
 ## [1.2.3-beta] — 2026-12-23
 
 ### Modifié

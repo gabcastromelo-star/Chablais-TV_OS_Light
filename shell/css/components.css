@@ -151,7 +151,10 @@
 .osk .key.go { background: var(--grad-green); color: #fff; border-color: transparent; }
 .osk .key.mod { background: #edf3ec; font-size: 1.05rem; }
 .osk .key.is-focused { transform: scale(1.08); }
-.osk .suggest { display: flex; gap: .6rem; margin-bottom: .8rem; min-height: 2.6rem; overflow: hidden; }
+/* marge intérieure compensée : la rangée masque ce qui dépasse, mais pas le contour orange des suggestions */
+.osk .suggest { display: flex; gap: .6rem; margin: -.8rem -.8rem 0; padding: .8rem; min-height: 4.2rem; overflow: auto hidden; }
+.osk .suggest .chip { flex: none; white-space: nowrap; }
+.osk .suggest .chip.is-focused { box-shadow: 0 0 0 .22rem #fff, 0 0 0 .42rem var(--orange); }
 
 /* ---------------------------------------------------------------- lecteur vidéo */
 .player { position: absolute; inset: 0; background: #000; z-index: 60; animation: fadein .3s ease both; overflow: hidden; }
