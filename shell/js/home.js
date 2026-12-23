@@ -11,10 +11,11 @@ import { audio } from './core/audio.js';
 import { playYouTube } from './apps/youtube.js';
 import { playRts } from './apps/rts.js';
 import { playChannel as playRtp } from './apps/rtp.js';
+import { articleCard } from './apps/news20.js';
 
 // Widgets de l'accueil : ordre, visibilité et position (en haut « En direct » ou tout en bas)
 export const WIDGETS = [['rts', 'RTS', 'Chaînes en direct et sujets à la une'], ['rtp', 'RTP', 'Télévision et radio portugaises'],
-  ['sport', 'Sport', 'Derniers résultats de football'], ['news20', '20 minutes', 'Dernières actualités de 20min.ch']];
+  ['sport', 'Sport', 'Derniers résultats de football'], ['news20', '20 Minutes', 'Dernières actualités de 20min.ch']];
 export function homeWidgets(cfg) {
   const saved = Array.isArray(cfg?.home_widgets) ? cfg.home_widgets.filter((w) => WIDGETS.some(([id]) => id === w.id)) : [];
   const missing = WIDGETS.filter(([id]) => !saved.some((w) => w.id === id)).map(([id]) => ({ id, show: true, place: id === 'news20' ? 'bottom' : 'top' }));
@@ -224,12 +225,10 @@ export function buildHome() {
       return card;
     },
     async news20() {
-      const card = cardOf('wg-20min', h('div.wg-head', {}, h('span.wg-20', { text: '20' }), h('b', { text: '20 minutes' }), h('small.wg-sub', { text: 'Dernières actualités' })));
+      const card = cardOf('wg-20min', wgHead('news20', '20 Minutes', () => os.launch('news20')));
       api.get('/api/news/20min').then((d) => card.lastChild.replaceChildren(h('div.wg-news20', { 'data-group': '' },
-        d.items.slice(0, 6).map((n) => h('button.wg-art.f', { onclick: () => os.launch('browser', { url: n.url }) },
-          h('div.wg-thumb', {}, n.image ? imgEl(n.image) : null),
-          h('div.wg-txt', {}, h('div.t.clamp2', { text: n.title }), n.summary ? h('small.clamp2', { text: n.summary }) : null))))))
-        .catch(() => card.lastChild.replaceChildren(errMsg('20 minutes indisponible pour le moment')));
+        d.items.slice(0, 6).map((n) => articleCard(n, () => os.launch('news20', { url: n.url }))))))
+        .catch(() => card.lastChild.replaceChildren(errMsg('20 Minutes indisponible pour le moment')));
       return card;
     },
   };

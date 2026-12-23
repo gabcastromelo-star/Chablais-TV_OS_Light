@@ -302,15 +302,18 @@ class RTP:
         if not re.match(r"^/play/p\d+/e\d+/[\w-]*$", path):
             return {"error": "Épisode invalide"}
         page = await self._page(path)
-        urls = self._decoded_urls(page)
+        pid = path.split("/")[2]
+        # chaque page contient aussi les flux d'un vieux programme de démonstration (p1525) :
+        # les lire donnerait une autre émission, ou rien
+        urls = [u for u in self._decoded_urls(page) if "/p1525/" not in u or pid == "p1525"]
         hls = [u for u in urls if u.startswith("http") and "m3u8" in u and "drm" not in u]
         mp4 = [u for u in urls if u.startswith("/") and u.endswith(".mp4")]
         title = (re.search(r'<meta property="og:title" content="([^"]*)"', page) or [None, ""])[1]
+        if not hls and any("/drm-" in u for u in urls):
+            return {"error": "Épisode chiffré (DRM) : il se regarde sur RTP Play dans Chrome.", "drm": True, "web": self.BASE + path}
         if not hls and not mp4:
             return {"error": "Flux introuvable (contenu protégé ?)", "web": self.BASE + path}
-        # le premier flux décodé appartient souvent à un autre épisode (aperçu) :
-        # on préfère celui qui contient l'identifiant du programme
-        pid = path.split("/")[2]
+        # on préfère le flux qui contient l'identifiant du programme
         hls.sort(key=lambda u: (pid not in u, "streaming-vod" not in u))
         url = hls[0] if hls else "https://streaming-vod.rtp.pt" + mp4[0]
         status = await self._status(url)
@@ -318,4 +321,8 @@ class RTP:
             return {"error": "Épisode réservé au Portugal (géo-blocage RTP)", "geo": True, "web": self.BASE + path}
         if await self._is_drm(url):
             return {"error": "Épisode chiffré (DRM) : il se regarde sur RTP Play dans Chrome.", "drm": True, "web": self.BASE + path}
-        return {"hls": url, "title": htmlmod.unescape(title), "web": self.BASE + path}
+        # sous-titres : fichier WebVTT à part, annoncé par la page — vtt: [['PT','Português adaptado','https://…']]
+        block = re.search(r"\bvtt:\s*\[(\[.*?\])\]", page, re.S)
+        subs = [{"lang": lang.lower(), "label": htmlmod.unescape(label), "url": u}
+                for lang, label, u in re.findall(r"\['([^']*)','([^']*)','(https://[^']+\.vtt)'\]", block.group(1) if block else "")]
+        return {"hls": url, "title": htmlmod.unescape(title), "web": self.BASE + path, "subtitles": subs}

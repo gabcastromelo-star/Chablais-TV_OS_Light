@@ -28,7 +28,7 @@ DEFAULTS: dict = {
     "remote_lock": True,     # code demandé aux téléphones (télécommande, projection)
     "remote_pin": "",        # 4 chiffres, tiré au hasard au premier démarrage           # Chrome gardé prêt en arrière-plan : Netflix, Disney+… s'ouvrent et se ferment vite
     "sleep_minutes": 0,             # veille prolongée automatique après N min sans activité (0 = jamais)
-    "favorite_apps": ["youtube", "rts", "sunrise", "netflix", "disney", "spotify", "rtp", "tv", "radio", "music", "photos", "weather", "games", "settings"],
+    "favorite_apps": ["youtube", "rts", "sunrise", "netflix", "disney", "spotify", "rtp", "news20", "tv", "radio", "music", "photos", "weather", "games", "settings"],
     "radio_favorites": [],
     "radio_country": "FR",
     "iptv_playlist": "https://iptv-org.github.io/iptv/countries/fr.m3u",

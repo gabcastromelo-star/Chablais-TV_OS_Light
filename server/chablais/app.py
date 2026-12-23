@@ -584,10 +584,11 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         """Sous-titres WebVTT relayés (même origine : la balise <track> l'exige)."""
         url = req.query.get("u", "")
         host = (urlsplit(url).hostname or "") if url.startswith("https://") else ""
-        if not host.endswith(YT_HOSTS):
+        if not host.endswith(YT_HOSTS + (".rtp.pt",)):
             return web.Response(status=400)
         try:
             async with http().get(url, headers={"User-Agent": BROWSER_UA}, timeout=ClientTimeout(total=15)) as r:
+                r.raise_for_status()
                 text = await r.text()
         except Exception:
             return web.Response(status=502)
@@ -870,7 +871,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     @routes.get("/api/news/20min")
     async def api_20min(req):
         try:
-            return J(await feeds.news_20min(http()))
+            return J(await feeds.news_20min(http(), req.query.get("section", ""), int(req.query.get("limit", 12))))
         except Exception as exc:
             return J({"error": str(exc)[:200]}, status=502)
 

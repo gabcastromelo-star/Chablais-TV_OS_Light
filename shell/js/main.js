@@ -8,6 +8,7 @@ import { buildHome } from './home.js';
 import './apps/youtube.js';
 import './apps/rts.js';
 import './apps/rtp.js';
+import './apps/news20.js';
 import './apps/streaming.js';
 import './apps/videos.js';
 import './apps/media.js';

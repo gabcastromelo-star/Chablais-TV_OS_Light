@@ -48,7 +48,11 @@ dans Paramètres › Affichage. YouTube refuse souvent ses traductions automatiq
 ### Play RTS et RTP Play
 Interfaces natives : directs, à la une, émissions, thèmes, recherche, reprise. Les contenus protégés
 (films, directs RTS 1 et RTS 2) s'ouvrent dans le site Play RTS, plein écran, via Google Chrome.
-RTP signale les chaînes géo-bloquées ou chiffrées.
+RTP signale les chaînes géo-bloquées ou chiffrées. Les sous-titres portugais sont proposés pour les épisodes qui en ont.
+
+### 20 Minutes
+Actualités romandes par rubrique (à la une, Suisse, monde, sports…). Un article s'ouvre en mode lecture ; « Web complet »
+ouvre la vraie page. Le widget de l'accueil ouvre les mêmes articles.
 
 ### Netflix, Disney+, Sunrise TV, Spotify
 Sites officiels plein écran dans **Google Chrome**, qui fournit le module de lecture protégée (Widevine).

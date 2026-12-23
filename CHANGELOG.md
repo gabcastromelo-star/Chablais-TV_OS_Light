@@ -12,6 +12,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Num
   un bouton « Ordre d'origine ». Remplace les applications épinglées ; l'ordre déjà choisi est gardé.
 - **YouTube** : langue du son au choix dans le lecteur pour les vidéos doublées (bouton « Audio »).
 - **Paramètres › Affichage › Sous-titres** : affichage automatique et langue, taille, couleur, fond, avec un aperçu.
+- **20 Minutes** : nouvelle application (rubriques, articles en mode lecture), reliée au widget de l'accueil.
+- **RTP Play** : sous-titres portugais dans le lecteur pour les épisodes qui en ont.
 
 ### Modifié
 - Nouveaux logos de YouTube, de Netflix, de RTS, de RTP Play, de Sunrise TV et de Disney+ sur l'accueil.
@@ -25,6 +27,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Num
   présents aussi en 1080p sur Play RTS ; un message prévient quand YouTube refuse une traduction automatique.
 - **YouTube** : « Lecture impossible » au lancement (flux refusés les premières secondes) et vidéo doublée lue dans une
   langue au hasard au lieu de l'originale.
+- **RTP Play** : le lecteur essayait un vieux programme de démonstration au lieu de l'épisode ; les épisodes chiffrés sont
+  maintenant annoncés comme tels, avec RTP Play dans Chrome.
 - **Installateur** : la langue choisie traduit enfin l'installateur (français, anglais, allemand, italien, portugais) et
   s'applique au système et au navigateur. L'interface de la TV reste en français.
 

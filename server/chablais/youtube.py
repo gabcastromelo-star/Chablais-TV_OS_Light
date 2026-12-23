@@ -107,7 +107,7 @@ def _vtt_seconds(t: str) -> float:
 def clean_vtt(text: str) -> str:
     """Sous-titres lisibles : texte centré en bas, sans doublon. Les fichiers YouTube portent des
     positions, des couleurs et des lignes répétées (effets de contour) prévues pour son seul lecteur."""
-    out, seen = ["WEBVTT"], set()
+    out, seen, shift = ["WEBVTT"], set(), None
     # séparateur : ligne vraiment vide (les automatiques contiennent des lignes d'une seule espace)
     for block in re.split(r"\n{2,}", text.replace("\r\n", "\n")):
         lines = block.split("\n")
@@ -122,6 +122,11 @@ def clean_vtt(text: str) -> str:
         if not body or key in seen or _vtt_seconds(end) - _vtt_seconds(start) < 0.05:
             continue
         seen.add(key)
+        # RTP : certains fichiers commencent à 01:00:00 (heure de la bande de diffusion) au lieu de 0
+        if shift is None:
+            shift = _vtt_seconds(start) >= 3600
+        if shift:
+            start, end = (re.sub(r"^\d+", lambda m: f"{max(0, int(m[0]) - 1):02d}", t) for t in (start, end))
         out.append(f"{start} --> {end}\n" + "\n".join(body))
     return "\n\n".join(out) + "\n"
 

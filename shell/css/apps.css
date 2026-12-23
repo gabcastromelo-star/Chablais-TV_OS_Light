@@ -586,3 +586,14 @@ body.install-mode .topbar, body.install-mode #stage { display: none !important; 
 .app-grid .app-tile.held { background: var(--orange-ll); }
 .app-ghost { position: fixed; z-index: 999; pointer-events: none; transform: scale(1.08); transition: none; }
 body.grabbing, body.grabbing * { cursor: grabbing !important; }
+
+/* ---------------------------------------------------------------- 20 Minutes */
+.n20-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.4rem; padding-bottom: 3rem; }
+.n20-grid .wg-art { background: #fff; }
+.n20-grid .wg-art.lead { grid-column: span 2; grid-row: span 2; }
+.n20-bar { display: flex; margin-bottom: 1.6rem; }
+.n20-bar .tab { white-space: nowrap; }
+.n20-grid .wg-art.lead .wg-thumb { flex: 1; aspect-ratio: auto; min-height: 18rem; }
+.n20-grid .wg-art.lead .wg-thumb img { position: absolute; inset: 0; }
+.n20-grid .wg-art.lead .t { font-size: 1.9rem; line-height: 1.2; }
+.n20-grid .wg-art.lead small { font-size: 1.15rem; }

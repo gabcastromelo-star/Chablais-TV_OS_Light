@@ -43,7 +43,7 @@ function playEpisode(ep, prog) {
     title: prog.title, subtitle: ep.title, poster: ep.thumb,
     resolve: async () => {
       const r = await api.get('/api/rtp/episode', { path: ep.path });
-      return r.error ? r : { hls: proxied(r.hls), title: prog.title, subtitle: ep.title };
+      return r.error ? r : { hls: proxied(r.hls), title: prog.title, subtitle: ep.title, subtitles: r.subtitles };
     },
   });
 }

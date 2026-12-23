@@ -119,7 +119,7 @@ En mode `--dev`, le système est simulé (`MockSystem`) : les routes système r�
 | GET | `/api/weather` | — | météo du lieu configuré (Open-Meteo) |
 | GET | `/api/geocode` | `q` | recherche de ville |
 | GET | `/api/sports` | — | résultats et matchs (widget Sport) |
-| GET | `/api/news/20min` | — | actualités (widget 20 minutes) |
+| GET | `/api/news/20min` | `section`, `limit` | actualités (application et widget 20 Minutes) |
 
 ## Lecteurs et navigateur
 

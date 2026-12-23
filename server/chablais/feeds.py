@@ -470,10 +470,16 @@ async def sports(session) -> dict:
     return await _cached("sports", 600, make)
 
 
-async def news_20min(session) -> dict:
-    """Dernières actualités de 20 minutes (édition romande), flux RSS public."""
+NEWS_20MIN_SECTIONS = {"", "suisse", "monde", "economie", "sports", "hi-tech", "sante", "lifestyle", "faits-divers"}
+
+
+async def news_20min(session, section: str = "", limit: int = 12) -> dict:
+    """Dernières actualités de 20 Minutes (édition romande), flux RSS public par rubrique."""
+    if section not in NEWS_20MIN_SECTIONS:
+        raise ValueError("Rubrique inconnue")
+
     async def make():
-        async with session.get("https://partner-feeds.20min.ch/rss/20minutes", headers=UA, timeout=12) as r:
+        async with session.get(f"https://partner-feeds.20min.ch/rss/20minutes/{section}".rstrip("/"), headers=UA, timeout=12) as r:
             root = ET.fromstring(await r.read())
         items = []
         for it in root.iter("item"):
@@ -482,8 +488,9 @@ async def news_20min(session) -> dict:
                           "summary": _clean(it.findtext("description"))[:220],
                           "image": enc.get("url") if enc is not None and (enc.get("type") or "").startswith("image") else None,
                           "date": it.findtext("pubDate")})
-            if len(items) >= 12:
+            if len(items) >= 60:
                 break
         return {"items": items}
 
-    return await _cached("20min", 600, make)
+    data = await _cached(f"20min:{section}", 600, make)
+    return {"items": data["items"][:max(1, min(limit, 60))]}
