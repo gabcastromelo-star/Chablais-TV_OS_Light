@@ -5,7 +5,14 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Num
 
 ## [Non publié]
 
+### Modifié
+- **Navigateur** refait : accueil avec grande barre de recherche et recherches récentes, résultats en cartes Chablais OS
+  (plus jamais la page d'un moteur), encadré Wikipédia, pages d'accueil des sites en cartes, liens suivis sur place.
+- **Recherche web** : clé Tavily gratuite en option (Paramètres › Lecture). Ecosia est retiré.
+
 ### Corrigé
+- **Applications** : la première rangée n'est plus coupée en haut quand elle est sélectionnée (TV…).
+- **TV** : les logos hauts (arte, Berbere TV…) ne débordent plus de leur carte.
 - **Clavier à l'écran** : le contour orange des suggestions n'est plus coupé, et les suggestions trop longues défilent.
 
 ## [1.2.3-beta] — 2026-12-23

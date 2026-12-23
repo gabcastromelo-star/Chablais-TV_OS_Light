@@ -103,9 +103,11 @@ la croix même si elle est en mode pavé tactile.
 - **Météo** : prévisions Open-Meteo, lever et coucher du soleil. La ville se change dans l'app ou dans
   **Paramètres › Région & heure**.
 - **Horloge** : horloges du monde, alarmes, minuteur.
-- **Navigateur** : recherche (DuckDuckGo, Ecosia en secours) avec résultats lisibles à la télécommande,
-  pages en mode lecture. Si DuckDuckGo refuse la recherche intégrée, sa page de résultats s'affiche dans l'application :
-  ↑ ↓ OK pour ouvrir un lien, Retour pour revenir aux résultats. « Web complet » ouvre la vraie page en plein écran.
+- **Navigateur** : résultats, articles et pages d'accueil des sites sont affichés par Chablais OS lui-même, en cartes et
+  gros texte ; les liens se suivent à la télécommande. « Page d'origine » ouvre le vrai site en plein écran.
+  Pour chercher sur tout le web, créez une clé gratuite sur [tavily.com](https://app.tavily.com) et saisissez-la dans
+  **Paramètres › Lecture › Recherche web du Navigateur** (le clavier du téléphone permet de la coller). Sans clé, la
+  recherche se limite souvent aux articles de Wikipédia.
 - **Infos système** : processeur, mémoire, carte graphique, réseau, versions.
 
 ## 4. Projection depuis un téléphone

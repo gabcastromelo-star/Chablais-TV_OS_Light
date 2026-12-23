@@ -64,6 +64,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
                     (ROOT / "server" / ".devstate" if dev else "/var/lib/chablais"))
     data_dir.mkdir(parents=True, exist_ok=True)
     cfg = JsonStore(data_dir / "settings.json", DEFAULTS)
+    search_store = JsonStore(data_dir / "search.json", {"key": ""})
     ytlib = JsonStore(data_dir / "youtube.json", {"subscriptions": [], "history": [], "searches": []})
 
     if dev:
@@ -876,7 +877,22 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
 
     @routes.get("/api/browser/search")
     async def br_search(req):
-        return J(await feeds.web_search(http(), req.query.get("q", "")))
+        return J(await feeds.web_search(http(), req.query.get("q", ""), search_store.get("key", "")))
+
+    # clé de recherche : jamais renvoyée (la configuration, elle, est lisible par les téléphones)
+    @routes.get("/api/browser/key")
+    async def br_key(req):
+        return J({"set": bool(search_store.get("key"))})
+
+    @routes.post("/api/browser/key")
+    async def br_key_set(req):
+        key = str((await body(req)).get("key", "")).strip()
+        if key:
+            error = await feeds.check_search_key(http(), key)
+            if error:
+                return J({"ok": False, "message": error})
+        search_store.set("key", key)
+        return J({"ok": True, "set": bool(key)})
 
     @routes.get("/api/browser/read")
     async def br_read(req):
@@ -888,11 +904,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     @routes.post("/api/browser/open")
     async def br_open(req):
         b = await body(req)
-        try:
-            area = tuple(max(0, round(float(v))) for v in b["area"]) if len(b.get("area") or []) == 4 else None
-        except (TypeError, ValueError):
-            area = None
-        res = await browser.open(b.get("url", ""), b.get("name", ""), area)
+        res = await browser.open(b.get("url", ""), b.get("name", ""))
         if res.get("ok"):
             await hub.broadcast({"type": "browser_opened"}, role="shell")
         return J(res)
@@ -935,12 +947,9 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         if t in ("key", "text", "launch", "search", "backspace", "enter"):
             # input from a remote → forwarded to shells (and to an external window)
             if browser.is_open and t == "key":
-                k = data.get("key")
-                if k == "home" or (k == "back" and browser.area and not await browser.can_go_back()):
+                if data.get("key") == "home":
                     await browser.close()
                     await hub.broadcast({"type": "browser_closed"}, role="shell")
-                    if k == "back":          # la page de résultats se ferme, l'application reste
-                        return
                 else:
                     await browser.key(data.get("key"))
                     return

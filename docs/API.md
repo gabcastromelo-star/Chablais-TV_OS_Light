@@ -127,8 +127,9 @@ En mode `--dev`, le système est simulé (`MockSystem`) : les routes système r�
 |---|---|---|---|
 | POST | `/api/browser/open` | `{url, name}` | ouvre un service dans Google Chrome (`--app`) |
 | POST | `/api/browser/close` | — | ferme la fenêtre Chrome |
-| GET | `/api/browser/search` | `q` | recherche web (DuckDuckGo, puis Wikipédia) ; `blocked` : DuckDuckGo a refusé, afficher `web` avec `/api/browser/open` (`area` : `[x, y, largeur, hauteur]` pour rester dans l'interface) |
-| GET | `/api/browser/read` | `url` | page simplifiée (mode lecture) |
+| GET | `/api/browser/search` | `q` | recherche web (Tavily, DuckDuckGo) et encadré Wikipédia (`about`) ; `limited` : seulement Wikipédia |
+| GET, POST | `/api/browser/key` | `{key}` | clé Tavily : enregistrée après essai, jamais renvoyée (`set`) |
+| GET | `/api/browser/read` | `url` | page mise en forme : `blocks` (texte, images), `links` ; `portal` : page d'accueil, surtout des liens |
 
 ## Projection
 

@@ -2,9 +2,11 @@
 podcasts (Apple directory + RSS) and a reader-mode page extractor."""
 from __future__ import annotations
 
+import asyncio
 import html
 import re
 import time
+import unicodedata
 import urllib.parse
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
@@ -299,9 +301,20 @@ class _Reader(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.base, self.skip, self.cur, self.blocks = base, 0, None, []
         self.title, self.in_title, self.meta = "", False, {}
+        self.links, self.link = [], None          # liens de la page : {url, text, head, image}
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if tag == "a":
+            self._end_link()
+            href = urllib.parse.urldefrag(urllib.parse.urljoin(self.base, (a.get("href") or "").strip()))[0]
+            if not self.skip and href.startswith("http"):
+                self.link = {"url": href, "text": "", "head": "", "image": None, "in_head": False}
+        elif self.link and tag in ("h1", "h2", "h3", "h4"):
+            self.link["in_head"] = True
+        elif self.link and tag == "img" and not self.link["image"]:
+            src = urllib.parse.urljoin(self.base, a.get("data-src") or a.get("src") or "")
+            self.link["image"] = src if src.startswith("http") and not src.endswith(".svg") else None
         if tag in self.SKIP:
             self.skip += 1
         elif tag == "title":
@@ -317,7 +330,16 @@ class _Reader(HTMLParser):
         elif not self.skip and tag == "br" and self.cur:
             self.cur["text"] += "\n"
 
+    def _end_link(self):
+        if self.link:
+            self.links.append(self.link)
+            self.link = None
+
     def handle_endtag(self, tag):
+        if tag == "a":
+            self._end_link()
+        elif self.link and tag in ("h1", "h2", "h3", "h4"):
+            self.link["in_head"] = False
         if tag in self.SKIP:
             self.skip = max(0, self.skip - 1)
         elif tag == "title":
@@ -329,10 +351,45 @@ class _Reader(HTMLParser):
             self.cur = None
 
     def handle_data(self, data):
+        if self.link and not self.skip:
+            self.link["text"] += " " + data
+            if self.link["in_head"]:
+                self.link["head"] += " " + data
         if self.in_title:
             self.title += data
         elif self.cur is not None and not self.skip:
             self.cur["text"] += data
+
+
+def _page_links(p: _Reader, page_url: str) -> tuple[list[dict], bool]:
+    """Liens qui mènent à un vrai contenu (titres d'articles), sans les menus ni les doublons ; et
+    la page est-elle un accueil ou une rubrique (surtout des liens, peu de texte à lire) ?"""
+    host = (urllib.parse.urlsplit(page_url).hostname or "").removeprefix("www.")
+    here, seen, out = urllib.parse.urldefrag(page_url)[0].rstrip("/"), {}, []
+    for ln in p.links:
+        text = _clean(ln["head"]) or _clean(ln["text"])
+        url = ln["url"].rstrip("/")
+        if url == here:
+            continue
+        if url in seen:                                  # vignette et titre sont souvent deux liens séparés
+            known = seen[url]
+            known["image"] = known["image"] or ln["image"]
+            known["head"] = known["head"] or bool(ln["head"].strip())
+            if len(known["title"]) < 18 <= len(text):
+                known["title"] = text[:140]
+            continue
+        site = (urllib.parse.urlsplit(url).hostname or "").removeprefix("www.")
+        seen[url] = {"url": ln["url"], "title": text[:140], "image": ln["image"], "site": site if site != host else "",
+                     "head": bool(ln["head"].strip())}
+        out.append(seen[url])
+    out = [x for x in out if len(x["title"]) >= 18 and " " in x["title"]
+           and not re.match(r"(aller|passer|retour|voir plus|voir tou\w+|skip) ", x["title"], re.I)]
+    path = [x for x in urllib.parse.urlsplit(page_url).path.split("/") if x]
+    text = sum(len(b["text"]) for b in p.blocks if b["type"] == "p")
+    good = [x for x in out if x["image"] or x["head"]]
+    long = [x for x in out if x in good or len(x["title"]) >= 32]
+    portal = len(long) >= 8 and (text < 1500 or len(path) == 0 or (len(path) == 1 and len(path[0]) < 14))
+    return [{k: v for k, v in x.items() if k != "head"} for x in (long[:48] if portal else good[:12])], portal
 
 
 async def read_page(session, url):
@@ -346,69 +403,152 @@ async def read_page(session, url):
     p.feed(text)
     imgs = [b for b in p.blocks if b["type"] == "img"][:12]
     keep = [b for b in p.blocks if b["type"] != "img" or b in imgs]
+    links, portal = _page_links(p, final)
     return {"url": final, "title": (p.meta.get("og:title") or p.title).strip(),
             "site": p.meta.get("og:site_name") or urllib.parse.urlparse(final).netloc,
             "image": p.meta.get("og:image"), "description": p.meta.get("og:description") or
-            p.meta.get("description", ""), "blocks": keep}
+            p.meta.get("description", ""), "blocks": keep, "links": links, "portal": portal}
 
 
 # --------------------------------------------------------------------------- recherche web
 SEARCH_UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
              "Accept-Language": "fr-CH,fr;q=0.9,en;q=0.6"}
+TAVILY = "https://api.tavily.com/search"
+_paused: dict = {}          # moteur qui a refusé une demande -> heure à partir de laquelle le solliciter à nouveau
+
+
+class _Refused(Exception):
+    """Le moteur limite les demandes : on le laisse tranquille un moment (jamais de contournement)."""
 
 
 def _clean(s: str) -> str:
-    return html.unescape(re.sub(r"<[^>]+>", "", s or "")).strip()
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", s or ""))).strip()
 
 
-async def web_search(session, q: str) -> dict:
-    """Résultats de recherche lisibles à la télécommande : DuckDuckGo (version HTML, analysée ici
-    plutôt qu'affichée telle quelle), puis Wikipédia si DuckDuckGo refuse la requête.
+def _result(title, url, snippet):
+    host = (urllib.parse.urlsplit(url).hostname or "").removeprefix("www.")
+    return {"title": _clean(title) or host, "url": url, "site": host, "snippet": _clean(snippet)[:320]}
 
-    DuckDuckGo prend souvent le serveur de l'OS pour un robot et renvoie une vérification (code 202)
-    au lieu des résultats. On ne la contourne pas : `blocked` dit à l'interface d'afficher `web`, la
-    vraie page de résultats, avec le navigateur de l'OS dans la zone de l'application."""
+
+async def _tavily(session, q: str, key: str, limit: int = 15) -> list[dict]:
+    """API de recherche Tavily : avec la clé gratuite de l'utilisateur, sinon l'accès officiel sans clé (très limité)."""
+    auth = {"Authorization": f"Bearer {key}"} if key else {"X-Tavily-Access-Mode": "keyless"}
+    async with session.post(TAVILY, json={"query": q, "max_results": limit}, headers={**UA, **auth}, timeout=12) as r:
+        if r.status in (401, 403, 429, 432, 433):
+            raise _Refused(r.status)
+        r.raise_for_status()
+        d = await r.json(content_type=None)
+    return [_result(x.get("title"), x["url"], x.get("content")) for x in d.get("results", [])
+            if str(x.get("url", "")).startswith("http")]
+
+
+async def check_search_key(session, key: str) -> str:
+    """Essaie la clé ; renvoie le problème à afficher, ou une chaîne vide si elle fonctionne."""
+    try:
+        await _tavily(session, "Thonon-les-Bains", key, 1)
+    except _Refused as e:
+        return "Clé refusée : vérifiez qu'elle est complète" if e.args[0] in (401, 403) else "Quota de la clé épuisé"
+    except Exception:                                    # noqa: BLE001 — réseau, service en panne
+        return "Service de recherche injoignable"
+    _paused.pop("Tavily", None)
+    _found.clear()
+    return ""
+
+
+async def _duckduckgo(session, q: str) -> list[dict]:
+    async with session.get("https://html.duckduckgo.com/html/", params={"q": q, "kl": "ch-fr"},
+                           headers=SEARCH_UA, timeout=8) as r:
+        if r.status != 200:                              # 202 : vérification « êtes-vous un robot »
+            raise _Refused(r.status)
+        page = await r.text()
+    out = []
+    for block in re.split(r'<div class="result results_links', page)[1:]:
+        a = re.search(r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', block, re.S)
+        if not a:
+            continue
+        href = html.unescape(a.group(1))
+        if "uddg=" in href:
+            href = urllib.parse.parse_qs(urllib.parse.urlsplit(href).query).get("uddg", [""])[0]
+        if not href.startswith("http") or "duckduckgo.com/y.js" in href:      # publicités
+            continue
+        sn = re.search(r'class="result__snippet"[^>]*>(.*?)</a>', block, re.S)
+        out.append(_result(a.group(2), href, sn.group(1) if sn else ""))
+    return out[:20]
+
+
+async def _wikipedia(session, q: str) -> list[dict]:
+    async with session.get("https://fr.wikipedia.org/w/api.php", params={
+            "action": "query", "generator": "search", "gsrsearch": q, "gsrlimit": 8, "prop": "pageimages|extracts",
+            "exintro": 1, "explaintext": 1, "exchars": 420, "exlimit": "max", "piprop": "thumbnail",
+            "pithumbsize": 500, "format": "json"}, headers=UA, timeout=8) as r:
+        r.raise_for_status()
+        d = await r.json()
+    pages = sorted(d.get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
+    return [{**_result(p["title"], "https://fr.wikipedia.org/wiki/" + urllib.parse.quote(p["title"].replace(" ", "_")), ""),
+             "snippet": _clean(p.get("extract")), "image": (p.get("thumbnail") or {}).get("source")} for p in pages]
+
+
+def _words(s: str) -> set[str]:
+    s = unicodedata.normalize("NFD", s.lower())
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    return {w for w in re.findall(r"\w+", s) if len(w) > 2 and w not in ("les", "des", "une", "aux", "sur", "the")}
+
+
+def _about(q: str, wiki: list[dict]) -> dict | None:
+    """Article Wikipédia qui parle vraiment du sujet (mêmes mots dans le titre et la recherche), pour l'encadré."""
+    asked = _words(q)
+    for p in wiki[:3]:
+        title = _words(re.sub(r"\(.*?\)", "", p["title"]))
+        if asked and title and p["snippet"] and (asked <= title or title <= asked):
+            return p
+    return None
+
+
+_found: dict = {}
+
+
+async def web_search(session, q: str, key: str = "") -> dict:
+    """Résultats affichés par l'interface de Chablais OS (jamais la page d'un moteur).
+
+    `limited` : aucun moteur n'a répondu, il ne reste que les articles de Wikipédia."""
     q = (q or "").strip()[:200]
     if not q:
-        return {"query": q, "results": [], "engine": "", "blocked": False, "web": ""}
-    results, blocked = [], False
-    web = "https://duckduckgo.com/?" + urllib.parse.urlencode({"q": q, "kl": "ch-fr"})
-    try:
-        async with session.post("https://html.duckduckgo.com/html/", data={"q": q, "kl": "ch-fr"},
-                                headers=SEARCH_UA, timeout=8) as r:
-            blocked = r.status != 200
-            page = "" if blocked else await r.text()
-        for block in re.split(r'<div class="result results_links', page)[1:]:
-            a = re.search(r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', block, re.S)
-            if not a:
+        return {"query": q, "results": [], "engine": "", "about": None, "limited": False}
+    hit = _found.get(q.lower())
+    if hit and time.time() - hit[0] < 900:
+        return hit[1]
+
+    async def web():
+        engines = (("Tavily", lambda: _tavily(session, q, key)), ("DuckDuckGo", lambda: _duckduckgo(session, q)))
+        for name, ask in engines:
+            if time.time() < _paused.get(name, 0):
                 continue
-            href = html.unescape(a.group(1))
-            if "uddg=" in href:
-                href = urllib.parse.unquote(urllib.parse.parse_qs(urllib.parse.urlsplit(href).query).get("uddg", [""])[0])
-            if not href.startswith("http") or "duckduckgo.com/y.js" in href:      # publicités
+            try:
+                res = await ask()
+            except _Refused:
+                _paused[name] = time.time() + 900
                 continue
-            sn = re.search(r'class="result__snippet"[^>]*>(.*?)</a>', block, re.S)
-            results.append({"title": _clean(a.group(2)), "url": href, "site": urllib.parse.urlsplit(href).hostname or "",
-                            "snippet": _clean(sn.group(1)) if sn else ""})
-            if len(results) >= 20:
-                break
-    except Exception:
-        results = []
+            except Exception:                            # noqa: BLE001 — réseau, page inattendue
+                continue
+            if res:
+                return res, name
+        return [], ""
+
+    async def wikipedia():
+        try:
+            return await _wikipedia(session, q)
+        except Exception:                                # noqa: BLE001
+            return []
+
+    (results, engine), wiki = await asyncio.gather(web(), wikipedia())
+    about = _about(q, wiki)
+    out = {"query": q, "results": results or [p for p in wiki if p is not about],
+           "engine": engine or ("Wikipédia" if wiki else ""), "about": about, "limited": not results}
     if results:
-        return {"query": q, "results": results, "engine": "DuckDuckGo", "blocked": False, "web": web}
-    # repli : Wikipédia en français
-    try:
-        async with session.get("https://fr.wikipedia.org/w/api.php", params={
-                "action": "query", "list": "search", "srsearch": q, "format": "json", "srlimit": 15},
-                headers=UA, timeout=15) as r:
-            d = await r.json()
-        for it in d.get("query", {}).get("search", []):
-            t = it.get("title", "")
-            results.append({"title": t, "url": "https://fr.wikipedia.org/wiki/" + urllib.parse.quote(t.replace(" ", "_")),
-                            "site": "fr.wikipedia.org", "snippet": _clean(it.get("snippet"))})
-    except Exception:
-        pass
-    return {"query": q, "results": results, "engine": "Wikipédia" if results else "", "blocked": blocked, "web": web}
+        if len(_found) > 100:
+            _found.clear()
+        _found[q.lower()] = (time.time(), out)
+    return out
 
 
 # --------------------------------------------------------------------------- sport et actualités
@@ -428,7 +568,6 @@ async def _cached(key, ttl, make):
 
 async def sports(session) -> dict:
     """Derniers résultats et matchs en cours (football), via l'API publique d'ESPN."""
-    import asyncio
     import datetime as dt
 
     sem = asyncio.Semaphore(8)

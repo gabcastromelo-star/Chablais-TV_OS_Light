@@ -79,7 +79,7 @@
 .tv-cat.selected { background: var(--grad-green); color: #fff; }
 .tv-cat.is-focused { box-shadow: 0 0 0 .2rem var(--orange); }
 .tv-card { padding: 1rem; border-radius: var(--r-lg); text-align: left; border: 0; display: flex; flex-direction: column; gap: .3rem; }
-.tv-logo { aspect-ratio: 16/10; border-radius: var(--r-md); background: #fff; display: grid; place-items: center; margin-bottom: .5rem; overflow: hidden; font-weight: 800; font-size: 1.8rem; color: var(--green-d); }
+.tv-logo { aspect-ratio: 16/10; border-radius: var(--r-md); background: #fff; display: grid; grid-template: 100% / 100%; place-items: center; margin-bottom: .5rem; overflow: hidden; font-weight: 800; font-size: 1.8rem; color: var(--green-d); }
 .tv-logo img { max-width: 70%; max-height: 70%; object-fit: contain; }
 .tv-card .t { font-weight: 700; font-size: 1.08rem; }
 .tv-card .s { font-size: .92rem; }
@@ -155,8 +155,6 @@
 .bm-ico { position: relative; width: 4rem; height: 4rem; border-radius: 1.1rem; background: var(--grad-green); display: grid; place-items: center; margin-bottom: .6rem; color: #fff; font-weight: 800; font-size: 1.6rem; overflow: hidden; }
 .bm-ico img { position: absolute; width: 2.4rem; height: 2.4rem; z-index: 1; background: #fff; border-radius: .5rem; padding: .2rem; }
 .bm-card .t { font-weight: 700; font-size: 1.2rem; }
-.br-tip { display: flex; gap: 1.2rem; align-items: center; padding: 1.4rem 1.6rem; border-radius: var(--r-lg); margin-top: 2rem; max-width: 80rem; }
-.br-tip > div:first-child { width: 3rem; color: var(--green); flex: none; }
 .reader { max-width: 78rem; margin: 0 auto; font-size: 1.45rem; line-height: 1.65; color: var(--ink); padding-bottom: 6rem; }
 .reader-head { display: flex; align-items: flex-end; gap: 2rem; margin-bottom: 1.4rem; }
 .reader h1 { font-size: 2.6rem; line-height: 1.15; margin: .6rem 0 0; letter-spacing: -.02em; }
@@ -464,14 +462,42 @@ body.install-mode .topbar, body.install-mode #stage { display: none !important; 
 /* bibliothèque de photos (fond d'écran) */
 .wp-tabs { gap: .8rem; margin: .8rem 0 1.2rem; }
 
-/* navigateur : résultats de recherche */
-.sr-head { display: flex; align-items: center; justify-content: space-between; padding: 0 .4rem; }
-.sr-head .btn { margin: .4rem 0 .8rem .8rem; }
-.web-zone { display: grid; place-items: center; background: #fff; border: 1px solid #e1eae4; }
-.sr-engine { margin: .2rem 0 1rem; }
-.sr-item .lead img { width: 1.8rem; height: 1.8rem; border-radius: .4rem; }
-.sr-item .txt .s { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.sr-item .sr-site { color: var(--green-dd); font-weight: 600; -webkit-line-clamp: 1; }
+/* navigateur : accueil, résultats, liens d'une page */
+.app:has(.app-body > .br-home:not(.hidden)) .br-field { display: none; }
+.br-field { width: 34rem; }
+.br-hero { display: flex; flex-direction: column; align-items: center; gap: 1.6rem; padding: 3rem 0 2.4rem; }
+.br-hero h2 { margin: 0; font-size: 2.6rem; font-weight: 750; letter-spacing: -.02em; }
+.br-search { display: flex; align-items: center; gap: 1.2rem; width: min(56rem, 100%); height: 5rem; padding: 0 1.8rem; border: 0; border-radius: 99rem; background: #fff; box-shadow: var(--glass-shadow); color: var(--ink-3); font-size: 1.4rem; font-weight: 500; }
+.br-search svg { width: 1.8rem; height: 1.8rem; color: var(--green-d); display: block; }
+.br-recent { display: flex; flex-wrap: wrap; gap: .9rem; }
+.br-recent .chip { background: #fff; }
+.search-res { display: grid; grid-template-columns: minmax(0, 1fr) 26rem; gap: 2rem; align-items: start; }
+.search-res:has(> :only-child) { grid-template-columns: 1fr; }
+.sr-main { display: flex; flex-direction: column; gap: 1rem; }
+.sr-card { display: block; width: 100%; padding: 1.1rem 1.5rem 1.2rem; border: 0; border-radius: var(--r-lg); text-align: left; }
+.sr-from { display: flex; align-items: center; gap: .6rem; color: var(--green-dd); font-size: .95rem; font-weight: 600; }
+.sr-from img { width: 1.3rem; height: 1.3rem; border-radius: .3rem; flex: none; }
+.sr-card .t { margin: .3rem 0 .25rem; font-size: 1.35rem; font-weight: 700; line-height: 1.25; }
+.sr-card .s { color: var(--ink-2); font-size: 1.05rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sr-note { display: flex; align-items: center; gap: 1.2rem; padding: 1.1rem 1.5rem; border-radius: var(--r-lg); font-size: 1.05rem; }
+.sr-note svg { width: 1.8rem; height: 1.8rem; color: var(--orange); display: block; }
+.sr-side { display: flex; flex-direction: column; gap: 1.2rem; }
+.sr-about { display: block; padding: 0; border: 0; border-radius: var(--r-lg); overflow: hidden; text-align: left; }
+.sr-about .pic { height: 13rem; background: var(--green-ll); }
+.sr-about .pic img { width: 100%; height: 100%; object-fit: cover; }
+.sr-about .txt { padding: 1.2rem 1.4rem 1.3rem; }
+.sr-about .t { font-size: 1.4rem; font-weight: 750; }
+.sr-about .s { margin: .4rem 0 .8rem; color: var(--ink-2); font-size: 1.05rem; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.sr-about .more { color: var(--green-dd); font-size: 1rem; font-weight: 700; }
+.reader.portal { max-width: none; font-size: 1rem; line-height: 1.4; }
+.rd-more { font-size: 1rem; line-height: 1.4; }
+.rd-link { padding: 0 0 1.1rem; border: 0; border-radius: var(--r-lg); overflow: hidden; text-align: left; display: flex; flex-direction: column; }
+.rd-pic { width: 100%; aspect-ratio: 16/9; background: var(--green-ll); display: grid; grid-template: 100% / 100%; place-items: center; margin-bottom: .9rem; overflow: hidden; }
+.rd-pic img { width: 100%; height: 100%; object-fit: cover; }
+.rd-pic img[src*="s2/favicons"] { width: 3rem; height: 3rem; border-radius: .6rem; }
+.rd-link .t { padding: 0 1.2rem; font-size: 1.15rem; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.rd-link .s { padding: .3rem 1.2rem 0; }
+
 .wg-set { gap: .7rem; cursor: default; } .wg-set .txt { flex: 1; } .wg-set.off .txt { opacity: .5; } .wg-set .btn.icon[disabled] { opacity: .3; }
 
 /* Projection */

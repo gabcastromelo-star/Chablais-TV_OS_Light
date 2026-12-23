@@ -267,7 +267,8 @@ os.register({
           h('div.list', {}, toggleRow({ title: 'Horloge 24 heures', ico: 'clock', value: os.config.clock_24h, onChange: (v) => save({ clock_24h: v }) }),
             toggleRow({ title: 'Navigation Apple Remote', sub: 'Dans les menus : + / − = ↑ ↓, ◀◀ ▶▶ = ← →, ▶‖ = OK, Menu = retour', ico: 'remote', value: os.config.apple_remote_nav ?? !os.state.dev, onChange: (v) => save({ apple_remote_nav: v }) })));
       },
-      playback() {
+      async playback() {
+        const key = (await api.get('/api/browser/key').catch(() => ({}))).set;
         return h('div.list', {},
           item('external', 'Ouverture rapide de Netflix, Disney+…', os.config.browser_warm === false ? 'Désactivée : Google Chrome démarre à chaque ouverture'
             : 'Google Chrome reste prêt en arrière-plan (environ 150 Mo de mémoire)', h('div.toggle' + (os.config.browser_warm === false ? '' : '.on')),
@@ -279,6 +280,15 @@ os.register({
           item('tv', 'Playlist TV (M3U)', os.config.iptv_playlist, null, () => {
             const input = h('input', { value: os.config.iptv_playlist });
             openKeyboard(input, { label: 'URL M3U', onSubmit: async (v) => { if (v) { await save({ iptv_playlist: v }, 'Playlist enregistrée'); select('playback'); } } });
+          }),
+          item('search', 'Recherche web du Navigateur', key ? 'Clé Tavily enregistrée' : 'Sans clé : résultats limités. Clé gratuite sur tavily.com, à saisir ici ou depuis le téléphone', null, async () => {
+            if (key && !(await confirm('Remplacer la clé ?', 'La clé enregistrée sera remplacée par celle que vous saisissez.'))) return;
+            openKeyboard(h('input'), { label: 'Clé Tavily', onSubmit: async (v) => {
+              if (!v) return;
+              const r = await api.post('/api/browser/key', { key: v }).catch((e) => ({ message: e.message }));
+              toast(r.ok ? 'Clé enregistrée : la recherche web est active' : r.message, { ico: r.ok ? 'check' : 'info' });
+              if (r.ok) select('playback');
+            } });
           }),
           item('radio', 'Pays des radios', os.config.radio_country, null, async () => {
             const pick = await choose('Pays des radios', [['FR', 'France'], ['CH', 'Suisse'], ['BE', 'Belgique'], ['CA', 'Canada'], ['PT', 'Portugal'], ['GB', 'Royaume-Uni'], ['US', 'États-Unis']].map(([value, label]) => ({ value, label })), { current: os.config.radio_country });

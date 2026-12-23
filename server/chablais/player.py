@@ -86,7 +86,6 @@ class ExternalBrowser:
         # Ouvrir Disney+ = une fenêtre de plus (≈0,1 s) ; quitter = fermer la fenêtre.
         self.warm_proc = None
         self.target = None           # fenêtre ouverte dans le Chrome prêt (id CDP)
-        self.area = None             # zone (x, y, largeur, hauteur) dans l'interface ; None = plein écran
         self.keep_warm = False       # réglage « Ouverture rapide » (activé par le serveur au démarrage)
         self.on_closed = on_closed      # rappel quand la fenêtre se ferme (coin actif, plantage…)
         self.binary = next((b for b in ("google-chrome-stable", "google-chrome", "chromium", "chromium-browser")
@@ -100,13 +99,9 @@ class ExternalBrowser:
     def available(self):
         return bool(self.binary) and not self.dev and os.name == "posix"
 
-    def _box(self) -> tuple[int, int, int, int]:
-        return self.area or (0, 0, *screen_size())
-
-    def _args(self, x: int, y: int, w: int, h: int) -> list[str]:
-        full = [] if self.area else ["--start-fullscreen", "--kiosk"]
-        return [self.binary, f"--user-data-dir={self.PROFILE}", *full,
-                f"--window-position={x},{y}", f"--window-size={w},{h}", "--force-device-scale-factor=1",
+    def _args(self, w: int, h: int) -> list[str]:
+        return [self.binary, f"--user-data-dir={self.PROFILE}", "--start-fullscreen", "--kiosk",
+                "--window-position=0,0", f"--window-size={w},{h}", "--force-device-scale-factor=1",
                 "--no-first-run", "--no-default-browser-check", "--disable-infobars",
                 "--disable-session-crashed-bubble", "--autoplay-policy=no-user-gesture-required",
                 "--password-store=basic", "--lang=fr", "--hide-scrollbars",
@@ -127,12 +122,11 @@ class ExternalBrowser:
             return
         if self.proc and self.proc.returncode is None:      # une fenêtre « à froid » tient le profil
             return
-        self.area = None             # rien d'ouvert : prochaine fenêtre en plein écran par défaut
         forget_window_placement(self.PROFILE)
         forget_passwords(self.PROFILE)
         try:
             self.warm_proc = await asyncio.create_subprocess_exec(
-                *self._args(0, 0, *screen_size()), f"--remote-debugging-port={CDP_PORT}", "--remote-debugging-address=127.0.0.1",
+                *self._args(*screen_size()), f"--remote-debugging-port={CDP_PORT}", "--remote-debugging-address=127.0.0.1",
                 "--no-startup-window",
                 stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL, env=self._env())
         except OSError:
@@ -177,7 +171,7 @@ class ExternalBrowser:
     async def _open_warm(self, url: str) -> bool:
         if not (self.warm_proc and self.warm_proc.returncode is None):
             return False
-        x, y, w, h = self._box()
+        w, h = screen_size()
         before = await self._targets()
         if before is None:
             return False
@@ -186,7 +180,7 @@ class ExternalBrowser:
             # --app transmet la demande au Chrome déjà ouvert (même profil) puis se termine ;
             # pas de démarrage à froid. Une fenêtre créée par CDP serait un Chrome normal.
             p = await asyncio.create_subprocess_exec(
-                *self._args(*self._box()), f"--app={url}",
+                *self._args(*screen_size()), f"--app={url}",
                 stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL, env=self._env())
             try:
                 await asyncio.wait_for(p.wait(), 8)
@@ -206,7 +200,7 @@ class ExternalBrowser:
             try:
                 win = await self._cdp("Browser.getWindowForTarget", {"targetId": tid})
                 await self._cdp("Browser.setWindowBounds", {"windowId": win["windowId"],
-                                "bounds": {"left": x, "top": y, "width": w, "height": h}})
+                                "bounds": {"left": 0, "top": 0, "width": w, "height": h}})
             except Exception:                            # noqa: BLE001 — xdotool recale ensuite
                 pass
         except Exception:                                # noqa: BLE001 — Chrome pas encore prêt
@@ -230,10 +224,8 @@ class ExternalBrowser:
                     await self.on_closed()
 
     # ------------------------------------------------------------ ouverture / fermeture
-    async def open(self, url: str, name: str = "", area=None) -> dict:
-        """area : (x, y, largeur, hauteur) pour rester dans l'interface, sous l'en-tête de l'application."""
+    async def open(self, url: str, name: str = "") -> dict:
         await self.close(rewarm=False)     # sinon deux démarrages se disputeraient le même profil
-        self.area = area
         if not self.available:
             return {"ok": False, "simulated": True}
         env = self._env()
@@ -244,14 +236,12 @@ class ExternalBrowser:
                 self.warm_proc = None
             forget_window_placement(self.PROFILE)
             self.proc = await asyncio.create_subprocess_exec(
-                *self._args(*self._box()), f"--app={url}",
-                f"--remote-debugging-port={CDP_PORT}", "--remote-debugging-address=127.0.0.1",
+                *self._args(*screen_size()), f"--app={url}",
                 stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL, env=env)
             proc = self.proc
             asyncio.create_task(self._fit(proc, env))
             asyncio.create_task(self._watch(proc))
-        # dans l'interface, l'en-tête et le bouton Fermer restent visibles : pas de coin « Quitter »
-        corner = None if area else shutil.which("chablais-corner")
+        corner = shutil.which("chablais-corner")
         if corner:
             label = name or service_name(url)
             self.corner = await asyncio.create_subprocess_exec(
@@ -263,7 +253,7 @@ class ExternalBrowser:
         (liseré en bas et à droite) : on recale position et taille dès qu'elle apparaît."""
         if not shutil.which("xdotool"):
             return
-        x, y, w, h = self._box()
+        w, h = screen_size()
         for delay in delays:
             await asyncio.sleep(delay)
             if proc.returncode is not None:
@@ -271,7 +261,7 @@ class ExternalBrowser:
             try:
                 p = await asyncio.create_subprocess_exec(
                     "xdotool", "search", "--onlyvisible", "--pid", str(proc.pid),
-                    "windowmove", "%@", str(x), str(y), "windowsize", "%@", str(w), str(h),
+                    "windowmove", "%@", "0", "0", "windowsize", "%@", str(w), str(h),
                     stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL, env=env)
                 await asyncio.wait_for(p.wait(), 5)
             except (OSError, asyncio.TimeoutError):
@@ -332,23 +322,12 @@ class ExternalBrowser:
     def is_open(self) -> bool:
         return bool(self.target or (self.proc and self.proc.returncode is None))
 
-    async def can_go_back(self) -> bool:
-        """Une page a-t-elle été ouverte depuis les résultats ? (Retour y revient avant de fermer)"""
-        try:
-            async with ClientSession(timeout=ClientTimeout(total=3)) as s:
-                async with s.get(f"http://127.0.0.1:{CDP_PORT}/json/list") as r:
-                    pages = [t for t in await r.json() if t.get("type") == "page"]
-            url = next((t["url"] for t in pages if t["id"] == self.target or not self.target), "")
-        except Exception:                                # noqa: BLE001 — Chrome occupé
-            return False
-        return bool(url) and not re.match(r"https://(\w+\.)?(duckduckgo\.com|ecosia\.org)/", url)
-
     async def key(self, key: str):
         """Forward remote keys to the external window with xdotool."""
         if not (self.is_open and shutil.which("xdotool")):
             return
         keymap = {"up": "Up", "down": "Down", "left": "Left", "right": "Right", "ok": "Return",
-                  "back": "alt+Left" if self.area else "Escape", "scrollup": "Page_Up", "scrolldown": "Page_Down",
+                  "back": "Escape", "scrollup": "Page_Up", "scrolldown": "Page_Down",
                   "playpause": "space", "fwd": "Right", "rew": "Left", "next": "shift+n",
                   "fullscreen": "f", "mute": "m", "tab": "Tab", "shifttab": "shift+Tab"}
         if key in keymap:
