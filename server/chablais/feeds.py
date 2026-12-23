@@ -363,20 +363,21 @@ def _clean(s: str) -> str:
 
 async def web_search(session, q: str) -> dict:
     """Résultats de recherche lisibles à la télécommande : DuckDuckGo (version HTML, analysée ici
-    plutôt qu'affichée telle quelle), puis Bing (flux RSS public), puis Wikipédia.
+    plutôt qu'affichée telle quelle), puis Wikipédia si DuckDuckGo refuse la requête.
 
     DuckDuckGo prend souvent le serveur de l'OS pour un robot et renvoie une vérification (code 202)
-    au lieu des résultats. On ne la contourne pas : le moteur suivant prend le relais, et les résultats
-    s'affichent toujours dans l'interface. `web` : la vraie page de résultats, ouverte à la demande."""
+    au lieu des résultats. On ne la contourne pas : `blocked` dit à l'interface d'afficher `web`, la
+    vraie page de résultats, avec le navigateur de l'OS dans la zone de l'application."""
     q = (q or "").strip()[:200]
     if not q:
-        return {"query": q, "results": [], "engine": "", "web": ""}
-    results = []
+        return {"query": q, "results": [], "engine": "", "blocked": False, "web": ""}
+    results, blocked = [], False
     web = "https://duckduckgo.com/?" + urllib.parse.urlencode({"q": q, "kl": "ch-fr"})
     try:
         async with session.post("https://html.duckduckgo.com/html/", data={"q": q, "kl": "ch-fr"},
                                 headers=SEARCH_UA, timeout=8) as r:
-            page = await r.text() if r.status == 200 else ""
+            blocked = r.status != 200
+            page = "" if blocked else await r.text()
         for block in re.split(r'<div class="result results_links', page)[1:]:
             a = re.search(r'class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', block, re.S)
             if not a:
@@ -394,23 +395,8 @@ async def web_search(session, q: str) -> dict:
     except Exception:
         results = []
     if results:
-        return {"query": q, "results": results, "engine": "DuckDuckGo", "web": web}
-    # 1er repli : Bing, par son flux RSS
-    try:
-        async with session.get("https://www.bing.com/search", params={
-                "q": q, "format": "rss", "setlang": "fr", "cc": "CH", "mkt": "fr-CH", "count": "20"},
-                headers=SEARCH_UA, timeout=8) as r:
-            page = await r.text() if r.status == 200 else ""
-        for block in re.findall(r"<item>(.*?)</item>", page, re.S)[:20]:
-            it = {k: html.unescape(_clean(v)) for k, v in re.findall(r"<(title|link|description)>(.*?)</\1>", block, re.S)}
-            if it.get("title") and it.get("link", "").startswith("http"):
-                results.append({"title": it["title"], "url": it["link"], "snippet": it.get("description", ""),
-                                "site": urllib.parse.urlsplit(it["link"]).hostname or ""})
-    except Exception:
-        results = []
-    if results:
-        return {"query": q, "results": results, "engine": "Bing", "web": web}
-    # 2e repli : Wikipédia en français
+        return {"query": q, "results": results, "engine": "DuckDuckGo", "blocked": False, "web": web}
+    # repli : Wikipédia en français
     try:
         async with session.get("https://fr.wikipedia.org/w/api.php", params={
                 "action": "query", "list": "search", "srsearch": q, "format": "json", "srlimit": 15},
@@ -422,7 +408,7 @@ async def web_search(session, q: str) -> dict:
                             "site": "fr.wikipedia.org", "snippet": _clean(it.get("snippet"))})
     except Exception:
         pass
-    return {"query": q, "results": results, "engine": "Wikipédia" if results else "", "web": web}
+    return {"query": q, "results": results, "engine": "Wikipédia" if results else "", "blocked": blocked, "web": web}
 
 
 # --------------------------------------------------------------------------- sport et actualités

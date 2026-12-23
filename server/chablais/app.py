@@ -888,7 +888,11 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     @routes.post("/api/browser/open")
     async def br_open(req):
         b = await body(req)
-        res = await browser.open(b.get("url", ""), b.get("name", ""))
+        try:
+            area = tuple(max(0, round(float(v))) for v in b["area"]) if len(b.get("area") or []) == 4 else None
+        except (TypeError, ValueError):
+            area = None
+        res = await browser.open(b.get("url", ""), b.get("name", ""), area)
         if res.get("ok"):
             await hub.broadcast({"type": "browser_opened"}, role="shell")
         return J(res)
@@ -931,9 +935,12 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         if t in ("key", "text", "launch", "search", "backspace", "enter"):
             # input from a remote → forwarded to shells (and to an external window)
             if browser.is_open and t == "key":
-                if data.get("key") in ("home",):
+                k = data.get("key")
+                if k == "home" or (k == "back" and browser.area and not await browser.can_go_back()):
                     await browser.close()
                     await hub.broadcast({"type": "browser_closed"}, role="shell")
+                    if k == "back":          # la page de résultats se ferme, l'application reste
+                        return
                 else:
                     await browser.key(data.get("key"))
                     return
