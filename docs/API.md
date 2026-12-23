@@ -44,6 +44,9 @@ En mode `--dev`, le système est simulé (`MockSystem`) : les routes système r�
 | GET | `/api/system/stats` | — | processeur, mémoire, températures (Infos système) |
 | GET / POST | `/api/system/volume` | `{level}`, `{delta}`, `{mute}`, `{toggle_mute}` | lit ou règle le volume (PipeWire, sinon ALSA) |
 | POST | `/api/system/power` | `{action}` : `suspend`, `hibernate`, `screen_off`, `restart_shell`, `reboot`, `poweroff` | alimentation |
+| GET | `/api/system/update/check` | — | version installée, dernière version publiée |
+| GET | `/api/system/update` | — | avancement : `state` (`idle`, `running`, `done`, `error`), `pct`, `step` |
+| POST | `/api/system/update` | — | lance la mise à jour du système (depuis la TV seulement) |
 | POST | `/api/system/update-ytdlp` | — | met yt-dlp à jour |
 | GET | `/api/network/status` | — | connexion active, adresse IP, signal |
 | GET | `/api/network/wifi` | — | réseaux Wi-Fi visibles |

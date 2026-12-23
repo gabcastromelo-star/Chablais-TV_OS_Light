@@ -180,7 +180,11 @@ au lieu des grandes ombres floues, un seul contour orange autour de l'élément 
 ## 9. Mettre à jour
 
 - **Moteur YouTube** (yt-dlp) : automatique chaque jour ; manuel dans Paramètres › Système.
-- **Chablais OS** : démarrez sur une clé USB de la nouvelle version, choisissez « Installer Chablais OS sur ce
+- **Système** : **Paramètres › Système › Mettre à jour le système**. Met à jour les logiciels Debian, puis
+  Chablais OS si une version plus récente est publiée sur GitHub (dépôt public nécessaire). Réglages et fichiers
+  sont conservés ; si la nouvelle version ne démarre pas, l'ancienne est remise en place. Le noyau et le menu de
+  démarrage ne changent qu'avec la clé USB.
+- **Avec une clé USB** : démarrez sur une clé USB de la nouvelle version, choisissez « Installer Chablais OS sur ce
   Mac », puis le disque où Chablais est installé : l'assistant propose **Mettre à jour**, qui conserve réglages,
   Wi-Fi, fichiers et préférences.
 - **Paquets Debian** : `sudo apt update && sudo apt upgrade` (accès console ou SSH).

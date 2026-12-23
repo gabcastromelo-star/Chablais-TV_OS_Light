@@ -1,0 +1,79 @@
+"""Mise à jour du système depuis Paramètres › Système.
+
+Le travail est fait par `chablais-update` (service systemd détaché, autorisé par sudoers) ;
+le serveur, qui redémarre pendant l'opération, ne fait que relire son fichier d'état.
+En mode dev, tout est simulé.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+from pathlib import Path
+
+from . import __version__
+from .system import run
+
+TOOL = "/usr/local/bin/chablais-update"
+STATE = Path("/run/chablais-update/status.json")
+DEV_STEPS = ["Recherche des mises à jour Debian", "Installation des mises à jour Debian",
+             "Téléchargement de Chablais OS", "Installation de Chablais OS", "Vérification"]
+
+
+class Updater:
+    def __init__(self, dev: bool):
+        self.dev = dev
+        self._dev_start = 0.0
+
+    async def check(self) -> dict:
+        if self.dev:
+            return {"ok": True, "current": __version__, "latest": "1.1.0", "available": True, "error": None}
+        code, out = await run(TOOL, "--check", timeout=40)
+        try:
+            return json.loads(out.strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            return {"ok": False, "current": __version__, "latest": None, "available": False,
+                    "error": "Vérification impossible"}
+
+    async def status(self) -> dict:
+        if self.dev:
+            if not self._dev_start:
+                return {"state": "idle"}
+            n = int((time.time() - self._dev_start) / 2)
+            if n >= len(DEV_STEPS):
+                return {"state": "done", "pct": 100, "step": "Système à jour", "version": "1.1.0", "packages": 12}
+            return {"state": "running", "pct": 5 + n * 20, "step": DEV_STEPS[n]}
+        try:
+            st = json.loads(STATE.read_text("utf-8"))
+        except (OSError, ValueError):
+            return {"state": "idle"}
+        # service disparu sans conclure (plantage) : c'est un échec
+        if st.get("state") == "running" and not await self._active():
+            st = json.loads(STATE.read_text("utf-8"))
+            if st.get("state") == "running":
+                st.update(state="error", step="La mise à jour s'est interrompue")
+        return st
+
+    async def _active(self) -> bool:
+        _, out = await run("systemctl", "is-active", "chablais-update.service", timeout=5)
+        return out.strip() in ("active", "activating", "deactivating")
+
+    async def start(self) -> dict:
+        if self.dev:
+            self._dev_start = time.time()
+            return {"ok": True}
+        if await self._active():
+            return {"ok": True, "message": "Mise à jour déjà en cours"}
+        since = time.time()
+        code, out = await run("sudo", "-n", TOOL, "--apply", timeout=20)
+        if code:
+            return {"ok": False, "message": "La mise à jour n'a pas pu démarrer"}
+        # le résultat d'une mise à jour précédente ne doit pas passer pour celui-ci
+        for _ in range(40):
+            try:
+                if STATE.stat().st_mtime >= since - 1:
+                    break
+            except OSError:
+                pass
+            await asyncio.sleep(0.1)
+        return {"ok": True}

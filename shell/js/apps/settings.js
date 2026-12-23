@@ -3,7 +3,7 @@ import { h } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { api, bus } from '../core/api.js';
 import { os } from '../core/os.js';
-import { spinner, toast, toggleRow, choose, confirm, openKeyboard, powerMenu, button } from '../core/ui.js';
+import { spinner, toast, modal, toggleRow, choose, confirm, openKeyboard, powerMenu, button } from '../core/ui.js';
 import { focus } from '../core/nav.js';
 import { WIDGETS, homeWidgets } from '../home.js';
 
@@ -14,6 +14,70 @@ function item(ico, title, sub, trail, onclick, cls = '') {
   return h('button.item.f' + cls, { onclick }, h('div.lead', { html: icon(ico) }),
     h('div.txt', {}, h('div.t', { text: title }), sub ? h('div.s', { text: sub }) : null),
     h('div.trail', {}, trail ?? h('span', { html: icon('arrowRight'), style: { display: 'contents' } })));
+}
+
+// Mise à jour du système : vérification, confirmation, puis suivi. Le serveur redémarre en route :
+// une requête sans réponse est normale, on continue d'interroger. Fermer la fenêtre n'arrête rien.
+let updOpen = false;
+async function updateSystem() {
+  if (updOpen) return;
+  updOpen = true;
+  try {
+    let st = await api.get('/api/system/update').catch(() => ({}));
+    if (st.state !== 'running') {
+      toast('Recherche de mises à jour…', { ico: 'download' });
+      const c = await api.get('/api/system/update/check');
+      const title = c.available ? `Chablais OS ${c.latest} est disponible` : 'Mettre à jour le système ?';
+      const now = c.available ? `Version installée : ${c.current}. Les logiciels Debian seront aussi mis à jour.`
+        : c.error ? `${c.error} : seuls les logiciels Debian seront mis à jour.`
+          : `Chablais OS ${c.current} est à jour. Les logiciels Debian seront vérifiés et mis à jour.`;
+      if (!await confirm(title, `${now} Vos réglages et vos fichiers sont conservés. L'interface redémarre à la fin ; n'éteignez pas l'ordinateur.`, { ok: 'Mettre à jour' })) return;
+      const r = await api.post('/api/system/update');
+      if (!r.ok) { toast(r.message, { kind: 'warn' }); return; }
+    }
+    await followUpdate();
+  } catch (e) {
+    toast('Mise à jour impossible : ' + e.message, { kind: 'warn' });
+  } finally {
+    updOpen = false;
+  }
+}
+
+function followUpdate() {
+  return new Promise((resolve) => {
+    const title = h('h2', { text: 'Mise à jour du système' });
+    const step = h('p.upd-step', { text: 'Préparation' });
+    const fill = h('i');
+    const bar = h('div.upd-bar', {}, fill);
+    const note = h('p.muted', { text: 'N\'éteignez pas l\'ordinateur. Vous pouvez fermer cette fenêtre : la mise à jour continue.' });
+    let timer = null;
+    const m = modal(h('div.upd', {}, title, step, bar, note, h('div.actions', {}, button('Fermer', { autofocus: true, onClick: () => m.close() }))),
+      { onClose: () => { clearTimeout(timer); timer = -1; resolve(); } });
+    const tick = async () => {
+      const st = await api.get('/api/system/update').catch(() => null);
+      if (timer === -1) return;
+      if (st) {
+        step.textContent = st.step || '';
+        fill.style.width = (st.pct || 0) + '%';
+        if (st.state === 'done') {
+          const did = [st.version && `Chablais OS ${st.version} installé`, st.packages && `${st.packages} logiciel${st.packages > 1 ? 's' : ''} Debian mis à jour`].filter(Boolean);
+          title.textContent = 'Système à jour';
+          step.textContent = did.length ? did.join(', ') + '.' : 'Rien à installer : tout était déjà à jour.';
+          note.textContent = did.length ? 'L\'interface redémarre dans quelques secondes.' : '';
+          return;
+        }
+        if (st.state === 'error' || st.state === 'idle') {
+          title.textContent = 'Mise à jour interrompue';
+          step.textContent = st.step || 'La mise à jour n\'a pas démarré';
+          bar.remove();
+          note.textContent = 'Vous pouvez réessayer plus tard.';
+          return;
+        }
+      }
+      timer = setTimeout(tick, 1000);
+    };
+    tick();
+  });
 }
 
 os.register({
@@ -183,6 +247,7 @@ os.register({
         return h('div.list', {},
           os.state.live ? item('download', 'Installer Chablais OS sur ce Mac', 'Vous êtes sur la clé USB : installez le système sur le disque interne', null, async () => (await import('../installer.js')).openInstaller()) : null,
           item('info', 'Infos système', 'Processeur, mémoire, température', null, () => os.launch('sysinfo')),
+          os.state.live && !os.state.dev ? null : item('restart', 'Mettre à jour le système', 'Chablais OS et logiciels Debian', null, updateSystem),
           item('download', 'Mettre à jour le moteur YouTube', 'yt-dlp — à faire si les vidéos ne se lancent plus', null, async () => {
             toast('Mise à jour de yt-dlp…', { ico: 'download' });
             const r = await api.post('/api/system/update-ytdlp');

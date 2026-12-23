@@ -69,7 +69,7 @@ systemctl disable ssh.service || true
 
 # --- sudo sans mot de passe pour les seules commandes dont le serveur a besoin
 cat > /etc/sudoers.d/chablais <<'EOF'
-chablais ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot, /usr/bin/systemctl suspend, /usr/bin/systemctl hibernate, /usr/bin/systemctl restart chablais-kiosk.service, /usr/local/bin/chablais-install
+chablais ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot, /usr/bin/systemctl suspend, /usr/bin/systemctl hibernate, /usr/bin/systemctl restart chablais-kiosk.service, /usr/local/bin/chablais-install, /usr/local/bin/chablais-update --apply
 EOF
 chmod 0440 /etc/sudoers.d/chablais
 

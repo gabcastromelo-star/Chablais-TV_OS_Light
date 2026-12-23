@@ -561,3 +561,9 @@ body.install-mode .topbar, body.install-mode #stage { display: none !important; 
 .ap-pin-code b { width: 4.6rem; height: 5.6rem; border-radius: var(--r-md); display: grid; place-items: center; font-size: 3.4rem; font-weight: 700;
   color: var(--ink); background: #fff; border: 2px solid var(--line, #e1eae4); font-variant-numeric: tabular-nums; }
 .ap-pin p { margin: 0; max-width: 28rem; font-size: 1.15rem; line-height: 1.45; }
+
+/* mise à jour du système (Paramètres › Système) */
+.upd { min-width: 34rem; }
+.upd-step { font-weight: 600; }
+.upd-bar { height: .8rem; border-radius: 99px; background: #dde9e1; overflow: hidden; margin: 1.2rem 0; }
+.upd-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--grad-green); transition: width .4s; }

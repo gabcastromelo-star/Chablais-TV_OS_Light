@@ -1,0 +1,291 @@
+#!/usr/bin/python3 -I
+"""Mise à jour d'un Chablais OS installé, sans clé USB (Paramètres › Système).
+
+  chablais-update --check   affiche en JSON la version installée et la dernière publiée (sans droits)
+  chablais-update --apply   met à jour les paquets Debian, puis Chablais OS si une version est parue (root)
+
+--apply se détache dans un service systemd : il survit au redémarrage du serveur. L'avancement est
+écrit dans /run/chablais-update/status.json, que le serveur relit. L'ancienne version de
+l'application est gardée le temps de vérifier que la nouvelle démarre, et remise en place sinon.
+Le noyau et le chargeur de démarrage ne changent pas : ils se mettent à jour avec la clé USB.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+REPO = "gabcastromelo-star/chablais-tv-os"
+API = f"https://api.github.com/repos/{REPO}/releases/latest"
+TARBALL = f"https://github.com/{REPO}/archive/refs/tags/%s.tar.gz"
+APP = Path("/opt/chablais")
+ROOT = Path("/")
+STATE = Path("/run/chablais-update/status.json")
+UNIT = "chablais-update"
+PARTS = ("server", "shell", "remote")
+HEALTH = "http://127.0.0.1:8080/api/state"
+APT = ["apt-get", "-y", "-o", "DPkg::Lock::Timeout=300", "-o", "Dpkg::Options::=--force-confdef",
+       "-o", "Dpkg::Options::=--force-confold", "-o", "APT::Status-Fd=1"]
+
+
+class Failure(Exception):
+    """Erreur à montrer telle quelle sur la TV."""
+
+
+def version_key(v):
+    """1.2.0-beta < 1.2.0-rc < 1.2.0-stable = 1.2.0 ; None si illisible."""
+    m = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)(?:-([a-z]+)[.-]?(\d*))?", v.strip())
+    if not m:
+        return None
+    rank = {"alpha": 0, "beta": 1, "rc": 2, "stable": 3, None: 3}.get(m[4])
+    return None if rank is None else (int(m[1]), int(m[2]), int(m[3]), rank, int(m[5] or 0))
+
+
+def installed():
+    try:
+        return (APP / "VERSION").read_text().strip()
+    except OSError:
+        return ""
+
+
+def fetch(url, timeout=20):
+    req = urllib.request.Request(url, headers={"User-Agent": "chablais-update"})
+    return urllib.request.urlopen(req, timeout=timeout)
+
+
+def check():
+    """available : une version plus récente est publiée ; error : la vérification n'a pas abouti."""
+    cur = installed()
+    res = {"ok": True, "current": cur, "latest": None, "available": False, "error": None}
+    try:
+        with fetch(API) as r:
+            tag = str(json.load(r).get("tag_name", ""))
+    except urllib.error.HTTPError as e:
+        res["error"] = ("Aucune version de Chablais OS accessible en ligne" if e.code == 404
+                        else f"GitHub ne répond pas (erreur {e.code})")
+        return res
+    except (OSError, ValueError):
+        res["error"] = "Pas de connexion à Internet"
+        return res
+    new, old = version_key(tag), version_key(cur)
+    if new is None:
+        res["error"] = "Numéro de version publié illisible"
+        return res
+    res.update(latest=tag.removeprefix("v"), tag=tag, available=old is None or new > old)
+    return res
+
+
+def status(**kw):
+    status.cur.update(kw, time=int(time.time()))
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = STATE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(status.cur))
+    tmp.chmod(0o644)
+    tmp.replace(STATE)
+
+
+status.cur = {"state": "running", "pct": 0, "step": "", "version": None}
+
+
+def apt(lo, hi, *args):
+    """Lance apt-get ; son avancement remplit la barre entre lo et hi. Renvoie la sortie."""
+    p = subprocess.Popen(APT + list(args), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
+                         env={**os.environ, "DEBIAN_FRONTEND": "noninteractive", "LC_ALL": "C.UTF-8"})
+    out, last = [], -1
+    for line in p.stdout:
+        m = re.match(r"(dl|pm)status:[^:]*:([\d.]+):", line)
+        if m:
+            # téléchargement : première moitié, installation : seconde
+            f = float(m[2]) / 200 + (0.5 if m[1] == "pm" else 0)
+            pct = int(lo + (hi - lo) * min(f, 1))
+            if pct > last:
+                last = pct
+                status(pct=pct)
+        else:
+            print(line, end="", flush=True)
+            out.append(line)
+    if p.wait():
+        raise Failure("La mise à jour des paquets Debian a échoué")
+    return "".join(out)
+
+
+def debian():
+    status(pct=2, step="Recherche des mises à jour Debian")
+    subprocess.run(["dpkg", "--configure", "-a"], env={**os.environ, "DEBIAN_FRONTEND": "noninteractive"}, check=False)
+    apt(2, 10, "update")
+    status(pct=10, step="Installation des mises à jour Debian")
+    out = apt(10, 60, "upgrade")
+    subprocess.run(["apt-get", "clean"], check=False)
+    m = re.search(r"^(\d+) upgraded", out, re.M)
+    return int(m[1]) if m else 0
+
+
+def packages(src):
+    """Paquets dont la nouvelle version a besoin et qui manquent ici."""
+    f = src / "build/config/package-lists/chablais.list.chroot"
+    names = [n.strip() for n in f.read_text("utf-8").splitlines()]
+    names = [n for n in names if re.fullmatch(r"[a-z0-9][a-z0-9.+-]+", n) and not n.startswith("live-")]
+    r = subprocess.run(["dpkg-query", "-W", "-f", "${Package} ${db:Status-Abbrev}\n"], capture_output=True, text=True)
+    have = {ln.split()[0] for ln in r.stdout.splitlines() if ln.split()[1:2] == ["ii"]}
+    return [n for n in names if n not in have]
+
+
+def download(tag, dest):
+    arc = dest / "src.tar.gz"
+    with fetch(TARBALL % tag, 60) as r, arc.open("wb") as f:
+        shutil.copyfileobj(r, f)
+    (dest / "src").mkdir()
+    if subprocess.run(["tar", "-xzf", str(arc), "-C", str(dest / "src"), "--no-same-owner"]).returncode:
+        raise ValueError("archive illisible")
+    (src,) = (dest / "src").iterdir()
+    m = re.search(r'^__version__ = "(.+)"', (src / "server/chablais/__init__.py").read_text("utf-8"), re.M)
+    if not m or version_key(m[1]) != version_key(tag) or not all((src / p).is_dir() for p in PARTS):
+        raise Failure("La version téléchargée est incomplète")
+    return src, m[1]
+
+
+def system_files(src):
+    """Scripts et services de Chablais OS à recopier : (source, destination, droits)."""
+    inc = src / "build/config/includes.chroot"
+    for pat, mode in (("usr/local/bin/chablais-*", 0o755), ("etc/systemd/system/chablais-*", 0o644)):
+        for f in sorted(inc.glob(pat)):
+            yield f, ROOT / f.relative_to(inc), mode
+
+
+def put(data, dst, mode):
+    """Remplacement atomique : un script en cours d'exécution garde son ancien contenu."""
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.with_name(dst.name + ".nouveau")
+    tmp.write_bytes(data)
+    tmp.chmod(mode)
+    tmp.replace(dst)
+
+
+def systemctl(*a):
+    subprocess.run(["systemctl", *a], check=False)
+
+
+def healthy(tries=45):
+    for _ in range(tries):
+        time.sleep(1)
+        try:
+            with fetch(HEALTH, 3) as r:
+                if r.status == 200:
+                    return True
+        except OSError:
+            pass
+    return False
+
+
+def application(tag, tmp):
+    status(pct=62, step="Téléchargement de Chablais OS")
+    try:
+        src, version = download(tag, tmp)
+    except (OSError, ValueError) as e:
+        print(e, flush=True)
+        raise Failure("Le téléchargement de Chablais OS a échoué") from e
+    missing = packages(src)
+    if missing:
+        status(pct=70, step="Installation des composants")
+        apt(70, 80, "--no-install-recommends", "install", *missing)
+
+    status(pct=80, step="Installation de Chablais OS")
+    # tout est copié à côté avant de toucher à la version en place
+    for p in PARTS:
+        shutil.rmtree(APP / f"{p}.nouveau", ignore_errors=True)
+        shutil.rmtree(APP / f"{p}.ancien", ignore_errors=True)
+        shutil.copytree(src / p, APP / f"{p}.nouveau")
+    files = [(f.read_bytes().replace(b"\r\n", b"\n"), dst, mode) for f, dst, mode in system_files(src)]
+    before = [(dst.read_bytes() if dst.exists() else None, dst, mode) for _, dst, mode in files]
+    old_version = installed()
+
+    def swap(new, old):
+        for p in PARTS:
+            if (APP / f"{p}.{new}").exists():
+                shutil.rmtree(APP / f"{p}.{old}", ignore_errors=True)
+                if (APP / p).exists():
+                    (APP / p).rename(APP / f"{p}.{old}")
+                (APP / f"{p}.{new}").rename(APP / p)
+
+    try:
+        swap("nouveau", "ancien")
+        for data, dst, mode in files:
+            put(data, dst, mode)
+        put(f"{version}\n".encode(), APP / "VERSION", 0o644)
+        systemctl("daemon-reload")
+        status(pct=90, step="Vérification")
+        systemctl("restart", "chablais-server.service")
+        if not healthy():
+            raise Failure("La nouvelle version ne démarre pas")
+    except Exception as e:
+        print("retour à la version précédente :", e, flush=True)
+        swap("ancien", "nouveau")
+        for data, dst, mode in before:
+            if data is None:
+                dst.unlink(missing_ok=True)
+            else:
+                put(data, dst, mode)
+        put(f"{old_version}\n".encode(), APP / "VERSION", 0o644)
+        systemctl("daemon-reload")
+        systemctl("restart", "chablais-server.service")
+        raise Failure("La nouvelle version n'a pas pu être installée : l'ancienne a été remise en place") from e
+    finally:
+        for p in PARTS:
+            shutil.rmtree(APP / f"{p}.nouveau", ignore_errors=True)
+    for p in PARTS:
+        shutil.rmtree(APP / f"{p}.ancien", ignore_errors=True)
+    return version
+
+
+def apply():
+    status(pct=1, step="Préparation")
+    try:
+        if "boot=live" in Path("/proc/cmdline").read_text():
+            raise Failure("Impossible depuis la clé USB : installez d'abord Chablais OS")
+        info = check()
+        if info["error"] == "Pas de connexion à Internet":
+            raise Failure(info["error"])
+        count = debian()
+        version = None
+        if info["available"]:
+            with tempfile.TemporaryDirectory(prefix="chablais-maj-", dir="/var/tmp") as d:
+                version = application(info["tag"], Path(d))
+        status(state="done", pct=100, step="Système à jour", version=version, packages=count)
+        if version or count:
+            time.sleep(5)       # le temps de lire le résultat sur la TV
+            systemctl("restart", "chablais-kiosk.service")
+    except Failure as e:
+        status(state="error", step=str(e))
+        return 1
+    except Exception as e:
+        status(state="error", step="La mise à jour a échoué")
+        print(repr(e), flush=True)
+        return 1
+    return 0
+
+
+def main():
+    if sys.argv[1:] == ["--check"]:
+        print(json.dumps(check()))
+        return 0
+    if sys.argv[1:] == ["--run"]:
+        return apply()
+    if sys.argv[1:] == ["--apply"]:
+        if os.geteuid() != 0:
+            print("à lancer en root", file=sys.stderr)
+            return 1
+        # l'unité porte un nom fixe : une seconde demande pendant une mise à jour est refusée
+        return subprocess.run(["systemd-run", "--quiet", "--collect", f"--unit={UNIT}", "--nice=5",
+                               os.path.realpath(__file__), "--run"]).returncode
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -5,6 +5,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Num
 
 ## [Non publié]
 
+### Ajouté
+- **Mettre à jour le système** (Paramètres › Système) : logiciels Debian et dernière version publiée de Chablais OS,
+  avec retour automatique à l'ancienne version si la nouvelle ne démarre pas.
+
 ### Modifié
 - **mpv retiré** de l'ISO : toute la vidéo passe par le lecteur intégré, à la qualité choisie dans
   Paramètres › Lecture (360p à 1440p). Les réglages « Lecteur vidéo » et « Haute qualité du lecteur

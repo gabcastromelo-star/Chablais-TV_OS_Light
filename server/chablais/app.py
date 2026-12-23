@@ -24,6 +24,7 @@ from .system import lan_ip, make_system
 from .youtube import YouTube
 from .broadcasters import RTP, SRG
 from .installer import Installer
+from .updater import Updater
 from .cast import AirPlay, Uploads
 
 log = logging.getLogger("chablais")
@@ -444,6 +445,25 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     @routes.post("/api/display/mode")
     async def disp_set(req):
         return J(await system.set_display_mode((await body(req)).get("mode", "")))
+
+    # mise à jour du système : seulement depuis la TV
+    updater = Updater(dev)
+
+    @routes.get("/api/system/update/check")
+    async def update_check(req):
+        return J(await updater.check())
+
+    @routes.get("/api/system/update")
+    async def update_status(req):
+        return J(await updater.status())
+
+    @routes.post("/api/system/update")
+    async def update_start(req):
+        if not is_local(req):
+            raise web.HTTPForbidden()
+        if installer.live and not dev:
+            return J({"ok": False, "message": "Installez d'abord Chablais OS sur le disque"})
+        return J(await updater.start())
 
     @routes.post("/api/system/update-ytdlp")
     async def upd(req):
