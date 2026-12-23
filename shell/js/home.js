@@ -182,7 +182,7 @@ export function buildHome() {
   const errMsg = (t) => h('p.muted.wg-err', { text: t });
   const BUILDERS = {
     async rts() {
-      const card = cardOf('wg-rts', wgHead('rts', 'RTS', () => os.launch('rts')));
+      const card = cardOf('wg-rts', wgHead('rtsLogo', 'RTS', () => os.launch('rts')));
       api.get('/api/rts/home').then((d) => {
         const top = (d.rows?.find((r) => r.id === 'trending') || d.rows?.[0])?.items || [];
         card.lastChild.replaceChildren(
