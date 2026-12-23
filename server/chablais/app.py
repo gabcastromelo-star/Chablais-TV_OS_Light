@@ -20,6 +20,7 @@ from .config import DEFAULTS, JsonStore
 from .media import Media
 from .hotkeys import MediaKeys
 from .player import ExternalBrowser, Pointer
+from .searx import LocalSearch
 from .system import lan_ip, make_system
 from .youtube import YouTube, clean_vtt
 from .broadcasters import RTP, SRG
@@ -96,6 +97,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
 
     browser = ExternalBrowser(dev, on_browser_closed)
     pointer = Pointer(dev)
+    local_search = LocalSearch()
 
     async def on_media_key(name):
         if name in ("volup", "voldown", "mute"):
@@ -153,6 +155,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         await airplay.stop()
         await media_keys.stop()
         await browser.shutdown()
+        await local_search.stop()
 
     app.on_startup.append(startup)
     app.on_cleanup.append(cleanup)
@@ -877,12 +880,18 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
 
     @routes.get("/api/browser/search")
     async def br_search(req):
-        return J(await feeds.web_search(http(), req.query.get("q", ""), search_store.get("key", "")))
+        return J(await feeds.web_search(http(), req.query.get("q", ""), search_store.get("key", ""), local_search))
+
+    @routes.post("/api/browser/prepare")
+    async def br_prepare(req):
+        """Le Navigateur vient de s'ouvrir : le moteur de recherche démarre pendant que l'on tape."""
+        await local_search.start()
+        return J({"ok": True})
 
     # clé de recherche : jamais renvoyée (la configuration, elle, est lisible par les téléphones)
     @routes.get("/api/browser/key")
     async def br_key(req):
-        return J({"set": bool(search_store.get("key"))})
+        return J({"set": bool(search_store.get("key")), "local": local_search.available})
 
     @routes.post("/api/browser/key")
     async def br_key_set(req):

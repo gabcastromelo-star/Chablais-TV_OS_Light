@@ -127,7 +127,8 @@ En mode `--dev`, le système est simulé (`MockSystem`) : les routes système r�
 |---|---|---|---|
 | POST | `/api/browser/open` | `{url, name}` | ouvre un service dans Google Chrome (`--app`) |
 | POST | `/api/browser/close` | — | ferme la fenêtre Chrome |
-| GET | `/api/browser/search` | `q` | recherche web (Tavily, DuckDuckGo) et encadré Wikipédia (`about`) ; `limited` : seulement Wikipédia |
+| GET | `/api/browser/search` | `q` | recherche web (SearXNG local, sinon Tavily ou DuckDuckGo) et encadré Wikipédia (`about`) ; `limited` : seulement Wikipédia |
+| POST | `/api/browser/prepare` | — | démarre SearXNG pendant la saisie |
 | GET, POST | `/api/browser/key` | `{key}` | clé Tavily : enregistrée après essai, jamais renvoyée (`set`) |
 | GET | `/api/browser/read` | `url` | page mise en forme : `blocks` (texte, images), `links` ; `portal` : page d'accueil, surtout des liens |
 

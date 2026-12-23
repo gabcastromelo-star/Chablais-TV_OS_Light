@@ -5,10 +5,13 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Num
 
 ## [Non publié]
 
+## [1.2.4-beta] — 2026-12-23
+
 ### Modifié
 - **Navigateur** refait : accueil avec grande barre de recherche et recherches récentes, résultats en cartes Chablais OS
   (plus jamais la page d'un moteur), encadré Wikipédia, pages d'accueil des sites en cartes, liens suivis sur place.
-- **Recherche web** : clé Tavily gratuite en option (Paramètres › Lecture). Ecosia est retiré.
+- **Recherche web** : moteur SearXNG intégré à Chablais OS, sans compte ni clé, démarré seulement quand le Navigateur
+  sert (environ 100 Mo). Clé Tavily gratuite en secours facultatif (Paramètres › Lecture). Ecosia est retiré.
 
 ### Corrigé
 - **Applications** : la première rangée n'est plus coupée en haut quand elle est sélectionnée (TV…).

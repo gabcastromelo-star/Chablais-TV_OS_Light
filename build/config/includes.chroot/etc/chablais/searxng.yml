@@ -1,0 +1,21 @@
+# SearXNG, moteur de recherche du Navigateur : réservé à la TV (127.0.0.1), réponses en JSON pour l'interface.
+use_default_settings:
+  engines:
+    keep_only: [duckduckgo, yahoo, google cse]
+general:
+  instance_name: Chablais OS
+  enable_metrics: false
+search:
+  formats: [json]
+  default_lang: fr
+  safe_search: 1
+server:
+  bind_address: 127.0.0.1
+  port: 8888
+  limiter: false
+  image_proxy: false
+outgoing:
+  request_timeout: 5.0
+  max_request_timeout: 8.0
+engines:
+  - {name: yahoo, disabled: false}

@@ -1,0 +1,35 @@
+#!/bin/bash
+# Moteur de recherche du Navigateur : SearXNG (licence AGPL-3.0, https://github.com/searxng/searxng),
+# installé dans /opt/chablais/searxng. Lancé à la construction de l'image, puis chaque jour avec la mise à
+# jour de yt-dlp : ne fait rien si la version voulue est déjà là. Le serveur le démarre à la demande.
+set -euo pipefail
+COMMIT=83df62b08fba75f8bc54de31e44a105291cbd125
+VERSION=2026.12.23
+DEST=/opt/chablais/searxng
+NEW=$DEST.nouveau
+
+[ "$(cat "$DEST/.version" 2>/dev/null)" = "$COMMIT" ] && exit 0
+trap 'rm -rf "$NEW" "$NEW.tar.gz"' EXIT
+rm -rf "$NEW"; mkdir -p "$NEW"
+curl -fsSL --retry 3 "https://github.com/searxng/searxng/archive/$COMMIT.tar.gz" -o "$NEW.tar.gz"
+# seulement ce qui sert à l'exécution (ni documentation, ni tests, ni sources de l'interface web)
+tar xzf "$NEW.tar.gz" -C "$NEW" --strip-components=1 --no-same-owner --wildcards \
+  '*/searx/*' '*/requirements.txt' '*/LICENSE' '*/README.rst' '*/AUTHORS.rst'
+rm -rf "$NEW/client"
+cat > "$NEW/searx/version_frozen.py" <<PY
+VERSION_STRING = "$VERSION+${COMMIT:0:7}"
+VERSION_TAG = "$VERSION+${COMMIT:0:7}"
+DOCKER_TAG = "$VERSION-${COMMIT:0:7}"
+GIT_URL = "https://github.com/searxng/searxng"
+GIT_BRANCH = "master"
+PY
+# dépendances dans un simple dossier (utilisé par PYTHONPATH) : il peut être déplacé, contrairement à un venv
+python3 -m venv "$NEW/pip"
+"$NEW/pip/bin/pip" install -q --no-cache-dir --only-binary=:all: --ignore-installed --target "$NEW/lib" -r "$NEW/requirements.txt"
+rm -rf "$NEW/lib/bin" "$NEW/pip"
+python3 -m compileall -q "$NEW/searx" "$NEW/lib" || true
+echo "$COMMIT" > "$NEW/.version"
+chmod -R a+rX "$NEW"
+rm -rf "$DEST"
+mv "$NEW" "$DEST"
+echo "SearXNG $VERSION installé"

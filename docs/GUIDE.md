@@ -105,9 +105,9 @@ la croix même si elle est en mode pavé tactile.
 - **Horloge** : horloges du monde, alarmes, minuteur.
 - **Navigateur** : résultats, articles et pages d'accueil des sites sont affichés par Chablais OS lui-même, en cartes et
   gros texte ; les liens se suivent à la télécommande. « Page d'origine » ouvre le vrai site en plein écran.
-  Pour chercher sur tout le web, créez une clé gratuite sur [tavily.com](https://app.tavily.com) et saisissez-la dans
-  **Paramètres › Lecture › Recherche web du Navigateur** (le clavier du téléphone permet de la coller). Sans clé, la
-  recherche se limite souvent aux articles de Wikipédia.
+  La recherche passe par **SearXNG**, installé dans Chablais OS : il interroge DuckDuckGo, Yahoo et Google, puis
+  s'arrête après un quart d'heure sans recherche. En secours facultatif, une clé gratuite de
+  [tavily.com](https://app.tavily.com) se saisit dans **Paramètres › Lecture › Recherche web du Navigateur**.
 - **Infos système** : processeur, mémoire, carte graphique, réseau, versions.
 
 ## 4. Projection depuis un téléphone

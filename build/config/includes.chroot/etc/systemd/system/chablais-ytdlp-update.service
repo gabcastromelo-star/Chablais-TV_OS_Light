@@ -1,5 +1,5 @@
 [Unit]
-Description=Mise à jour de yt-dlp (YouTube change régulièrement)
+Description=Mise à jour de yt-dlp (YouTube change régulièrement) et du moteur de recherche
 After=network-online.target
 Wants=network-online.target
 
@@ -9,4 +9,6 @@ User=chablais
 Nice=10
 IOSchedulingClass=idle
 TimeoutStartSec=10min
+# en root (+), sans bloquer yt-dlp en cas d'échec (-) ; ne fait rien si la version voulue est installée
+ExecStartPre=-+/usr/local/bin/chablais-searxng
 ExecStart=/opt/chablais/venv/bin/pip install --no-cache-dir -q -U "yt-dlp[default]"

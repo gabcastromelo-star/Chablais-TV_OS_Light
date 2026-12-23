@@ -268,7 +268,7 @@ os.register({
             toggleRow({ title: 'Navigation Apple Remote', sub: 'Dans les menus : + / − = ↑ ↓, ◀◀ ▶▶ = ← →, ▶‖ = OK, Menu = retour', ico: 'remote', value: os.config.apple_remote_nav ?? !os.state.dev, onChange: (v) => save({ apple_remote_nav: v }) })));
       },
       async playback() {
-        const key = (await api.get('/api/browser/key').catch(() => ({}))).set;
+        const { set: key, local } = await api.get('/api/browser/key').catch(() => ({}));
         return h('div.list', {},
           item('external', 'Ouverture rapide de Netflix, Disney+…', os.config.browser_warm === false ? 'Désactivée : Google Chrome démarre à chaque ouverture'
             : 'Google Chrome reste prêt en arrière-plan (environ 150 Mo de mémoire)', h('div.toggle' + (os.config.browser_warm === false ? '' : '.on')),
@@ -281,7 +281,7 @@ os.register({
             const input = h('input', { value: os.config.iptv_playlist });
             openKeyboard(input, { label: 'URL M3U', onSubmit: async (v) => { if (v) { await save({ iptv_playlist: v }, 'Playlist enregistrée'); select('playback'); } } });
           }),
-          item('search', 'Recherche web du Navigateur', key ? 'Clé Tavily enregistrée' : 'Sans clé : résultats limités. Clé gratuite sur tavily.com, à saisir ici ou depuis le téléphone', null, async () => {
+          item('search', 'Recherche web du Navigateur', `${local ? 'Moteur intégré SearXNG' : 'Moteur intégré absent'} · ${key ? 'secours Tavily actif' : 'secours facultatif : clé gratuite de tavily.com'}`, null, async () => {
             if (key && !(await confirm('Remplacer la clé ?', 'La clé enregistrée sera remplacée par celle que vous saisissez.'))) return;
             openKeyboard(h('input'), { label: 'Clé Tavily', onSubmit: async (v) => {
               if (!v) return;

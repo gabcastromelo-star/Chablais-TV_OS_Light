@@ -430,10 +430,22 @@ def _result(title, url, snippet):
     return {"title": _clean(title) or host, "url": url, "site": host, "snippet": _clean(snippet)[:320]}
 
 
+async def _searxng(session, q: str, local) -> list[dict]:
+    """Moteur installé sur la TV (SearXNG) : il interroge plusieurs moteurs et réunit leurs réponses."""
+    out, per_site = [], {}
+    for x in await local.search(session, q):
+        if re.match(r"https?://[^/]", str(x.get("url", ""))):
+            r = _result(x.get("title"), x["url"], x.get("content"))
+            per_site[r["site"]] = per_site.get(r["site"], 0) + 1
+            if per_site[r["site"]] <= 3:                 # un même site ne remplit pas toute la page
+                out.append(r)
+    return out[:25]
+
+
 async def _tavily(session, q: str, key: str, limit: int = 15) -> list[dict]:
-    """API de recherche Tavily : avec la clé gratuite de l'utilisateur, sinon l'accès officiel sans clé (très limité)."""
-    auth = {"Authorization": f"Bearer {key}"} if key else {"X-Tavily-Access-Mode": "keyless"}
-    async with session.post(TAVILY, json={"query": q, "max_results": limit}, headers={**UA, **auth}, timeout=12) as r:
+    """API de recherche Tavily, avec la clé gratuite de l'utilisateur (secours facultatif)."""
+    async with session.post(TAVILY, json={"query": q, "max_results": limit}, timeout=12,
+                            headers={**UA, "Authorization": f"Bearer {key}"}) as r:
         if r.status in (401, 403, 429, 432, 433):
             raise _Refused(r.status)
         r.raise_for_status()
@@ -507,7 +519,7 @@ def _about(q: str, wiki: list[dict]) -> dict | None:
 _found: dict = {}
 
 
-async def web_search(session, q: str, key: str = "") -> dict:
+async def web_search(session, q: str, key: str = "", local=None) -> dict:
     """Résultats affichés par l'interface de Chablais OS (jamais la page d'un moteur).
 
     `limited` : aucun moteur n'a répondu, il ne reste que les articles de Wikipédia."""
@@ -519,7 +531,13 @@ async def web_search(session, q: str, key: str = "") -> dict:
         return hit[1]
 
     async def web():
-        engines = (("Tavily", lambda: _tavily(session, q, key)), ("DuckDuckGo", lambda: _duckduckgo(session, q)))
+        engines = []
+        if local and local.available:
+            engines.append(("SearXNG", lambda: _searxng(session, q, local)))
+        if key:
+            engines.append(("Tavily", lambda: _tavily(session, q, key)))
+        if not (local and local.available):              # SearXNG interroge déjà DuckDuckGo
+            engines.append(("DuckDuckGo", lambda: _duckduckgo(session, q)))
         for name, ask in engines:
             if time.time() < _paused.get(name, 0):
                 continue

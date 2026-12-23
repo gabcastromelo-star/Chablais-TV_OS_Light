@@ -34,6 +34,9 @@ python3 -m venv --system-site-packages /opt/chablais/venv
 /opt/chablais/venv/bin/pip install --no-cache-dir -U "yt-dlp[default]"
 chown -R chablais:chablais /opt/chablais/venv
 
+# --- SearXNG : moteur de recherche du Navigateur (démarré à la demande par le serveur)
+/usr/local/bin/chablais-searxng || echo "[chablais] SearXNG indisponible : installé plus tard, au premier accès à Internet"
+
 # --- deno : moteur JavaScript utilisé par yt-dlp pour les signatures YouTube
 DENO_URL="https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip"
 if curl -fsSL "$DENO_URL" -o /tmp/deno.zip; then

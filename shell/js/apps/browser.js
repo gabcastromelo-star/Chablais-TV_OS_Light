@@ -69,7 +69,7 @@ os.register({
         const about = d.about;
         const main = h('div.sr-main', { 'data-group': '' },
           d.limited ? h('div.sr-note.glass', {}, h('div', { html: icon('info') }), h('div.grow', {}, h('b', { text: 'Recherche sur tout le web indisponible' }),
-            h('div.muted', { text: 'Seuls les articles de Wikipédia sont affichés. Une clé de recherche gratuite s\'ajoute dans Paramètres › Lecture.' }))) : null,
+            h('div.muted', { text: 'Les moteurs ne répondent pas pour le moment : seuls les articles de Wikipédia sont affichés. Réessayez dans quelques minutes.' }))) : null,
           d.results.map((r) => h('button.sr-card.glass.f', { onclick: () => openReader(r.url) },
             h('div.sr-from', {}, favicon(r.site), h('span.ellipsis', { text: r.site })),
             h('div.t', { text: r.title }), r.snippet ? h('div.s', { text: r.snippet }) : null)),
@@ -85,6 +85,7 @@ os.register({
     }
 
     return {
+      onShow: () => { api.post('/api/browser/prepare').catch(() => {}); },
       // ouverture d'un article depuis un widget (20 minutes…) : mode lecture directement
       onArgs: (a) => { if (a?.url) { ctx.reset(); openReader(a.url); } else if (a?.q) openSearch(a.q); },
       onBack: () => ctx.pop(),
