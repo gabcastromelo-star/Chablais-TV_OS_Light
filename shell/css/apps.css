@@ -3,7 +3,8 @@
 .yt-page { padding: 0 4rem; }
 .yt-row { margin: 0 -4rem; }
 .yt-row .section { padding: 0 4.2rem; }
-.yt-hs { padding: 1rem 4rem 1.8rem; }
+/* place au-dessus pour la tuile sélectionnée (montée + agrandissement + contour), reprise par la marge */
+.yt-hs { padding: 2rem 4rem 1.8rem; margin-top: -1rem; }
 .yt-hs .mcard { width: 24rem; }
 .yt-grid { padding: .6rem 0 2rem; }
 .yt-chan { width: 11rem; display: flex; flex-direction: column; align-items: center; gap: .7rem; background: none; border: 0; padding: .4rem; border-radius: var(--r-lg); }
