@@ -37,10 +37,13 @@ export const BRANDS = {
       <path d="M46.5 46c8.6-2.4 17.6-1.6 25.4 2.4" fill="none" stroke="#121212" stroke-width="3.8" stroke-linecap="round"/>
       <path d="M48.5 54c6.8-1.7 13.6-1.1 19.6 1.9" fill="none" stroke="#121212" stroke-width="3.1" stroke-linecap="round"/>`),
   },
-  // logo officiel de Play RTS (Wikimedia Commons, RTS_PlayRTS_Logo.png, 615×215), entier sur fond blanc
+  // logo officiel de Play RTS (Wikimedia Commons, 615×215), recomposé pour la tuile : « PLAY » en haut sur
+  // blanc, « RTS » en bas sur son rouge pleine largeur. La même image sert deux fois, découpée (inset).
   rts: {
     bg: '#ffffff',
-    art: svg('<image href="/assets/brands/play-rts.png" x="5" y="25.8" width="110" height="38.4"/>'),
+    art: svg(`<rect y="45" width="120" height="46" fill="#af001e"/>
+      <image href="/assets/brands/play-rts.png" x="22.8" y="-4.3" width="161.1" height="56.3" style="clip-path:inset(0 53% 0 0)"/>
+      <image href="/assets/brands/play-rts.png" x="-60.4" y="38.2" width="161.1" height="56.3" style="clip-path:inset(24% 5% 24% 54%)"/>`),
   },
   // sigle RTP sombre, pastille Play rouge
   rtp: {
