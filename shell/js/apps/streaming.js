@@ -46,7 +46,6 @@ for (const s of SERVICES) {
     id: s.id, name: s.name, icon: s.icon, order: s.order, tile: s.tile, shadow: s.shadow,
     create(ctx) {
       ctx.setSub('Application officielle · plein écran');
-      const drmOk = os.state.drm || os.state.dev;
       const openBtn = h('button.btn.f.lg.primary', { 'data-autofocus': '', onclick: () => openService(s) }, ico('external'), `Ouvrir ${s.name}`);
       const el = h('div.stream-page', { style: { '--accent': s.accent } },
         h('div.stream-hero.glass', { style: { background: s.tile } },
@@ -56,16 +55,34 @@ for (const s of SERVICES) {
         h('div.stream-tips', {},
           tip('remote', 'À la télécommande', 'Flèches et OK pour naviguer, Lecture/Pause pendant un film, Retour pour revenir en arrière.'),
           tip('home', 'Revenir à Chablais', 'La touche Accueil (téléphone, clavier ou Apple Remote) ferme la fenêtre.'),
-          tip(drmOk ? 'lock' : 'info', drmOk ? 'Lecture protégée' : 'Google Chrome requis',
-            drmOk ? 'Chrome fournit le module Widevine exigé par le service (720p maximum sous Linux).'
-              : 'Le service exige Widevine : installez google-chrome-stable (inclus dans l\'ISO Chablais).')));
+          drmTip()));
       ctx.body.append(el);
       requestAnimationFrame(() => focus(openBtn));
       bus.on('browser:closed', () => { if (os.current === s.id) focus(openBtn); });
       // ouverture directe à chaque lancement ; la page reste en dessous comme repli
-      return { onShow: () => { if (os.state.external_browser) openService(s); } };
+      return {
+        onShow: async () => {
+          if (!os.state.external_browser) return;
+          // Chrome s'installe en arrière-plan après l'installation du système : on redemande tant
+          // qu'il manque, et on n'ouvre pas le site dans Chromium, qui ne lirait rien
+          if (!os.state.drm) {
+            const st = await api.get('/api/state').catch(() => null);
+            if (st) os.state.drm = st.drm;
+            if (!os.state.drm) { toast('Google Chrome s\'installe : réessayez dans quelques minutes', { ico: 'info' }); return; }
+            el.querySelector('.stream-tips').lastChild.replaceWith(drmTip());
+            if (os.current !== s.id) return;
+          }
+          openService(s);
+        },
+      };
     },
   });
+}
+
+function drmTip() {
+  return os.state.drm || os.state.dev
+    ? tip('lock', 'Lecture protégée', 'Chrome fournit le module Widevine exigé par le service (720p maximum sous Linux).')
+    : tip('info', 'Google Chrome s\'installe', 'Ce service en a besoin. L\'installation est automatique et demande une connexion Internet : laissez la TV allumée quelques minutes.');
 }
 
 function tip(i, title, text) {

@@ -60,6 +60,9 @@ chromium-sandbox
 fonts-inter
 fonts-noto-color-emoji
 fonts-dejavu-core
+# dépendances de Google Chrome, installé au premier démarrage
+fonts-liberation
+wget
 
 # Son
 pipewire

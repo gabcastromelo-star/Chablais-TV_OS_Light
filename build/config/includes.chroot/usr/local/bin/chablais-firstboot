@@ -1,13 +1,16 @@
 #!/bin/sh
-# Premier démarrage : installe Google Chrome (Widevine, nécessaire à Netflix,
-# Disney+, Sunrise TV et aux contenus protégés de Play RTS) depuis le dépôt de
-# Google, puis ne se relance plus. Sans réseau, on réessaiera au prochain boot.
+# Installe Google Chrome (Widevine, nécessaire à Netflix, Disney+, Sunrise TV et aux
+# contenus protégés de Play RTS) depuis le dépôt de Google, dès qu'il manque : première
+# installation, ou mise à jour par clé USB (elle remplace tout le système, Chrome compris).
+# Un échec (pas encore de réseau…) sort en erreur : systemd réessaie une minute plus tard.
 set -e
-if ! command -v google-chrome-stable >/dev/null 2>&1; then
-  apt-get update -o Dir::Etc::sourcelist=sources.list.d/google-chrome.list -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0 || exit 0
-  DEBIAN_FRONTEND=noninteractive apt-get install -y google-chrome-stable || exit 0
-fi
-# en session live (rootfs en RAM), rien n'est persistant : on ne marque pas
-grep -q 'boot=live' /proc/cmdline && exit 0
-touch /var/lib/chablais/.firstboot-done
+export DEBIAN_FRONTEND=noninteractive
+[ -x /usr/bin/google-chrome-stable ] && exit 0
+# reprise d'une installation coupée (TV éteinte en plein milieu)
+dpkg --configure -a || true
+# toutes les listes : l'image n'en contient aucune, et Chrome dépend de paquets Debian
+apt-get -o DPkg::Lock::Timeout=300 update
+apt-get -o DPkg::Lock::Timeout=300 install -y google-chrome-stable
+[ -x /usr/bin/google-chrome-stable ]
+# le serveur cherche Chrome à son démarrage
 systemctl restart chablais-server.service || true

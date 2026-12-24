@@ -1,13 +1,16 @@
 [Unit]
-Description=Chablais OS — premier démarrage (Google Chrome pour la DRM)
+Description=Chablais OS — installation de Google Chrome s'il manque (DRM)
 After=network-online.target
 Wants=network-online.target
-ConditionPathExists=!/var/lib/chablais/.firstboot-done
+# Chrome lui-même, pas une marque : une mise à jour par clé USB garde les marques, pas Chrome
+ConditionPathExists=!/usr/bin/google-chrome-stable
 
 [Service]
-Type=oneshot
+# simple : le démarrage n'attend pas la fin du téléchargement
+Type=simple
 ExecStart=/usr/local/bin/chablais-firstboot
-TimeoutStartSec=20min
+Restart=on-failure
+RestartSec=60
 
 [Install]
 WantedBy=multi-user.target
