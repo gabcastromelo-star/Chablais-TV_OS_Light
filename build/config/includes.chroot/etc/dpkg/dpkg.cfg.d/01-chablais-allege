@@ -1,0 +1,110 @@
+# Fichiers qui ne servent à rien sur une TV : jamais installés, ni par une mise à jour Debian.
+# Lu par dpkg, et appliqué à l'image par build/config/hooks/normal/0500-chablais.hook.chroot
+# (un motif par ligne ; le dernier qui correspond l'emporte).
+
+# --- documentation, pages de manuel, traductions
+path-exclude /usr/share/doc/*
+path-include /usr/share/doc/*/copyright
+path-exclude /usr/share/man/*
+path-exclude /usr/share/info/*
+path-exclude /usr/share/lintian/*
+path-exclude /usr/share/locale/*
+path-include /usr/share/locale/fr/*
+path-include /usr/share/locale/pt/*
+path-include /usr/share/locale/en/*
+path-include /usr/share/locale/de/*
+path-include /usr/share/locale/it/*
+path-include /usr/share/locale/locale.alias
+
+# --- composants jamais utilisés
+# outils de débogage graphique de Chromium
+path-exclude /usr/lib/chromium/libVkLayer_khronos_validation.so
+path-exclude /usr/lib/chromium/libVkICD_mock_icd.so
+# compilateur C (xrdb seul s'en servirait)
+path-exclude /usr/lib/gcc/x86_64-linux-gnu/12/cc1
+# icônes de bureau en images (les curseurs et les icônes vectorielles restent)
+path-exclude /usr/share/icons/Adwaita/*x*/*
+# codes de pays et de langues, banque de sons MIDI, GRUB signés (Secure Boot)
+path-exclude /usr/share/iso-codes/*
+path-exclude /usr/share/xml/iso-codes/*
+path-exclude /usr/share/sounds/sf2/*
+path-exclude /usr/lib/grub/*/monolithic/*
+
+# --- pilotes et micrologiciels de serveurs, tuners TV, webcams et matériel professionnel
+path-exclude /lib/firmware/ath11k/*
+path-exclude /lib/modules/*/kernel/drivers/infiniband/*
+path-exclude /lib/modules/*/kernel/drivers/isdn/*
+path-exclude /lib/modules/*/kernel/drivers/comedi/*
+path-exclude /lib/modules/*/kernel/drivers/target/*
+path-exclude /lib/modules/*/kernel/drivers/net/can/*
+path-exclude /lib/modules/*/kernel/drivers/net/ieee802154/*
+path-exclude /lib/modules/*/kernel/drivers/net/fddi/*
+path-exclude /lib/modules/*/kernel/drivers/net/arcnet/*
+path-exclude /lib/modules/*/kernel/drivers/net/hamradio/*
+path-exclude /lib/modules/*/kernel/drivers/net/wwan/*
+path-exclude /lib/modules/*/kernel/drivers/media/dvb-core/*
+path-exclude /lib/modules/*/kernel/drivers/media/dvb-frontends/*
+path-exclude /lib/modules/*/kernel/drivers/media/firewire/*
+path-exclude /lib/modules/*/kernel/drivers/media/i2c/*
+path-exclude /lib/modules/*/kernel/drivers/media/mmc/*
+path-exclude /lib/modules/*/kernel/drivers/media/pci/*
+path-exclude /lib/modules/*/kernel/drivers/media/test-drivers/*
+path-exclude /lib/modules/*/kernel/drivers/media/tuners/*
+path-exclude /lib/modules/*/kernel/drivers/media/usb/*
+path-exclude /lib/modules/*/kernel/drivers/net/ethernet/mellanox/*
+path-exclude /lib/modules/*/kernel/drivers/net/ethernet/chelsio/*
+path-exclude /lib/modules/*/kernel/drivers/net/ethernet/qlogic/*
+path-exclude /lib/modules/*/kernel/drivers/net/ethernet/netronome/*
+path-exclude /lib/modules/*/kernel/drivers/net/ethernet/cavium/*
+path-exclude /lib/modules/*/kernel/drivers/net/ethernet/emulex/*
+path-exclude /lib/modules/*/kernel/drivers/net/ethernet/cisco/*
+path-exclude /lib/modules/*/kernel/drivers/net/ethernet/brocade/*
+path-exclude /lib/modules/*/kernel/drivers/net/ethernet/sfc/*
+path-exclude /lib/modules/*/kernel/drivers/net/ethernet/huawei/*
+path-exclude /lib/modules/*/kernel/drivers/net/ethernet/neterion/*
+path-exclude /lib/modules/*/kernel/drivers/net/ethernet/myricom/*
+path-exclude /lib/modules/*/kernel/drivers/net/ethernet/broadcom/bnx2x/*
+path-exclude /lib/modules/*/kernel/drivers/net/ethernet/broadcom/bnxt/*
+path-exclude /lib/modules/*/kernel/drivers/net/ethernet/intel/ice/*
+path-exclude /lib/modules/*/kernel/drivers/net/ethernet/intel/i40e/*
+path-exclude /lib/modules/*/kernel/drivers/net/ethernet/intel/iavf/*
+path-exclude /lib/modules/*/kernel/drivers/scsi/lpfc/*
+path-exclude /lib/modules/*/kernel/drivers/scsi/qla2xxx/*
+path-exclude /lib/modules/*/kernel/drivers/scsi/qla4xxx/*
+path-exclude /lib/modules/*/kernel/drivers/scsi/bfa/*
+path-exclude /lib/modules/*/kernel/drivers/scsi/be2iscsi/*
+path-exclude /lib/modules/*/kernel/drivers/scsi/bnx2i/*
+path-exclude /lib/modules/*/kernel/drivers/scsi/bnx2fc/*
+path-exclude /lib/modules/*/kernel/drivers/scsi/csiostor/*
+path-exclude /lib/modules/*/kernel/drivers/scsi/cxgbi/*
+path-exclude /lib/modules/*/kernel/drivers/scsi/qedf/*
+path-exclude /lib/modules/*/kernel/drivers/scsi/qedi/*
+path-exclude /lib/modules/*/kernel/fs/ocfs2/*
+path-exclude /lib/modules/*/kernel/fs/gfs2/*
+path-exclude /lib/modules/*/kernel/fs/ceph/*
+path-exclude /lib/modules/*/kernel/fs/afs/*
+path-exclude /lib/modules/*/kernel/fs/coda/*
+path-exclude /lib/modules/*/kernel/fs/orangefs/*
+path-exclude /lib/modules/*/kernel/fs/dlm/*
+path-exclude /lib/modules/*/kernel/net/ceph/*
+path-exclude /lib/modules/*/kernel/net/tipc/*
+path-exclude /lib/modules/*/kernel/net/sctp/*
+path-exclude /lib/modules/*/kernel/net/dccp/*
+path-exclude /lib/modules/*/kernel/net/batman-adv/*
+path-exclude /lib/modules/*/kernel/net/openvswitch/*
+path-exclude /lib/modules/*/kernel/net/rds/*
+path-exclude /lib/modules/*/kernel/net/smc/*
+path-exclude /lib/modules/*/kernel/net/ieee802154/*
+path-exclude /lib/modules/*/kernel/net/mac802154/*
+path-exclude /lib/modules/*/kernel/net/can/*
+path-exclude /lib/modules/*/kernel/net/rxrpc/*
+path-exclude /lib/modules/*/kernel/net/nfc/*
+path-exclude /lib/modules/*/kernel/net/ax25/*
+path-exclude /lib/modules/*/kernel/net/netrom/*
+path-exclude /lib/modules/*/kernel/net/rose/*
+path-exclude /lib/modules/*/kernel/net/atm/*
+path-exclude /lib/modules/*/kernel/net/appletalk/*
+path-exclude /lib/modules/*/kernel/drivers/atm/*
+path-exclude /lib/modules/*/kernel/drivers/usb/atm/*
+path-exclude /lib/modules/*/kernel/drivers/nfc/*
+path-exclude /lib/modules/*/kernel/drivers/nvme/target/*

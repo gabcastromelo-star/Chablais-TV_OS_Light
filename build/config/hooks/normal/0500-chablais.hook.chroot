@@ -87,27 +87,17 @@ for u in apt-daily.timer apt-daily-upgrade.timer man-db.timer e2scrub_all.timer 
   systemctl disable "$u" 2>/dev/null || true
 done
 
-# --- allègement : documentation, pages de manuel, traductions inutiles
-# (règle dpkg conservée pour les paquets ajoutés plus tard, ex. Google Chrome)
-cat > /etc/dpkg/dpkg.cfg.d/01-chablais-allege <<'EOF'
-path-exclude /usr/share/doc/*
-path-include /usr/share/doc/*/copyright
-path-exclude /usr/share/man/*
-path-exclude /usr/share/info/*
-path-exclude /usr/share/lintian/*
-path-exclude /usr/share/locale/*
-path-include /usr/share/locale/fr/*
-path-include /usr/share/locale/pt/*
-path-include /usr/share/locale/en/*
-path-include /usr/share/locale/de/*
-path-include /usr/share/locale/it/*
-path-include /usr/share/locale/locale.alias
-EOF
+# --- allègement : on retire ce que dpkg n'installera plus (/etc/dpkg/dpkg.cfg.d/01-chablais-allege)
+ALLEGE=/etc/dpkg/dpkg.cfg.d/01-chablais-allege
 find /usr/share/doc -mindepth 1 ! -type d ! -name copyright -delete 2>/dev/null || true
 find /usr/share/doc -mindepth 1 -type d -empty -delete 2>/dev/null || true
 find /usr/share/man /usr/share/info /usr/share/lintian /usr/share/help -mindepth 1 -delete 2>/dev/null || true
 find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name fr ! -name pt ! -name en ! -name de ! -name it \
   -exec rm -r {} + 2>/dev/null || true
+sed -n 's/^path-exclude //p' "$ALLEGE" | grep -vE '^/usr/share/(doc|man|info|lintian|locale)/' | while read -r motif; do
+  for f in $motif; do if [ -e "$f" ] || [ -L "$f" ]; then rm -rf "$f"; fi; done
+done
+for m in /lib/modules/*; do depmod "${m##*/}"; done
 # traductions de Chromium : on garde celles de l'interface
 if [ -d /usr/lib/chromium/locales ]; then
   find /usr/lib/chromium/locales -name '*.pak' ! -name 'fr.pak' ! -name 'pt-PT.pak' ! -name 'en-US.pak' \
@@ -119,5 +109,5 @@ apt-get clean
 # précompilation Python (démarrage du serveur plus rapide sur un système en lecture seule)
 python3 -m compileall -q /opt/chablais/server >/dev/null 2>&1 || true
 
-chmod 755 /usr/local/bin/chablais-* /usr/lib/systemd/system-sleep/chablais /etc/grub.d/42_chablais_sans_echec
+chmod 755 /usr/local/bin/chablais-* /etc/initramfs-tools/hooks/chablais /usr/lib/systemd/system-sleep/chablais /etc/grub.d/42_chablais_sans_echec
 echo "[chablais] terminé"

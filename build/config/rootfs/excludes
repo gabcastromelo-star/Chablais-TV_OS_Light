@@ -1,0 +1,4 @@
+boot/initrd.img-*
+var/lib/apt/lists/*_*
+var/cache/apt/*.bin
+var/cache/debconf/*-old

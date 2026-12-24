@@ -45,7 +45,7 @@ mkdir -p "$WORK" "$OUT"
 find "$WORK" -mindepth 1 -maxdepth 1 ! -name cache -exec rm -rf {} +
 cp -a "$HERE/config" "$WORK/config"
 # fins de ligne Unix et droits d'exécution (dépôt cloné sous Windows)
-find "$WORK/config" -type f \( -name "*.chroot" -o -name "*.binary" -o -path "*/bin/*" -o -name "*.service" -o -name "*.conf" -o -name "*.rules" -o -name "*.list.chroot" -o -name "*.script" -o -name "*.plymouth" -o -name "*.timer" \) -exec sed -i "s/\r$//" {} +
+find "$WORK/config" -type f \( -name "*.chroot" -o -name "*.binary" -o -path "*/bin/*" -o -name "*.service" -o -name "*.conf" -o -name "*.rules" -o -name "*.list.chroot" -o -name "*.script" -o -name "*.plymouth" -o -name "*.timer" -o -path "*/etc/dpkg/*" -o -path "*/etc/initramfs-tools/*" -o -path "*/rootfs/*" \) -exec sed -i "s/\r$//" {} +
 chmod 755 "$WORK"/config/hooks/*/*.chroot "$WORK"/config/hooks/*/*.binary "$WORK"/config/includes.chroot/usr/local/bin/*
 
 # --- application : /opt/chablais (shell, serveur, télécommande)
@@ -103,12 +103,15 @@ lb config \
   --iso-volume "$VOLID" \
   --bootappend-live "boot=live components quiet splash loglevel=3 vt.global_cursor_default=0 mitigations=off username=chablais hostname=chablais locales=fr_CH.UTF-8 keyboard-layouts=ch keyboard-variants=fr_mac keyboard-model=pc105 timezone=Europe/Zurich" \
   --memtest none \
-  --chroot-squashfs-compression-type zstd --chroot-squashfs-compression-level 15 \
+  --chroot-squashfs-compression-type zstd --chroot-squashfs-compression-level 22 \
+  --firmware-chroot false --firmware-binary false \
   --apt-recommends false \
   --cache true \
   --zsync false
 
 step "lb build"
+# blocs de 1 Mo : image plus petite, même vitesse de décompression
+export MKSQUASHFS_OPTIONS="-b 1M"
 # horodatage de chaque étape de live-build dans build.log (pour voir où passe le temps)
 lb build 2>&1 | while IFS= read -r l; do
   case "$l" in P:*|"[chablais]"*) printf '[+%5ss] %s\n' "$(( $(date +%s) - T0 ))" "$l" ;; *) printf '%s\n' "$l" ;; esac

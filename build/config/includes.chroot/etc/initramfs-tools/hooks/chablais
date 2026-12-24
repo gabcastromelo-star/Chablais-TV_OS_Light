@@ -1,0 +1,11 @@
+#!/bin/sh
+# Allège l'initramfs : le réseau et amdgpu ne servent pas à trouver le disque, ils sont chargés
+# juste après depuis le système. radeon (iMac), i915 et nouveau restent, pour le logo de démarrage.
+case "$1" in prereqs) exit 0 ;; esac
+for d in "$DESTDIR"/lib/modules/*/kernel/drivers "$DESTDIR"/usr/lib/modules/*/kernel/drivers; do
+  rm -rf "$d/net" "$d/gpu/drm/amd"
+done
+for d in "$DESTDIR/lib/firmware" "$DESTDIR/usr/lib/firmware"; do
+  rm -rf "$d/amdgpu" "$d/bnx2" "$d/rtl_nic"
+done
+exit 0

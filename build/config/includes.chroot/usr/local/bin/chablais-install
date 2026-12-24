@@ -328,7 +328,7 @@ bootloader() {
     update-grub >/dev/null 2>&1
   "
   if [ $REFIND = 1 ]; then
-    chroot "$MNT" /bin/sh -c "apt-get install -y -qq refind >/dev/null && refind-install --usedefault $ESP --alldrivers >/dev/null" \
+    chroot "$MNT" /bin/sh -c "apt-get update -qq >/dev/null; apt-get install -y -qq refind >/dev/null && refind-install --usedefault $ESP --alldrivers >/dev/null" \
       || say "rEFInd n'a pas pu être installé (réseau ?) — GRUB reste fonctionnel."
   fi
 }

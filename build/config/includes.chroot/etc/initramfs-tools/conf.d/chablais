@@ -1,0 +1,4 @@
+# image live : compression maximale. L'installateur réécrit ce fichier sans le niveau, car
+# l'iMac mettrait plusieurs minutes à compresser autant.
+COMPRESS=zstd
+COMPRESSLEVEL=19
