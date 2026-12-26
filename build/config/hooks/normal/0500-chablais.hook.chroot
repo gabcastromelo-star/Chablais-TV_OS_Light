@@ -109,5 +109,7 @@ apt-get clean
 # précompilation Python (démarrage du serveur plus rapide sur un système en lecture seule)
 python3 -m compileall -q /opt/chablais/server >/dev/null 2>&1 || true
 
-chmod 755 /usr/local/bin/chablais-* /etc/initramfs-tools/hooks/chablais /usr/lib/systemd/system-sleep/chablais /etc/grub.d/42_chablais_sans_echec
+mkdir -p /usr/lib/systemd/system-sleep
+ln -sfn /usr/local/bin/chablais-veille /usr/lib/systemd/system-sleep/chablais
+chmod 755 /usr/local/bin/chablais-* /etc/initramfs-tools/hooks/chablais /etc/grub.d/42_chablais_sans_echec
 echo "[chablais] terminé"

@@ -12,6 +12,8 @@ Environment=CHABLAIS_DATA=/var/lib/chablais
 Environment=CHABLAIS_HOME=/home/chablais
 Environment=DISPLAY=:0
 Environment=PATH=/opt/chablais/venv/bin:/usr/local/bin:/usr/bin:/bin
+# script de veille : posé ici, en root, pour que le bouton de mise à jour l'installe aussi
+ExecStartPre=-+/bin/ln -sfn /usr/local/bin/chablais-veille /usr/lib/systemd/system-sleep/chablais
 # la session utilisateur (linger) fournit PipeWire et /run/user/UID
 ExecStart=/bin/sh -c 'export XDG_RUNTIME_DIR=/run/user/$(id -u); exec /opt/chablais/venv/bin/python -m chablais --port 8080'
 Restart=always

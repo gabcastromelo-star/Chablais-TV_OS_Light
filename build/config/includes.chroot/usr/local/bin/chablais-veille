@@ -1,0 +1,61 @@
+#!/bin/sh
+# Veille prolongée de Chablais OS, appelé par systemd avant et après chaque veille :
+# /usr/lib/systemd/system-sleep/chablais est un lien vers ce fichier.
+# pre  : autoriser le réveil par les contrôleurs USB (clavier, souris, télécommande Apple),
+#        décharger le pilote de la prise Ethernet
+# post : rallumer l'écran, relancer la carte Ethernet (NetworkManager rétablit ensuite la connexion)
+#
+# La puce Marvell des iMac (pilote sky2) ne revient pas d'une veille : plus de réseau jusqu'au
+# redémarrage. Déchargé avant la veille puis rechargé, le pilote la réinitialise comme au démarrage.
+CARTES=/run/chablais-ethernet      # une ligne par carte : interface, adresse PCI, pilote
+
+ethernet_off() {
+  : > "$CARTES"
+  for net in /sys/class/net/*; do
+    [ -e "$net/device/driver/module" ] && [ ! -e "$net/wireless" ] && [ ! -e "$net/phy80211" ] || continue
+    pci=$(readlink -f "$net/device")
+    [ "$(readlink -f "$pci/subsystem")" = /sys/bus/pci ] || continue
+    echo "${net##*/} ${pci##*/} $(basename "$(readlink -f "$net/device/driver/module")")" >> "$CARTES"
+  done
+  while read -r _ _ mod; do modprobe -r "$mod" || true; done < "$CARTES"
+}
+
+revenue() {                        # la carte PCI $1 a-t-elle de nouveau une interface réseau ?
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    [ -n "$(ls "/sys/bus/pci/devices/$1/net" 2>/dev/null)" ] && return 0
+    sleep 0.3
+  done
+  return 1
+}
+
+ethernet_on() {
+  [ -s "$CARTES" ] || return 0
+  while read -r net pci mod; do
+    modprobe "$mod" || true
+    if ! revenue "$pci"; then      # carte muette : on la débranche et on la redétecte
+      echo "$net ($mod) ne répond pas : nouvelle détection de la carte $pci"
+      modprobe -r "$mod" || true
+      [ ! -e "/sys/bus/pci/devices/$pci/remove" ] || echo 1 > "/sys/bus/pci/devices/$pci/remove"
+      sleep 1
+      echo 1 > /sys/bus/pci/rescan
+      modprobe "$mod" || true
+      revenue "$pci" || { echo "$net ($mod) : carte Ethernet toujours absente"; continue; }
+    fi
+    echo "$net ($mod) relancée"
+  done < "$CARTES"
+  rm -f "$CARTES"
+}
+
+case "$1" in
+  pre)
+    for dev in $(awk '/^(EHC|UHC|XHC|USB)[0-9]*[[:space:]].*\*disabled/{print $1}' /proc/acpi/wakeup 2>/dev/null); do
+      echo "$dev" > /proc/acpi/wakeup
+    done
+    ethernet_off
+    ;;
+  post)
+    su chablais -s /bin/sh -c 'DISPLAY=:0 xset dpms force on' 2>/dev/null || true
+    ethernet_on
+    ;;
+esac
+exit 0
