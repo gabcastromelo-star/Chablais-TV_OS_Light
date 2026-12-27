@@ -10,6 +10,7 @@ Trois façons de piloter, utilisables en même temps :
 | | Naviguer | OK | Retour | Accueil | Lecture / pause |
 |---|---|---|---|---|---|
 | **Clavier** | flèches | Entrée | Échap | Origine ou F1 | Espace |
+| **Clavier/Souris** | souris + taper au clavier | Entrée | Échap | Origine ou F1 | Espace |
 | **Apple Remote** (dans les menus) | + / − = ↑ ↓, ◀◀ ▶▶ = ← → | ▶‖ | Menu | — | ▶‖ (pendant une lecture) |
 | **Téléphone** | croix ou pavé tactile | OK | ⟲ | ⌂ | ▶‖ |
 
