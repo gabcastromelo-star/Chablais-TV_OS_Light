@@ -115,7 +115,7 @@ export function buildHome() {
     feature.classList.add('empty');
     feature.onclick = () => os.launch('remote');
     feature.append(h('div.bg'),
-      h('div.row', {}, h('img', { src: '/api/qr.svg', style: { width: '9rem', height: '9rem', borderRadius: '1rem', background: '#fff', padding: '.5rem' } }),
+      h('div.row', {}, h('img', { src: '/api/qr.svg?ts=' + Date.now(), style: { width: '9rem', height: '9rem', borderRadius: '1rem', background: '#fff', padding: '.5rem' } }),
         h('div', {}, h('div.kicker', { text: 'Télécommande', style: { color: 'var(--orange-d)' } }),
           h('div.ttl', { text: 'Pilotez avec votre téléphone', style: { textShadow: 'none' } }),
           h('div.meta', { text: os.state.remote_url }))));
@@ -262,6 +262,7 @@ export function buildHome() {
   let refreshT;
   const refreshFeatureLater = () => { clearTimeout(refreshT); refreshT = setTimeout(renderRows, 300); };
   bus.on('home:show', refreshFeatureLater);
+  bus.on('address', refreshFeatureLater);
 
   renderApps();
   renderRows();

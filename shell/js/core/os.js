@@ -369,6 +369,20 @@ export async function online() {
   });
 }
 
+// L'accueil s'affiche avant que la TV ait son adresse (démarrage, rallumage) : le QR code de la
+// télécommande est refait dès qu'elle est connue.
+async function watchAddress() {
+  await awakeP;
+  for (;;) {
+    const st = await api.get('/api/state').catch(() => null);
+    if (st && !/\/\/127\./.test(st.remote_url)) {
+      if (st.remote_url !== os.state.remote_url) { os.state.remote_url = st.remote_url; bus.emit('address'); }
+      return;
+    }
+    await new Promise((ok) => setTimeout(ok, 2000));
+  }
+}
+
 // ------------------------------------------------------------------ économiseur d'écran
 let saver, idleSince = Date.now();
 function wakeFromSaver() {
@@ -383,7 +397,14 @@ function installScreensaver() {
   window.addEventListener('keydown', (e) => { if (wakeFromSaver()) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   saver.addEventListener('click', wakeFromSaver);
   bus.on('nav:activity', () => { idleSince = Date.now(); });
+  bus.on('os:wake', wakeFromSaver);
+  let last = Date.now();
   setInterval(() => {
+    // TV éteinte entre-temps (l'horloge a sauté) : ce n'est pas de l'inactivité, sinon elle
+    // s'éteindrait toute seule juste après avoir été rallumée
+    const now = Date.now();
+    if (now - last > 90000) wakeFromSaver();
+    last = now;
     // extinction automatique : rien en lecture (vidéo, musique, app plein écran, installation)
     const sleepMin = os.config.sleep_minutes || 0;
     const busy = !!document.querySelector('.player, .inst-root') || os.externalOpen || os.state.casting || (audio.el && !audio.el.paused);
@@ -412,6 +433,7 @@ export async function boot() {
   installGlobalActions();
   installScreensaver();
   online().then(refreshWeather);
+  watchAddress();
   setInterval(refreshWeather, 15 * 60000);
   bus.on('config', (c) => { if (c.location && os.weather && c.location.name !== os.weather.location?.name) refreshWeather(); });
   if (/kiosk/.test(location.search) || !st.dev) document.body.classList.add('kiosk');
