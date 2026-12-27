@@ -34,11 +34,15 @@ function ready() {
 }
 
 // Page chargée juste avant l'extinction : l'accueil attend, prêt, sous l'écran « Extinction… ».
-// Au rallumage le serveur prévient ; l'horloge qui a sauté suffit aussi (message perdu).
+// Au rallumage le serveur prévient ; l'horloge qui a sauté suffit aussi (message perdu), et la page
+// demande chaque seconde : si elle a fini de se charger après le rallumage, elle a manqué les deux.
 function waitWake() {
-  let last = Date.now(), t;
+  let last = Date.now(), t, ask, woken = false;
   const wake = () => {
+    if (woken) return;
+    woken = true;
     clearInterval(t);
+    clearInterval(ask);
     off();
     document.getElementById('boot').classList.add('done', 'now');
     history.replaceState(null, '', '/');
@@ -52,6 +56,9 @@ function waitWake() {
     if (now - last > 5000 || now - since > 60000) wake();
     last = now;
   }, 250);
+  const check = () => api.get('/api/system/rest').then((r) => { if (!r.resting) wake(); }).catch(() => {});
+  ask = setInterval(check, 1000);
+  check();
 }
 
 async function start() {

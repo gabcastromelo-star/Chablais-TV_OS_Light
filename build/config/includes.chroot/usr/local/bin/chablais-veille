@@ -68,7 +68,7 @@ mesure() {
 case "$1" in
   pre)
     debut=$(date +%s)
-    serveur rest 7
+    serveur rest 5
     # fichiers gardés en mémoire « au cas où » : ceux que l'interface utilise vraiment restent
     sync; echo 3 > /proc/sys/vm/drop_caches
     # le menu de démarrage n'attend pas quand il s'agit d'un rallumage

@@ -467,11 +467,12 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         if not is_local(req):
             raise web.HTTPForbidden()
         stop_extras()
+        state["resting"] = True
         state["shell_ready"] = 0.0
         await hub.broadcast({"type": "rest"}, role="shell")
 
         async def shell_home():
-            for _ in range(50):
+            for _ in range(30):  # 3 s au plus : sinon la page finit de se charger au rallumage
                 if state["shell_ready"]:
                     return
                 await asyncio.sleep(0.1)
@@ -483,9 +484,15 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     async def wake(req):
         if not is_local(req):
             raise web.HTTPForbidden()
+        state["resting"] = False
         await hub.broadcast({"type": "wake"}, role="shell")
         start_extras()
         return J({"ok": True})
+
+    # une page encore en chargement au moment de l'extinction n'a pas reçu « wake » : elle demande
+    @routes.get("/api/system/rest")
+    async def resting(req):
+        return J({"resting": bool(state.get("resting"))})
 
     @routes.post("/api/system/power")
     async def power(req):
