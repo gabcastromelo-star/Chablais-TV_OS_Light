@@ -100,7 +100,7 @@ class ExternalBrowser:
         return bool(self.binary) and not self.dev and os.name == "posix"
 
     def _args(self, w: int, h: int) -> list[str]:
-        return [self.binary, f"--user-data-dir={self.PROFILE}", "--start-fullscreen", "--kiosk",
+        return [self.binary, f"--user-data-dir={self.PROFILE}", "--ipc-connection-timeout=120", "--start-fullscreen", "--kiosk",
                 "--window-position=0,0", f"--window-size={w},{h}", "--force-device-scale-factor=1",
                 "--no-first-run", "--no-default-browser-check", "--disable-infobars",
                 "--disable-session-crashed-bubble", "--autoplay-policy=no-user-gesture-required",
