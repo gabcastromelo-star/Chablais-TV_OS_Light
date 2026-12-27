@@ -6,16 +6,18 @@ TV interface feels instant when navigating back and forth.
 from __future__ import annotations
 
 import asyncio
+import functools
+import importlib.util
 import json
 import re
+import threading
 import time
 import urllib.parse
 import urllib.request
 
-try:
-    import yt_dlp  # type: ignore
-except ImportError:  # pragma: no cover
-    yt_dlp = None
+# yt-dlp représente près de la moitié du chargement du serveur : importé au premier besoin (_lib),
+# pour que l'accueil n'attende pas
+HAS_YT_DLP = importlib.util.find_spec("yt_dlp") is not None
 
 # YouTube removed its public "Trending" page in 2025: shelves are curated searches
 # restricted to videos uploaded this week (sp=EgQIAxAB = this week + type video).
@@ -75,11 +77,23 @@ def _patch_counts():
     base._get_count = get_count
 
 
-if yt_dlp:
+@functools.lru_cache(maxsize=1)
+def _load():
+    import yt_dlp  # type: ignore
     try:
         _patch_counts()
     except Exception:           # yt-dlp se met à jour seul : son intérieur peut changer
         pass
+    return yt_dlp
+
+
+_load_lock = threading.Lock()
+
+
+def _lib():
+    """yt-dlp, chargé une seule fois même si plusieurs demandes arrivent ensemble."""
+    with _load_lock:
+        return _load()
 
 
 def _french_title(video_id: str) -> str | None:
@@ -208,7 +222,7 @@ def _video_entry(e: dict) -> dict | None:
 class YouTube:
     def __init__(self):
         self.cache = _Cache()
-        self.available = yt_dlp is not None
+        self.available = HAS_YT_DLP
         self.http_headers = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
                              "(KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36"}
 
@@ -220,7 +234,12 @@ class YouTube:
                 # titres des listes en français quand la chaîne les a traduits
                 "extractor_args": {"youtube": {"lang": ["fr"]}, "youtubetab": {"lang": ["fr"]}}}
         base.update(opts)
-        return yt_dlp.YoutubeDL(base)
+        return _lib().YoutubeDL(base)
+
+    async def preload(self):
+        """Chargé en arrière-plan une fois l'accueil affiché : la première vidéo n'attend pas."""
+        if self.available:
+            await asyncio.get_running_loop().run_in_executor(None, _lib)
 
     async def _extract(self, url: str, **opts) -> dict:
         def work():

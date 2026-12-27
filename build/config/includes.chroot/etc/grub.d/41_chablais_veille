@@ -1,0 +1,15 @@
+#!/bin/sh
+# Rallumage après « Éteindre » : chablais-veille a posé chablais_rallumage=1, le menu n'attend pas.
+# L'heure est notée à chaque démarrage pour mesurer sa durée (Infos système).
+# Ne doit jamais faire échouer update-grub.
+cat <<'GRUB'
+if [ "${chablais_rallumage}" = 1 ]; then
+	set timeout=0
+	set chablais_rallumage=
+fi
+if insmod datehook; then
+	set chablais_heure="${HOUR}:${MINUTE}:${SECOND}"
+fi
+save_env chablais_rallumage chablais_heure
+GRUB
+exit 0

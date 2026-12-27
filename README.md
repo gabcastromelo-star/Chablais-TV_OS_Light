@@ -26,7 +26,7 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 - **Radio et podcasts**, **IPTV**, **médias locaux** (musique, vidéos, photos, clés USB)
 - **Recopie AirPlay** d'un iPhone et envoi de photos, vidéos et liens depuis n'importe quel téléphone
 - **Télécommande sur le téléphone** (page web, sans application), protégée par un code
-- Jeux, météo, horloge et réveil, navigateur, veille prolongée, installation et mises à jour à la télécommande
+- Jeux, météo, horloge et réveil, navigateur, extinction et rallumage rapides, installation et mises à jour à la télécommande
 
 ## Sommaire
 
@@ -69,7 +69,7 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 | **Téléphone** | **Projection** (recopie AirPlay dans un cadre ou en plein écran, envoi de médias) et **Télécommande** (appairage par QR code) |
 | **Jeux** | Serpent, Blocs, Memory, Solitaire — à la télécommande, au clavier ou à la souris |
 | **Météo, Horloge, Navigateur** | Open-Meteo, horloges du monde, réveil et minuteur, navigateur avec mode lecture |
-| **Paramètres, Infos système** | réseau, son, affichage et effets, veille, lecture, région, widgets d'accueil, système |
+| **Paramètres, Infos système** | réseau, son, affichage et effets, extinction automatique, lecture, région, widgets d'accueil, système |
 
 L'accueil affiche l'heure, la météo, la reprise de la dernière vidéo, les applications et des widgets
 (RTS, RTP, Sport, 20 minutes) réordonnables.
@@ -110,7 +110,7 @@ Pas de framework ni d'étape de compilation pour l'interface : le navigateur cha
 
 | Document | Pour qui | Contenu |
 |---|---|---|
-| [**GUIDE.md**](docs/GUIDE.md) | utilisateurs | mode d'emploi : télécommandes, chaque application, projection, réglages, veille |
+| [**GUIDE.md**](docs/GUIDE.md) | utilisateurs | mode d'emploi : télécommandes, chaque application, projection, réglages, extinction |
 | [**INSTALL.md**](docs/INSTALL.md) | installateurs | construire l'ISO, firmware de l'iMac, installation, VirtualBox, dépannage |
 | [**DESIGN.md**](docs/DESIGN.md) | développeurs | architecture, choix techniques, performances, sécurité |
 | [**API.md**](docs/API.md) | développeurs | API REST et messages WebSocket du serveur |

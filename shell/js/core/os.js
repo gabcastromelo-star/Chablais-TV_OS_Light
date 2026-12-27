@@ -198,6 +198,7 @@ function buildTopbar() {
   };
   tick();
   setInterval(tick, 5000);
+  bus.on('os:wake', tick);
 
   bus.on('weather', (w) => {
     wx.classList.remove('hidden');
@@ -227,6 +228,7 @@ function buildTopbar() {
     } catch { net.innerHTML = icon('wifiOff'); }
   };
   refreshNet();
+  online().then(() => setTimeout(refreshNet, 500));
   setInterval(refreshNet, 30000);
 }
 
@@ -335,12 +337,36 @@ function installGlobalActions() {
     os.launch('browser', { url: m.url });
   });
   bus.on('ws:power', (m) => {
-    if (m.action === 'poweroff') toast('Extinction…', { ico: 'power', ms: 8000 });
+    if (m.action === 'poweroff' || m.action === 'suspend') restScreen();
     if (m.action === 'reboot') toast('Redémarrage…', { ico: 'restart', ms: 8000 });
   });
+  // extinction (quel que soit le bouton) : page rechargée, donc plus aucune app ouverte ; l'accueil
+  // est prêt sous l'écran « Extinction… », que le rallumage retire (voir main.js)
+  bus.on('ws:rest', () => { restScreen(); setTimeout(() => location.replace('/?repos'), 150); });
   bus.on('ws:browser_opened', () => { os.externalOpen = true; });
   bus.on('ws:browser_closed', () => { os.externalOpen = false; idleSince = Date.now(); bus.emit('browser:closed'); });
   bus.on('audio:error', () => toast('Flux audio indisponible', { kind: 'warn' }));
+}
+
+// ------------------------------------------------------------------ extinction et réseau
+export function restScreen() {
+  const b = document.getElementById('boot');
+  b.classList.remove('done');
+  b.classList.add('off');
+}
+
+// Réseau : au rallumage la connexion met quelques secondes à revenir, et l'accueil déjà affiché
+// n'a rien à charger pendant l'extinction. Résolu quand la TV est allumée et connectée.
+let awake;
+const awakeP = new Promise((ok) => { awake = ok; });
+export function wakeUp() { awake(); }
+export async function online() {
+  await awakeP;
+  if (navigator.onLine) return;
+  await new Promise((ok) => {
+    window.addEventListener('online', ok, { once: true });
+    setTimeout(ok, 30000);
+  });
 }
 
 // ------------------------------------------------------------------ économiseur d'écran
@@ -358,12 +384,12 @@ function installScreensaver() {
   saver.addEventListener('click', wakeFromSaver);
   bus.on('nav:activity', () => { idleSince = Date.now(); });
   setInterval(() => {
-    // veille prolongée automatique : rien en lecture (vidéo, musique, app plein écran, installation)
+    // extinction automatique : rien en lecture (vidéo, musique, app plein écran, installation)
     const sleepMin = os.config.sleep_minutes || 0;
     const busy = !!document.querySelector('.player, .inst-root') || os.externalOpen || os.state.casting || (audio.el && !audio.el.paused);
     if (sleepMin && !busy && Date.now() - idleSince > sleepMin * 60000) {
       idleSince = Date.now();
-      api.post('/api/system/power', { action: 'suspend' }).catch(() => {});
+      api.post('/api/system/power', { action: 'poweroff' }).catch(() => {});
       return;
     }
     const mins = os.config.screensaver_minutes || 0;
@@ -385,7 +411,7 @@ export async function boot() {
   buildTopbar();
   installGlobalActions();
   installScreensaver();
-  refreshWeather();
+  online().then(refreshWeather);
   setInterval(refreshWeather, 15 * 60000);
   bus.on('config', (c) => { if (c.location && os.weather && c.location.name !== os.weather.location?.name) refreshWeather(); });
   if (/kiosk/.test(location.search) || !st.dev) document.body.classList.add('kiosk');

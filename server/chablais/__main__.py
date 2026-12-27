@@ -1,6 +1,8 @@
 """Entry point: python -m chablais [--dev] [--port 8080] [--host 0.0.0.0]"""
 import argparse
 import logging
+import os
+import socket
 
 from aiohttp import web
 
@@ -17,7 +19,11 @@ def main():
     logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
     print(f"Chablais OS — interface : http://localhost:{args.port}/  télécommande : /remote"
           + ("  [mode dev]" if args.dev else ""))
-    web.run_app(create_app(args.dev, args.port), host=args.host, port=args.port, print=None)
+    # port déjà ouvert par systemd (chablais-server.socket) : on le reprend
+    if os.environ.get("LISTEN_PID") == str(os.getpid()) and os.environ.get("LISTEN_FDS") == "1":
+        web.run_app(create_app(args.dev, args.port), sock=socket.socket(fileno=3), print=None)
+    else:
+        web.run_app(create_app(args.dev, args.port), host=args.host, port=args.port, print=None)
 
 
 if __name__ == "__main__":

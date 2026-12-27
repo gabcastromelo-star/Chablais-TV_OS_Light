@@ -63,7 +63,7 @@ if curl -fsSL https://dl.google.com/linux/linux_signing_key.pub | gpg --dearmor 
 fi
 
 # --- services
-systemctl enable chablais-server.service chablais-kiosk.service chablais-firstboot.service \
+systemctl enable chablais-server.socket chablais-server.service chablais-kiosk.service chablais-firstboot.service \
   chablais-ytdlp-update.timer NetworkManager.service avahi-daemon.service
 systemctl disable getty@tty1.service || true
 systemctl set-default graphical.target
@@ -86,6 +86,9 @@ for u in apt-daily.timer apt-daily-upgrade.timer man-db.timer e2scrub_all.timer 
          NetworkManager-wait-online.service; do
   systemctl disable "$u" 2>/dev/null || true
 done
+# clavier et police de la console texte (jamais affichée ; Xorg lit /etc/default/keyboard lui-même),
+# ancienne gestion du réseau (NetworkManager s'en charge) : ils retardent l'interface
+systemctl mask keyboard-setup.service console-setup.service networking.service || true
 
 # --- allègement : on retire ce que dpkg n'installera plus (/etc/dpkg/dpkg.cfg.d/01-chablais-allege)
 ALLEGE=/etc/dpkg/dpkg.cfg.d/01-chablais-allege
@@ -111,5 +114,5 @@ python3 -m compileall -q /opt/chablais/server >/dev/null 2>&1 || true
 
 mkdir -p /usr/lib/systemd/system-sleep
 ln -sfn /usr/local/bin/chablais-veille /usr/lib/systemd/system-sleep/chablais
-chmod 755 /usr/local/bin/chablais-* /etc/initramfs-tools/hooks/chablais /etc/grub.d/42_chablais_sans_echec
+chmod 755 /usr/local/bin/chablais-* /etc/initramfs-tools/hooks/chablais /etc/grub.d/41_chablais_veille /etc/grub.d/42_chablais_sans_echec
 echo "[chablais] terminé"

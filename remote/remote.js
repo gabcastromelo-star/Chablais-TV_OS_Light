@@ -306,7 +306,6 @@ async function openCast() {
 
 function openPower() {
   openSheet(`<h3>Alimentation</h3><div class="pgrid">
-    <button class="b tile" data-a="suspend">${icon('moon')}<span>Mettre en veille</span></button>
     <button class="b tile" data-a="restart_shell">${icon('refresh')}<span>Relancer l'interface</span></button>
     <button class="b tile warn" data-a="reboot">${icon('restart')}<span>Redémarrer</span></button>
     <button class="b tile warn" data-a="poweroff">${icon('power')}<span>Éteindre</span></button></div>`, (sh) => {

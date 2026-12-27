@@ -4,8 +4,25 @@
 case "$1" in prereqs) exit 0 ;; esac
 for d in "$DESTDIR"/lib/modules/*/kernel/drivers "$DESTDIR"/usr/lib/modules/*/kernel/drivers; do
   rm -rf "$d/net" "$d/gpu/drm/amd"
+  # systèmes de fichiers jamais utilisés pour démarrer (disque : ext4, clé USB : ISO + squashfs)
+  for f in xfs btrfs nfs f2fs jfs reiserfs; do rm -rf "${d%/drivers}/fs/$f"; done
 done
 for d in "$DESTDIR/lib/firmware" "$DESTDIR/usr/lib/firmware"; do
   rm -rf "$d/amdgpu" "$d/bnx2" "$d/rtl_nic"
 done
+# système installé : seul le pilote de la carte graphique de cet ordinateur est utile au logo de
+# démarrage. Fichier presque deux fois plus petit : lu et décompressé plus vite à chaque allumage.
+if [ ! -d /usr/share/initramfs-tools/scripts/live-premount ] && [ ! -e /usr/share/initramfs-tools/hooks/live ]; then
+  utilise=""
+  for g in i915 nouveau radeon; do [ ! -d "/sys/module/$g/holders" ] || utilise="$utilise $g"; done
+  if [ -n "$utilise" ]; then
+    for g in i915 nouveau radeon; do
+      case " $utilise " in *" $g "*) continue ;; esac
+      for d in "$DESTDIR" "$DESTDIR/usr"; do
+        rm -rf "$d"/lib/modules/*/kernel/drivers/gpu/drm/$g
+        case $g in nouveau) rm -rf "$d/lib/firmware/nvidia" "$d/lib/firmware/nouveau" ;; *) rm -rf "$d/lib/firmware/$g" ;; esac
+      done
+    done
+  fi
+fi
 exit 0

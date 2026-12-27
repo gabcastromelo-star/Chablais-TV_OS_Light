@@ -8,7 +8,7 @@ grep -qw "chablais.safe=1" /proc/cmdline && GPU=0
 
 # pas d'extinction automatique (gérée par le shell), mais DPMS actif : « Éteindre l'écran » fonctionne
 xset s off s noblank +dpms dpms 0 0 0
-xsetroot -solid '#000000' 2>/dev/null
+xsetroot -solid '#f6faf3' 2>/dev/null
 xhost +SI:localuser:chablais >/dev/null # le serveur (même utilisateur) pilote X : xset, xdotool, UxPlay
 [ -n "$MODE" ] && xrandr --output "$(xrandr | awk '/ connected/{print $1; exit}')" --mode "$MODE"
 [ "${HIDE_CURSOR_AFTER:-2}" != 0 ] && unclutter --timeout "${HIDE_CURSOR_AFTER:-2}" --jitter 5 --ignore-scrolling &
@@ -50,7 +50,8 @@ PY
 server_up() { curl -fs --max-time 3 -o /dev/null "${URL}api/state"; }
 # attendre le serveur : premier démarrage sur un disque dur lent, installation de
 # Google Chrome en parallèle… jusqu'à 2 minutes (sinon la page resterait en erreur)
-for _ in $(seq 1 240); do server_up && break; sleep 0.5; done
+# Port ouvert par systemd (chablais-server.socket) : inutile, la première demande patiente toute seule.
+systemctl -q is-active chablais-server.socket || for _ in $(seq 1 600); do server_up && break; sleep 0.2; done
 
 GPU_FLAGS="--ignore-gpu-blocklist --enable-gpu-rasterization --enable-zero-copy --enable-features=VaapiVideoDecoder,CanvasOopRasterization"
 [ "${GPU:-1}" = 0 ] && GPU_FLAGS="--disable-gpu"

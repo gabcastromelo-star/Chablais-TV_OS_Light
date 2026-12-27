@@ -1,7 +1,8 @@
 // Point d'entrée du shell Chablais OS.
 import { api, connect } from './core/api.js';
 import { installKeyboard } from './core/nav.js';
-import { boot } from './core/os.js';
+import { bus } from './core/api.js';
+import { boot, wakeUp } from './core/os.js';
 import { buildHome } from './home.js';
 
 // Applications (chaque module s'enregistre auprès de l'OS)
@@ -32,6 +33,27 @@ function ready() {
   requestAnimationFrame(() => requestAnimationFrame(() => api.post('/api/shell/ready').catch(() => {})));
 }
 
+// Page chargée juste avant l'extinction : l'accueil attend, prêt, sous l'écran « Extinction… ».
+// Au rallumage le serveur prévient ; l'horloge qui a sauté suffit aussi (message perdu).
+function waitWake() {
+  let last = Date.now(), t;
+  const wake = () => {
+    clearInterval(t);
+    off();
+    document.getElementById('boot').classList.add('done', 'now');
+    history.replaceState(null, '', '/');
+    bus.emit('os:wake');
+    wakeUp();
+  };
+  const off = bus.on('ws:wake', wake);
+  const since = Date.now();
+  t = setInterval(() => {
+    const now = Date.now();
+    if (now - last > 5000 || now - since > 60000) wake();
+    last = now;
+  }, 250);
+}
+
 async function start() {
   installKeyboard();
   connect('shell');
@@ -56,7 +78,14 @@ async function start() {
     return;
   }
   buildHome();
-  setTimeout(() => document.getElementById('boot').classList.add('done'), 700);
+  if (params.has('repos')) {
+    waitWake();
+    // l'extinction attend ce signal : jamais plus d'une demi-seconde après la construction de la page
+    setTimeout(() => api.post('/api/shell/ready').catch(() => {}), 500);
+  } else {
+    wakeUp();
+    document.getElementById('boot').classList.add('done');
+  }
   ready();
   if (app) {
     const { os } = await import('./core/os.js');

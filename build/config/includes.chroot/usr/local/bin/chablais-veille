@@ -1,9 +1,11 @@
 #!/bin/sh
 # Veille prolongée de Chablais OS, appelé par systemd avant et après chaque veille :
 # /usr/lib/systemd/system-sleep/chablais est un lien vers ce fichier.
-# pre  : autoriser le réveil par les contrôleurs USB (clavier, souris, télécommande Apple),
-#        décharger le pilote de la prise Ethernet
-# post : rallumer l'écran, relancer la carte Ethernet (NetworkManager rétablit ensuite la connexion)
+# « Éteindre » passe par ici : l'accueil est gardé sur le disque et l'ordinateur s'éteint vraiment.
+# pre  : fermer les applications et recharger l'accueil (la TV se rallume toujours dessus), libérer
+#        la mémoire qui ne sert pas (moins à écrire, puis à relire), décharger le pilote Ethernet
+# post : rallumer l'écran, afficher l'accueil, relancer la carte Ethernet (NetworkManager rétablit
+#        ensuite la connexion)
 #
 # La puce Marvell des iMac (pilote sky2) ne revient pas d'une veille : plus de réseau jusqu'au
 # redémarrage. Déchargé avant la veille puis rechargé, le pilote la réinitialise comme au démarrage.
@@ -46,16 +48,44 @@ ethernet_on() {
   rm -f "$CARTES"
 }
 
+serveur() { curl -s -o /dev/null --max-time "$2" -X POST "http://127.0.0.1:8080/api/system/$1" || true; }
+
+ENVGRUB=/boot/grub/grubenv
+horloge() { echo $(( ($(date -u -d "$(cat /sys/class/rtc/rtc0/time)" +%s)) % 86400 )); }
+
+# durée du rallumage, du chargeur GRUB à l'accueil (affichée dans Infos système). GRUB a écrit
+# l'heure pendant que le système était éteint : relecture directe du disque, pas du cache
+mesure() {
+  h=$(dd if=$ENVGRUB iflag=direct bs=4096 count=1 2>/dev/null | tr -d '\0' | sed -n 's/^chablais_heure=//p')
+  [ -n "$h" ] && d=$(date -u -d "$h" +%s 2>/dev/null) || return 0
+  t=$(( ($1 - d % 86400 + 86400) % 86400 ))
+  mo=$(dmesg | sed -n 's/.*hibernation: Need to copy \([0-9]*\) pages.*/\1/p' | tail -1)
+  [ $t -lt 1800 ] || return 0
+  printf '{"total": %s, "memory": %s, "prepare": %s, "date": %s}\n' "$t" "$(( ${mo:-0} / 256 ))" \
+    "$(cat /run/chablais-preparation 2>/dev/null || echo 0)" "$(date +%s)" > /var/lib/chablais/rallumage.json
+}
+
 case "$1" in
   pre)
+    debut=$(date +%s)
+    serveur rest 7
+    # fichiers gardés en mémoire « au cas où » : ceux que l'interface utilise vraiment restent
+    sync; echo 3 > /proc/sys/vm/drop_caches
+    # le menu de démarrage n'attend pas quand il s'agit d'un rallumage
+    [ ! -f $ENVGRUB ] || grub-editenv $ENVGRUB set chablais_rallumage=1 || true
     for dev in $(awk '/^(EHC|UHC|XHC|USB)[0-9]*[[:space:]].*\*disabled/{print $1}' /proc/acpi/wakeup 2>/dev/null); do
       echo "$dev" > /proc/acpi/wakeup
     done
     ethernet_off
+    echo $(( $(date +%s) - debut )) > /run/chablais-preparation
     ;;
   post)
+    serveur wake 3
     su chablais -s /bin/sh -c 'DISPLAY=:0 xset dpms force on' 2>/dev/null || true
+    fin=$(horloge)
     ethernet_on
+    mesure "$fin" || true
+    [ ! -f $ENVGRUB ] || grub-editenv $ENVGRUB unset chablais_rallumage || true
     ;;
 esac
 exit 0

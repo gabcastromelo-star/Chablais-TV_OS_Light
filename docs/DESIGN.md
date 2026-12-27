@@ -126,7 +126,7 @@ Clavier virtuel suisse romand (QWERTZ), frappe au vrai clavier en parallèle.
 | Lecture de fichiers arbitraires | le navigateur de fichiers n'accepte que les dossiers prévus (`Media.resolve`) |
 | Effacement de disque | l'installation ne se lance que depuis la clé USB (session live), disque validé |
 | Pilotage de Chrome | CDP limité à 127.0.0.1 |
-| Accès administrateur | `sudo` sans mot de passe limité à : extinction, redémarrage, veille, relance du kiosque, `chablais-install` |
+| Accès administrateur | `sudo` sans mot de passe limité à : extinction, redémarrage, relance du kiosque, `chablais-install` |
 | Accès à distance | SSH désactivé par défaut ; compte `chablais` / `chablais` à changer avant de l'activer |
 
 « Nouveau code » régénère le code, révoque tous les jetons, efface les appareils AirPlay

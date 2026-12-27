@@ -236,14 +236,16 @@ class LinuxSystem(BaseSystem):
         return {"ok": code == 0, "message": out.strip()}
 
     async def power(self, action: str) -> dict:
+        # « Éteindre » : sur le disque installé, l'accueil est gardé sur le disque (hibernation) pour
+        # se rallumer vite ; l'iMac est vraiment éteint et la carte graphique repart comme au
+        # démarrage (voir chablais-install). En session live, extinction simple.
+        quick = Path("/etc/chablais/hibernate").exists()
+        if action == "suspend":            # ancienne télécommande encore ouverte sur un téléphone
+            action = "poweroff"
         cmds = {
-            "poweroff": ["systemctl", "poweroff"],
+            "poweroff": ["systemctl", "hibernate" if quick else "poweroff"],
             "reboot": ["systemctl", "reboot"],
             "screen_off": ["xset", "dpms", "force", "off"],
-            # veille prolongée : processeur, ventilateurs et disque arrêtés. Sur le disque installé,
-            # hibernation (le Mac redémarre la carte graphique proprement au réveil, voir
-            # chablais-install) ; en session live, suspension en mémoire
-            "suspend": ["systemctl", "hibernate" if Path("/etc/chablais/hibernate").exists() else "suspend"],
             "restart_shell": ["systemctl", "restart", "chablais-kiosk.service"],
         }
         if action not in cmds:
@@ -253,6 +255,8 @@ class LinuxSystem(BaseSystem):
         if cmd[0] == "systemctl" and os.geteuid() != 0:
             cmd = ["sudo", "-n", "/usr/bin/systemctl", *cmd[1:]]
         code, out = await run(*cmd, env={"DISPLAY": self._display})
+        if code and "hibernate" in cmd:    # refusée (fichier d'échange absent…) : extinction complète
+            code, out = await run("sudo", "-n", "/usr/bin/systemctl", "poweroff")
         return {"ok": code == 0, "message": out.strip()}
 
 

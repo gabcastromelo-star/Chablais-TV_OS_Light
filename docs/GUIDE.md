@@ -168,7 +168,7 @@ clavier pendant qu'il est ouvert, accents morts compris (^ ¨ ´ `), et au clavi
 |---|---|
 | **Réseau** | état de la connexion et adresse IP, recopie AirPlay (activer / désactiver), réseaux Wi-Fi et connexion avec mot de passe |
 | **Son** | volume (plus fort, moins fort, muet) ; **sortie** (haut-parleurs, casque, HDMI, USB… selon l'ordinateur) ; **équilibre** gauche-droite et bouton *Centrer* ; **haut-parleurs** à activer ou désactiver un par un, avec un son d'essai de chaque côté. Les réglages sont retenus pour chaque sortie. Des haut-parleurs branchés sur le même canal (grave et aigu du côté gauche, par exemple) apparaissent comme un seul |
-| **Affichage** | résolution, effets visuels (Automatiques, Équilibrés, Économie), économiseur d'écran, **veille automatique** |
+| **Affichage** | résolution, effets visuels (Automatiques, Équilibrés, Économie), économiseur d'écran, **extinction automatique** |
 | **Personnalisation** | fond d'écran (Aurore, Prairie, Agrume, Lac, Brume), horloge 24 h, navigation Apple Remote |
 | **Lecture** | lecteur vidéo, haute qualité du lecteur intégré, ouverture rapide de Netflix/Disney+, qualité YouTube maximale, playlist TV, pays des radios |
 | **Région & heure** | ville de la météo, horloges du monde, nom de l'appareil |
@@ -178,14 +178,16 @@ clavier pendant qu'il est ouvert, accents morts compris (^ ¨ ´ `), et au clavi
 **Effets « Automatique »** : « Économie » sur une machine à 2 cœurs ou moins (cas de l'iMac), ombres courtes
 au lieu des grandes ombres floues, un seul contour orange autour de l'élément sélectionné.
 
-## 8. Veille et alimentation
+## 8. Éteindre et rallumer
 
-- **Veille automatique** (Paramètres › Affichage) : après 30 min à 4 h sans activité.
-- Sur le système installé, la veille est une **veille prolongée** : la mémoire est écrite sur le disque, puis
-  l'iMac s'éteint complètement (ventilateurs et disque arrêtés). On le rallume avec le **bouton d'alimentation**,
-  et on retrouve la TV telle qu'on l'a laissée.
-- Le bouton d'alimentation de l'iMac déclenche aussi cette veille prolongée.
-- **Alimentation** (Paramètres › Système) : veille, redémarrer, éteindre.
+- **Éteindre** (accueil, téléphone ou **bouton d'alimentation** de l'iMac) ferme les applications, garde l'accueil
+  sur le disque, puis éteint complètement l'iMac (ventilateurs et disque arrêtés).
+- On le rallume avec le **bouton d'alimentation** : la TV revient toujours sur l'**accueil**, plus vite qu'après un
+  démarrage complet. La connexion Internet revient quelques secondes après.
+- **Extinction automatique** (Paramètres › Affichage) : après 30 min à 4 h sans activité, sauf pendant une lecture.
+- **Redémarrer** (Alimentation) fait un démarrage complet, comme après une mise à jour.
+- **Infos système** affiche la durée du dernier démarrage complet et du dernier rallumage, comptée depuis le menu de
+  démarrage.
 
 ## 9. Mettre à jour
 

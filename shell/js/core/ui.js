@@ -242,7 +242,6 @@ export function powerMenu() {
   m = modal(h('div', {},
     h('h2', { text: 'Alimentation' }), h('p', { text: 'Que voulez-vous faire ?' }),
     h('div.power-grid', { 'data-group': '' },
-      btn('moon', 'Mettre en veille', 'suspend'),
       btn('tv', 'Éteindre l\'écran', 'screen_off'),
       btn('refresh', 'Relancer l\'interface', 'restart_shell'),
       btn('restart', 'Redémarrer', 'reboot', true),

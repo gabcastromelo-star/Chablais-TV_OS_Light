@@ -1,0 +1,13 @@
+[Unit]
+Description=Chablais OS — port du serveur, ouvert dès le début du démarrage
+
+# L'interface peut ainsi se lancer en même temps que le serveur : sa première demande patiente
+# le temps qu'il soit prêt, au lieu d'échouer.
+[Socket]
+# IPv4 seulement : en double pile, 127.0.0.1 arrive sous la forme ::ffff:127.0.0.1 et la TV serait
+# prise pour un téléphone non autorisé
+ListenStream=0.0.0.0:8080
+Backlog=128
+
+[Install]
+WantedBy=sockets.target

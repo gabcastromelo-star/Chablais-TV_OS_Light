@@ -251,8 +251,8 @@ os.register({
             const pick = await choose('Économiseur d\'écran', [0, 5, 10, 20, 30, 60].map((n) => ({ value: n, label: n ? `Après ${n} minutes` : 'Jamais' })), { current: os.config.screensaver_minutes });
             if (pick != null) { await save({ screensaver_minutes: pick }); select('display'); }
           }),
-          item('power', 'Veille automatique', os.config.sleep_minutes ? `Après ${os.config.sleep_minutes >= 60 ? os.config.sleep_minutes / 60 + ' h' : os.config.sleep_minutes + ' min'} sans activité` : 'Désactivée', null, async () => {
-            const pick = await choose('Veille automatique', [0, 30, 60, 120, 240].map((n) => ({ value: n, label: n ? `Après ${n >= 60 ? n / 60 + ' h' : n + ' minutes'} sans activité` : 'Jamais', sub: n ? 'Veille prolongée : ventilateurs et disque arrêtés. Réveil par le bouton d\'alimentation.' : '' })), { current: os.config.sleep_minutes || 0 });
+          item('power', 'Extinction automatique', os.config.sleep_minutes ? `Après ${os.config.sleep_minutes >= 60 ? os.config.sleep_minutes / 60 + ' h' : os.config.sleep_minutes + ' min'} sans activité` : 'Désactivée', null, async () => {
+            const pick = await choose('Extinction automatique', [0, 30, 60, 120, 240].map((n) => ({ value: n, label: n ? `Après ${n >= 60 ? n / 60 + ' h' : n + ' minutes'} sans activité` : 'Jamais', sub: n ? 'Sauf pendant une lecture. Rallumage par le bouton d\'alimentation.' : '' })), { current: os.config.sleep_minutes || 0 });
             if (pick != null) { await save({ sleep_minutes: pick }); select('display'); }
           })),
           h('div.section', { text: 'Sous-titres' }),
@@ -366,7 +366,7 @@ os.register({
           item('restart', 'Réinitialiser la télécommande', 'Disposition et couleurs par défaut', null, async () => {
             if (await confirm('Réinitialiser ?', 'La personnalisation de la télécommande sera perdue.')) { await api.post('/api/config/reset', { section: 'remote' }); toast('Télécommande réinitialisée'); }
           }),
-          item('power', 'Alimentation', 'Éteindre, redémarrer, veille de l\'écran', null, powerMenu),
+          item('power', 'Alimentation', 'Éteindre, redémarrer, éteindre l\'écran', null, powerMenu),
           h('div.set-card.glass', { style: { marginTop: '1rem' } }, h('div.lead', { html: icon('sparkle') }),
             h('div.grow', {}, h('b', { text: `Chablais OS ${os.state.version}` }), h('div.muted', { text: `${os.state.dev ? 'Mode développement · système simulé' : 'Debian 12 · ' + os.state.hostname} · télécommande ${os.state.remote_url}` }))));
       },

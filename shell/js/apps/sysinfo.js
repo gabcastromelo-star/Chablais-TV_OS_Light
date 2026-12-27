@@ -27,8 +27,13 @@ os.register({
       const cpu = gauge('cpu', 'Processeur'), mem = gauge('memory', 'Mémoire'), tmp = gauge('thermo', 'Température', '.orange'), dsk = gauge('disk', 'Stockage');
       const canvas = h('canvas.si-chart', { width: 1200, height: 260 });
       const up = h('b');
+      const { boot, wake } = info.times || {};
+      // compté depuis le menu de démarrage : ce que fait le Mac avant n'est pas mesurable
+      const bootTxt = boot ? `${boot.total ?? boot.system} s jusqu'à l'accueil` : null;
+      const wakeTxt = wake ? `${wake.total} s · ${wake.memory} Mo relus` : null;
       const rows = [['chip', 'Processeur', info.cpu], ['display', 'Carte graphique', info.gpu], ['memory', 'Cœurs', String(info.cores)], ['sparkle', 'Système', info.os],
-        ['settings', 'Noyau', `${info.kernel} (${info.arch})`], ['power', 'Démarrage', `EFI ${info.efi}`], ['wifi', 'Adresse IP', info.ip]];
+        ['settings', 'Noyau', `${info.kernel} (${info.arch})`], ['power', 'Démarrage', `EFI ${info.efi}`], ['wifi', 'Adresse IP', info.ip],
+        ['clock', 'Dernier démarrage complet', bootTxt], ['clock', 'Dernier rallumage', wakeTxt]];
       content.replaceChildren(
         h('div.grid.c4', { 'data-group': '' }, cpu, mem, tmp, dsk),
         h('div.si-split', {},

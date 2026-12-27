@@ -28,6 +28,7 @@ from .installer import Installer
 from .updater import Updater
 from .audio import Audio
 from .cast import AirPlay, Uploads
+from .boottime import BootTimes
 
 log = logging.getLogger("chablais")
 ROOT = Path(__file__).resolve().parents[2]          # repository / install root
@@ -98,6 +99,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     browser = ExternalBrowser(dev, on_browser_closed)
     pointer = Pointer(dev)
     local_search = LocalSearch(data_dir, dev)
+    boot_times = BootTimes(data_dir, dev)
 
     async def on_media_key(name):
         if name in ("volup", "voldown", "mute"):
@@ -138,19 +140,31 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         # PipeWire peut tarder au premier démarrage : ne pas retarder l'interface
         app_["volume_task"] = asyncio.create_task(read_volume())
         media_keys.start()
+        await installer.resume()
+        start_extras(30)
+        app_["reboot_task"] = asyncio.create_task(updater.finish_reboot(lambda: system.power("reboot")))
+
+    async def extras(wait: float):
+        # rien de tout cela n'est nécessaire à l'accueil : après lui, pour ne pas le ralentir
+        end = time.time() + wait
+        while not state["shell_ready"] and time.time() < end:
+            await asyncio.sleep(0.5)
+        await yt.preload()
         if cfg.data.get("airplay", True):
             await airplay.start(cfg.data.get("device_name"), ap_pin())
-        await installer.resume()
+        await asyncio.sleep(20)
+        if not installer.requested:
+            browser.keep_warm = cfg.data.get("browser_warm", True)
+            await browser.warm()
+        await local_search.keep_installed()
 
-        async def warm_browser():
-            # après le démarrage de l'interface, pour ne pas la ralentir
-            await asyncio.sleep(25)
-            if not installer.requested:
-                browser.keep_warm = cfg.data.get("browser_warm", True)
-                await browser.warm()
-        app_["warm_task"] = asyncio.create_task(warm_browser())
-        app_["search_task"] = asyncio.create_task(local_search.keep_installed())
-        app_["reboot_task"] = asyncio.create_task(updater.finish_reboot(lambda: system.power("reboot")))
+    def start_extras(wait: float = 0):
+        stop_extras()
+        app["extras_task"] = asyncio.create_task(extras(wait))
+
+    def stop_extras():
+        if app.get("extras_task"):
+            app["extras_task"].cancel()
 
     async def cleanup(app_):
         await app_["http"].close()
@@ -276,7 +290,10 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     # chablais-session vérifie que l'interface s'est bien affichée après le lancement du moteur web
     @routes.post("/api/shell/ready")
     async def api_shell_ready(req):
+        first = not state["shell_ready"]
         state["shell_ready"] = time.time()
+        if first and boot_times.pending:
+            boot_times.shown()
         return J({"ok": True})
 
     @routes.get("/api/shell/ready")
@@ -402,7 +419,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     # ---------------------------------------------------------------- system
     @routes.get("/api/system/info")
     async def sys_info(req):
-        return J(await system.info())
+        return J({**await system.info(), "times": boot_times.read()})
 
     @routes.get("/api/system/stats")
     async def sys_stats(req):
@@ -438,8 +455,37 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
 
     async def apply_power(action):
         await hub.broadcast({"type": "power", "action": action})
-        await asyncio.sleep(0.6)
+        if action not in ("poweroff", "suspend"):
+            await asyncio.sleep(0.6)
         return await system.power(action)
+
+    # Extinction rapide : chablais-veille appelle « rest » juste avant, quel que soit le bouton utilisé,
+    # et « wake » dès le rallumage. Tout est fermé et l'accueil rechargé : la TV se rallume toujours
+    # sur l'accueil, et il y a moins de mémoire à écrire sur le disque puis à relire.
+    @routes.post("/api/system/rest")
+    async def rest(req):
+        if not is_local(req):
+            raise web.HTTPForbidden()
+        stop_extras()
+        state["shell_ready"] = 0.0
+        await hub.broadcast({"type": "rest"}, role="shell")
+
+        async def shell_home():
+            for _ in range(50):
+                if state["shell_ready"]:
+                    return
+                await asyncio.sleep(0.1)
+        await asyncio.gather(shell_home(), browser.shutdown(), airplay.stop(), local_search.stop(),
+                             return_exceptions=True)
+        return J({"ok": True, "home": bool(state["shell_ready"])})
+
+    @routes.post("/api/system/wake")
+    async def wake(req):
+        if not is_local(req):
+            raise web.HTTPForbidden()
+        await hub.broadcast({"type": "wake"}, role="shell")
+        start_extras()
+        return J({"ok": True})
 
     @routes.post("/api/system/power")
     async def power(req):

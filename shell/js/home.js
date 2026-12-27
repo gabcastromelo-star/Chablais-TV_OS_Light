@@ -4,7 +4,7 @@ import { h, $, imgEl, fmtDuration } from './core/dom.js';
 import { icon, wicon } from './core/icons.js';
 import { BRANDS } from './core/brandicons.js';
 import { api, bus } from './core/api.js';
-import { os } from './core/os.js';
+import { os, online } from './core/os.js';
 import { pushLayer, focus } from './core/nav.js';
 import { powerMenu } from './core/ui.js';
 import { audio } from './core/audio.js';
@@ -159,6 +159,7 @@ export function buildHome() {
     trendsLoaded = true;
     // tendances chargées en différé pour un démarrage rapide
     setTimeout(async () => {
+      await online();
       try {
         const s = await api.get('/api/yt/shelf', { id: 'music' });
         if (s.items?.length) {
@@ -248,7 +249,8 @@ export function buildHome() {
     topShelf.classList.toggle('hidden', !top.length);
     bottomShelf.classList.toggle('hidden', !bottom.length);
   }
-  setTimeout(renderWidgets, 900);
+  // l'accueil d'abord : les widgets viennent d'Internet
+  online().then(() => setTimeout(renderWidgets, 300));
   setInterval(() => { if (document.visibilityState === 'visible' && $('#home.active')) renderWidgets(); }, 15 * 60 * 1000);
 
   bus.on('config', renderApps);

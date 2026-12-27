@@ -1,7 +1,7 @@
 [Unit]
 Description=Chablais OS — serveur (API, télécommande, YouTube, médias)
 # pas d'attente du réseau : l'interface démarre aussi hors ligne
-After=network.target user@1000.service
+After=user@1000.service
 StartLimitIntervalSec=0
 
 [Service]

@@ -135,8 +135,16 @@ body.media-on #os * { animation-play-state: paused !important; }
 @keyframes ssfloat { from { transform: translate(-8rem, -4rem); } to { transform: translate(8rem, 5rem); } }
 
 /* ----------------------------------------------------------- démarrage */
-.boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #f6faf3; transition: opacity .7s ease, visibility 0s linear .7s; }
+.boot { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #f6faf3; transition: opacity .3s ease, visibility 0s linear .3s; }
 .boot.done { opacity: 0; visibility: hidden; }
+.boot.now { transition: none; }
+/* extinction : écran sombre, retiré d'un coup au rallumage */
+.boot .off-msg { display: none; color: #cfd8d2; font-size: 1.8rem; font-weight: 600; }
+.boot.off { background: #0b100d; transition: none; }
+.boot.off .bar { display: none; }
+.boot.off .word { color: #fff; animation: none; }
+.boot.off .logo { animation: none; opacity: .8; }
+.boot.off .off-msg { display: block; }
 .boot .inner { display: flex; flex-direction: column; align-items: center; gap: 1.6rem; }
 .boot .logo { width: 9rem; height: 9rem; animation: bootpop 1s var(--ease-spring) both; }
 .boot .word { font-size: 2.6rem; font-weight: 800; letter-spacing: -.03em; animation: bootfade .8s .3s both; }
