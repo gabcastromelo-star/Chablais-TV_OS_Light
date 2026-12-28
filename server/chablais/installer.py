@@ -66,7 +66,15 @@ class Installer:
         return not self.dev and "chablais.maj=1" in cmdline()
 
     async def run_auto(self, reboot):
-        """Lance la mise à jour sans rien demander, puis redémarre."""
+        """Lance la mise à jour sans rien demander (ou reprend son suivi si le serveur a été relancé), puis redémarre."""
+        if self.status["state"] == "idle" and not await self._start_auto():
+            return
+        await self.task
+        if self.status["state"] == "done":
+            await asyncio.sleep(8)      # le temps de lire le résultat
+            await reboot()
+
+    async def _start_auto(self) -> bool:
         self.status.update(state="running", steps=STEPS_UPDATE, update=True, auto=True, step="Préparation")
         proc = await asyncio.create_subprocess_exec("findmnt", "-no", "SOURCE", "/run/live/findiso",
                                                     stdout=asyncio.subprocess.PIPE)
@@ -79,11 +87,7 @@ class Installer:
         if not r["ok"]:
             self.status.update(state="error", step=r["message"], auto=True)
             await self._push()
-            return
-        await self.task
-        if self.status["state"] == "done":
-            await asyncio.sleep(8)      # le temps de lire le résultat
-            await reboot()
+        return r["ok"]
 
     async def _push(self):
         st = self.status

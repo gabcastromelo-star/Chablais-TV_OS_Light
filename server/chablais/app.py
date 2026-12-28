@@ -141,7 +141,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         app_["volume_task"] = asyncio.create_task(read_volume())
         media_keys.start()
         await installer.resume()
-        if installer.auto and installer.status["state"] == "idle":
+        if installer.auto:
             app_["maj_task"] = asyncio.create_task(installer.run_auto(lambda: system.power("reboot")))
         start_extras(30)
         app_["reboot_task"] = asyncio.create_task(updater.finish_reboot(lambda: system.power("reboot")))
