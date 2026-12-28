@@ -419,7 +419,7 @@ function playHtml5(opts) {
   return active;
 }
 
-bus.on('ws:power', (m) => { if (m.action === 'screen_off') return; active?.close(); if (m.action === 'suspend') audio.pause(); });
+bus.on('ws:power', (m) => { if (m.action !== 'screen_off' && active) active.close(); });
 bus.on('player:close', () => { if (active) active.close(); });
 bus.on('player:error', (e) => toast(e, { kind: 'warn' }));
 

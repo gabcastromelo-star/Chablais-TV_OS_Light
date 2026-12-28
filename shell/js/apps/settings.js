@@ -265,7 +265,7 @@ os.register({
             const pick = await choose('Extinction automatique', [0, 30, 60, 120, 240].map((n) => ({ value: n, label: n ? `Après ${n >= 60 ? n / 60 + ' h' : n + ' minutes'} sans activité` : 'Jamais', sub: n ? 'Sauf pendant une lecture. Rallumage par le bouton d\'alimentation.' : '' })), { current: os.config.sleep_minutes || 0 });
             if (pick != null) { await save({ sleep_minutes: pick }); select('display'); }
           }),
-          toggleRow({ title: 'Bouton « Mise en veille »', sub: 'Dans le menu Alimentation : l\'ordinateur se repose et revient tout de suite', ico: 'moon', value: os.config.suspend_button !== false, onChange: (v) => save({ suspend_button: v }) })),
+          toggleRow({ title: 'Bouton « Mise en veille »', sub: 'Dans le menu Alimentation : l\'ordinateur reste allumé au ralenti, ventilateurs arrêtés', ico: 'moon', value: os.config.suspend_button !== false, onChange: (v) => save({ suspend_button: v }) })),
           h('div.section', { text: 'Sous-titres' }),
           h('div.sub-preview', {}, h('span', { text: 'Voici un exemple de sous-titre' })), subs,
           h('div.section', { text: 'Lecture vidéo' }),

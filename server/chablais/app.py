@@ -151,9 +151,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         if state["asleep"] or now - state["power_key"] < 1 or installer.status["state"] == "running":
             return
         state["power_key"] = now
-        if await system.screen_is_off():       # écran éteint ou repos : le bouton rallume, rien de plus
-            await system.screen_on()
-            return
+        await system.screen_on()
         if not hub.of("shell"):                # interface absente : le bouton doit rester utile
             await apply_power("poweroff")
             return
@@ -527,9 +525,6 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         await asyncio.sleep(0.6)
         if action != "suspend":
             return await system.power(action)
-        if system.light_sleep():
-            await close_external()
-            return await system.power("screen_off")
         state["asleep"] = True
         try:
             return await system.power(action)     # rend la main au réveil

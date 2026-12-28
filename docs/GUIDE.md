@@ -190,8 +190,7 @@ au lieu des grandes ombres floues, un seul contour orange autour de l'élément 
   droite, accueil ou téléphone). Un appui de 5 secondes éteint directement.
 - **Éteindre** ferme les applications et éteint complètement l'ordinateur. Rien n'est gardé en mémoire.
 - **Mise en veille** : l'ordinateur reste allumé au ralenti, ventilateurs arrêtés, et revient en quelques secondes avec
-  le bouton d'alimentation ou le clavier. Sur les ordinateurs à puce **Radeon** ancienne (iMac 2007 à 2011), l'image
-  revenait rouge : la TV éteint alors l'écran et arrête la lecture, sans couper la carte graphique ni les ventilateurs. Le bouton se masque dans **Paramètres › Affichage et lecture**.
+  le bouton d'alimentation ou le clavier. Le bouton se masque dans **Paramètres › Affichage et lecture**.
 - On le rallume avec le **bouton d'alimentation** : la TV démarre normalement et arrive sur l'**accueil**. La connexion
   Internet peut revenir quelques secondes après.
 - **Extinction automatique** (Paramètres › Affichage et lecture) : après 30 min à 4 h sans activité, sauf pendant une lecture.
