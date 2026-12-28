@@ -247,7 +247,8 @@ os.register({
     const soundBtn = h('button.btn.f', { onclick: () => { setSound(!soundOn()); soundLabel(); } });
     const soundLabel = () => { soundBtn.textContent = soundOn() ? 'Sons des jeux : activés' : 'Sons des jeux : coupés'; };
     soundLabel();
-    ctx.body.append(h('div.grid.c3.games-menu', {}, GAMES.map((gm) => h('button.game-card.glass.f.lift', { onclick: () => {
+    // un seul bloc : ouvrir un jeu cache la vue précédente, pas ses voisines
+    ctx.body.append(h('div', {}, h('div.grid.c3.games-menu', {}, GAMES.map((gm) => h('button.game-card.glass.f.lift', { onclick: () => {
       sfxStart();
       game = gm.make();
       ctx.push(game.el, { title: gm.name });
@@ -255,7 +256,7 @@ os.register({
       arrows(gameArrows);
     } }, h('div.gc-art', { style: { background: gm.grad }, html: icon(gm.ico) }), h('div.t', { text: gm.name }), h('div.s.muted', { text: gm.desc }),
     h('div.badge.green', { text: best(gm.id) ? `Record : ${best(gm.id)}` : 'Nouveau' })))),
-    h('div.games-sound', {}, soundBtn));
+    h('div.games-sound', {}, soundBtn)));
     return {
       onShow: () => { if (game && ctx.depth()) { sfxStart(); arrows(gameArrows); } },
       onBack: () => { if (game) { game.stop(); game = null; } sfxStop(); arrows(false); return ctx.pop(); },
