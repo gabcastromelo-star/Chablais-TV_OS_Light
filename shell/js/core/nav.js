@@ -138,6 +138,8 @@ export function move(dir) {
       primary = dir === 'down' ? Math.max(0, b.top - a.bottom) : Math.max(0, a.top - b.bottom);
       overlap = Math.min(a.right, b.right) - Math.max(a.left, b.left);
       secondary = overlap > 0 ? Math.abs(bc.x - ac.x) * 0.15 : Math.abs(bc.x - ac.x);
+      // bande au milieu d'une page (onglets, bouton seul) : ↑ ↓ s'y arrêtent toujours, même depuis l'autre bord
+      if (el.closest('[data-band]')) secondary *= 0.01;
     }
     const score = primary + secondary * 2.2;
     if (score < bestScore) { bestScore = score; best = el; }
@@ -147,7 +149,9 @@ export function move(dir) {
   const g = best.closest('[data-group]');
   if (g && g !== current.closest('[data-group]')) {
     const def = g.querySelector('[data-default]');
-    if (g._last && g.contains(g._last) && visible(g._last)) best = g._last;
+    const tab = 'band' in g.dataset && g.querySelector('.selected');
+    if (tab && visible(tab)) best = tab;
+    else if (g._last && g.contains(g._last) && visible(g._last)) best = g._last;
     else if (def && visible(def)) best = def;   // bouton par défaut du groupe (ex. « Continuer »)
   }
   focus(best);

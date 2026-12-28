@@ -33,7 +33,10 @@ Trois façons de piloter, utilisables en même temps :
 
 ### YouTube
 
-**Shorts** : un onglet par thème, et une rangée sur la page de chaque chaîne. **▲ ▼** passent d'un Short à l'autre,
+**Chaînes** : une page par chaîne, avec ses onglets (Vidéos, Shorts, En direct, Sorties, Podcasts, Playlists : seulement ceux
+qu'elle possède). Une playlist s'ouvre sur ses vidéos ; **Tout lire** les enchaîne.
+
+**Shorts** : un onglet par thème, et un onglet sur la page de chaque chaîne. **▲ ▼** passent d'un Short à l'autre,
 le suivant démarre tout seul. Ils n'apparaissent pas dans l'historique.
 
 Accueil, recherche avec suggestions, chaînes, abonnements et historique (sans compte Google), reprise.

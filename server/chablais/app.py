@@ -682,6 +682,16 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     async def yt_channel(req):
         return J(await yt.channel(req.query.get("id", "")))
 
+    @routes.get("/api/yt/channel/tab")
+    @yt_guard
+    async def yt_channel_tab(req):
+        return J(await yt.channel_tab(req.query.get("id", ""), req.query.get("tab", "")))
+
+    @routes.get("/api/yt/playlist")
+    @yt_guard
+    async def yt_playlist(req):
+        return J(await yt.playlist(req.query.get("id", "")))
+
     @routes.get("/api/sub")
     async def sub_proxy(req):
         """Sous-titres WebVTT relayés (même origine : la balise <track> l'exige)."""

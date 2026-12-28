@@ -80,9 +80,23 @@ function videoCard(v, onOpen) {
       h('div.s.ellipsis', { text: [v.channel, v.views != null ? fmtCount(v.views) : null].filter(Boolean).join(' · ') })));
 }
 
+// photo ou bannière de chaîne : à la taille utile, et sans dire d'où vient la demande (Google la refuse parfois sinon)
+function avatarImg(url, size = 's240') {
+  const img = imgEl('');
+  img.referrerPolicy = 'no-referrer';
+  img.src = url.replace(/=s0$/, '=' + size);
+  return img;
+}
+
+function listCard(p, onOpen) {
+  return h('button.mcard.yt-list.glass.f.lift', { onclick: () => onOpen(p) },
+    h('div.thumb', {}, p.thumb ? imgEl(p.thumb) : null, h('span.yt-list-ico', { html: icon('list') })),
+    h('div.body', {}, h('div.t.clamp2', { text: p.title })));
+}
+
 function channelBubble(c, onOpen) {
   return h('button.yt-chan.f.flat', { onclick: () => onOpen(c) },
-    h('div.yt-avatar', {}, c.avatar ? imgEl(c.avatar) : h('span', { text: (c.title || '?')[0] })),
+    h('div.yt-avatar', {}, c.avatar ? avatarImg(c.avatar) : h('span', { text: (c.title || '?')[0] })),
     h('div.name.ellipsis', { text: c.title }));
 }
 
@@ -126,6 +140,7 @@ os.register({
     }
 
     const openVideo = (v) => ctx.push(detail(v), { title: v.channel || 'Vidéo' });
+    const openList = (p) => ctx.push(listPage(p), { title: p.title || 'Playlist' });
     const openChannel = (c) => ctx.push(channelPage(c), { title: c.title || 'Chaîne' });
 
     const builders = {
@@ -331,18 +346,60 @@ os.register({
           toast(subscribe ? `Abonné à ${ch.title}` : `Désabonné`, { ico: 'bell' });
         };
         render();
-        const shorts = h('div');
+        // onglets de la chaîne : chacun est chargé au premier passage, puis gardé
+        const video = (v) => videoCard({ ...v, channel: v.channel || ch.title }, openVideo);
+        const grid = (items, empt) => (items.length ? h('div.grid.c4.yt-grid', {}, items) : empty(...empt));
+        const lists = (id, empt) => async () => grid((await api.get('/api/yt/channel/tab', { id: ch.id, tab: id })).items.map((p) => listCard(p, openList)), empt);
+        const TABS = {
+          videos: ['Vidéos', 'film', () => grid(ch.items.map(video), ['film', 'Aucune vidéo', 'Cette chaîne n\'en a pas publié.'])],
+          shorts: ['Shorts', 'bolt', async () => {
+            const { items } = await api.get('/api/yt/shorts', { channel: ch.id });
+            return items.length ? h('div.yt-shorts', {}, shortCards(items)) : empty('bolt', 'Aucun Short', 'Cette chaîne n\'en a pas publié.');
+          }],
+          streams: ['En direct', 'live', async () => grid((await api.get('/api/yt/channel/tab', { id: ch.id, tab: 'streams' })).items.map(video), ['live', 'Aucun direct', 'Rien à regarder pour le moment.'])],
+          releases: ['Sorties', 'music', lists('releases', ['music', 'Aucune sortie', ''])],
+          podcasts: ['Podcasts', 'podcast', lists('podcasts', ['podcast', 'Aucun podcast', ''])],
+          playlists: ['Playlists', 'list', lists('playlists', ['list', 'Aucune playlist', 'Cette chaîne n\'en a pas créé.'])],
+        };
+        const panels = {}, content = h('div');
+        const open = async (id) => {
+          for (const [k, p] of Object.entries(panels)) p.classList.toggle('hidden', k !== id);
+          if (panels[id]) return;
+          const p = panels[id] = h('div', {}, spinner());
+          content.append(p);
+          try { p.replaceChildren(await TABS[id][2]()); }
+          catch (e) { p.replaceChildren(empty('wifiOff', 'Onglet indisponible', e.message, button('Réessayer', { ico: 'refresh', onClick: () => { p.remove(); delete panels[id]; open(id); focus(bar.querySelector(`[data-id="${id}"]`)); } }))); }
+        };
+        const bar = tabs((ch.tabs || ['videos']).filter((id) => TABS[id]).map((id) => ({ id, label: TABS[id][0], icon: TABS[id][1] })), 'videos', open);
+        bar.classList.add('yt-tabs');
+        bar.dataset.band = '';
+        open('videos');
         el.replaceChildren(
-          h('div.yt-banner', { style: ch.banner ? { backgroundImage: `url("${ch.banner}")` } : {} }),
+          h('div.yt-banner', {}, ch.banner ? avatarImg(ch.banner, 'w1707') : null),
           h('div.yt-chan-head.glass', {},
-            h('div.yt-avatar.big', {}, ch.avatar ? imgEl(ch.avatar) : h('span', { text: ch.title[0] })),
+            h('div.yt-avatar.big', {}, ch.avatar ? avatarImg(ch.avatar) : h('span', { text: ch.title[0] })),
             h('div.grow', {}, h('h2', { text: ch.title }), h('div.muted', { text: [ch.subscribers ? fmtCount(ch.subscribers, 'abonnés') : null, `${ch.items.length} vidéos récentes`].filter(Boolean).join(' · ') }),
               ch.description ? h('div.muted.clamp2', { text: ch.description, style: { marginTop: '.5rem', maxWidth: '70rem' } }) : null),
-            h('div.row', { 'data-group': '' }, sb)),
-          shorts, h('div.grid.c4.yt-grid', {}, ch.items.map((v) => videoCard({ ...v, channel: v.channel || ch.title }, openVideo))));
-        api.get('/api/yt/shorts', { channel: ch.id }).then((r) => { if (r.items.length) shorts.append(row('Shorts', shortCards(r.items.slice(0, 20)))); }).catch(() => {});
+            h('div.row', { 'data-group': '', 'data-band': '' }, sb)),
+          bar, content);
         requestAnimationFrame(() => focus(sb));
       }).catch((e) => el.replaceChildren(empty('wifiOff', 'Chaîne indisponible', e.message)));
+      return el;
+    }
+
+    // ---------------------------------------------------------------- playlist
+    function listPage(p) {
+      const el = h('div.yt-page', {}, spinner());
+      api.get('/api/yt/playlist', { id: p.id }).then((r) => {
+        if (!r.items.length) { el.replaceChildren(empty('list', 'Playlist vide', 'Aucune vidéo disponible.')); return; }
+        // « Tout lire » : les vidéos s'enchaînent
+        const play = (i) => playYouTube(r.items[i], { next: r.items[i + 1] ? () => play(i + 1) : null });
+        const all = button('Tout lire', { ico: 'play', cls: 'lg primary', onClick: () => play(0) });
+        el.replaceChildren(
+          h('div.yt-list-head', { 'data-group': '' }, h('div.grow', {}, h('h2', { text: r.title || p.title }), h('div.muted', { text: `${r.items.length} vidéo${r.items.length > 1 ? 's' : ''}` })), all),
+          h('div.grid.c4.yt-grid', {}, r.items.map((v) => videoCard(v, openVideo))));
+        requestAnimationFrame(() => el.isConnected && focus(all));
+      }).catch((e) => el.replaceChildren(empty('wifiOff', 'Playlist indisponible', e.message)));
       return el;
     }
 
