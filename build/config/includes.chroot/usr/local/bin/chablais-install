@@ -313,7 +313,9 @@ EOF
 # retire les paquets de la session live et génère un seul initramfs (pas un par paquet)
 boot_image() {
   info "Retrait des composants de la clé USB, création de l'image de démarrage"
-  bounded 900 chroot "$MNT" /bin/bash -ec '
+  rm -rf "$MNT"/var/tmp/mkinitramfs*      # restes d'un essai coupé
+  # plusieurs dizaines de minutes possibles sur un ordinateur très lent
+  bounded 5400 chroot "$MNT" /bin/bash -ec '
     conf=/etc/initramfs-tools/update-initramfs.conf
     sed -i "s/^update_initramfs=.*/update_initramfs=no/" $conf
     live=$(dpkg-query -W -f="\${Package} \${db:Status-Status}\n" live-boot live-boot-initramfs-tools live-config live-config-systemd live-tools 2>/dev/null | awk "\$2==\"installed\" {print \$1}")
@@ -328,7 +330,7 @@ boot_image() {
 
 bootloader() {
   info "GRUB pour EFI 32 bits (iMac), EFI 64 bits et BIOS"
-  bounded 600 chroot "$MNT" /bin/bash -ec "
+  bounded 1800 chroot "$MNT" /bin/bash -ec "
     grub-install --target=i386-efi   --efi-directory=/boot/efi --boot-directory=/boot --removable --no-nvram
     grub-install --target=x86_64-efi --efi-directory=/boot/efi --boot-directory=/boot --removable --no-nvram
     grub-install --target=i386-pc --boot-directory=/boot $TARGET >/dev/null 2>&1 || echo 'GRUB BIOS non installé (sans incidence sur un Mac)'
@@ -379,14 +381,12 @@ find_existing() {
   [ $rc -le 2 ] || die "système de fichiers endommagé : réinstallation nécessaire"
 }
 
-# Une fois le remplacement commencé, l'ancien système ne démarre peut-être plus : après une coupure,
-# l'ordinateur doit revenir ici et recommencer. Au plus 3 fois, pour ne jamais tourner en rond.
+# Une fois le remplacement commencé, l'ancien système ne démarre plus (son initramfs est remplacé) : après
+# une coupure ou un échec, l'ordinateur doit toujours revenir ici et recommencer, jusqu'à maj_end.
 maj_begin() {
   [ $MAJ = 1 ] || return 0
-  local n; n="$(cat "$GRUBDIR/chablais-maj/essais" 2>/dev/null || echo 0)"; n=$((n + 1))
-  echo $n > "$GRUBDIR/chablais-maj/essais"
   sed -i '/^set default=/d' "$GRUBDIR/custom.cfg"
-  if [ $n -lt 3 ]; then echo 'set default=chablais-maj' >> "$GRUBDIR/custom.cfg"; fi
+  echo 'set default=chablais-maj' >> "$GRUBDIR/custom.cfg"
   sync
 }
 maj_end() {
