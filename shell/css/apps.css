@@ -200,8 +200,12 @@
 .set-link svg { width: 1.3rem; height: 1.3rem; }
 .set-link.selected { background: #fff; color: var(--green-dd); box-shadow: 0 .2rem .6rem rgba(28,64,44,.1); }
 .set-link.is-focused { box-shadow: 0 0 0 .2rem var(--orange); }
-.set-title { margin: .2rem 0 1.2rem; font-size: 1.9rem; letter-spacing: -.02em; }
+.set-title { margin: .2rem 0 2.2rem; font-size: 1.9rem; letter-spacing: -.02em; }
 .set-panel { max-width: 80rem; }
+.set-panel .list { gap: 1.4rem; }
+.set-panel .section { margin: 3.6rem 0 1.5rem; }
+.set-panel .section:first-child { margin-top: .6rem; }
+.set-panel .sub-preview { margin-bottom: 1.6rem; }
 .set-card { display: flex; align-items: center; gap: 1.2rem; padding: 1.2rem 1.4rem; border-radius: var(--r-lg); }
 .set-card .lead { width: 3.4rem; height: 3.4rem; border-radius: 1rem; background: var(--green-ll); color: var(--green-dd); display: grid; place-items: center; flex: none; }
 .set-card .lead svg { width: 1.6rem; }
