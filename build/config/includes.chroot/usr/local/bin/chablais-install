@@ -243,7 +243,7 @@ EOF
   printf 'COMPRESS=zstd\nRESUME=none\n' > "$MNT/etc/initramfs-tools/conf.d/chablais"
 }
 
-# Avant la 1.8.2, « Éteindre » gardait la mémoire dans /swapfile : fichier retiré (jusqu'à 4 Go rendus)
+# Avant la 0.8.2, « Éteindre » gardait la mémoire dans /swapfile : fichier retiré (jusqu'à 4 Go rendus)
 remove_hibernate() {
   sed -i '\|^/swapfile|d' "$MNT/etc/fstab"
   rm -f "$MNT/swapfile" "$MNT/var/lib/chablais/rallumage.json"

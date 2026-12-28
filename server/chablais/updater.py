@@ -28,7 +28,7 @@ class Updater:
 
     async def check(self) -> dict:
         if self.dev:
-            return {"ok": True, "current": __version__, "latest": "1.1.0", "available": True, "full": True, "error": None}
+            return {"ok": True, "current": __version__, "latest": "0.9.0", "available": True, "full": True, "error": None}
         code, out = await run(TOOL, "--check", timeout=40)
         try:
             return json.loads(out.strip().splitlines()[-1])
@@ -42,7 +42,7 @@ class Updater:
                 return {"state": "idle"}
             n = int((time.time() - self._dev_start) / 2)
             if n >= len(DEV_STEPS):
-                return {"state": "done", "pct": 100, "step": "Système à jour", "version": "1.1.0", "packages": 12}
+                return {"state": "done", "pct": 100, "step": "Système à jour", "version": "0.9.0", "packages": 12}
             return {"state": "running", "pct": 5 + n * 20, "step": DEV_STEPS[n]}
         try:
             st = json.loads(STATE.read_text("utf-8"))
@@ -72,7 +72,7 @@ class Updater:
         return True
 
     async def finish_reboot(self, reboot):
-        """Au démarrage du serveur pendant une mise à jour lancée par un `chablais-update` d'avant la 1.5.2,
+        """Au démarrage du serveur pendant une mise à jour lancée par un `chablais-update` d'avant la 0.5.2,
         qui ne relançait que l'interface : c'est le serveur qui redémarre l'ordinateur à la fin."""
         if self.dev:
             return

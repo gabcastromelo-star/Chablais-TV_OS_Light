@@ -19,7 +19,7 @@ SRC="$(cd "$HERE/.." && pwd)"
 WORK="${WORK:-/tmp/chablais-build}"
 OUT="$HERE/out"
 VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$SRC/server/chablais/__init__.py")"
-# nom de volume ISO 9660 : majuscules, chiffres et _ seulement (1.0.0-stable → CHABLAIS_1_0_0_STABLE)
+# nom de volume ISO 9660 : majuscules, chiffres et _ seulement (0.8.2-beta → CHABLAIS_0_8_2_BETA)
 VOLID="$(printf 'CHABLAIS_%s' "$VERSION" | tr 'a-z.-' 'A-Z__' | cut -c1-32)"
 MIRROR="${MIRROR:-http://deb.debian.org/debian}"
 
