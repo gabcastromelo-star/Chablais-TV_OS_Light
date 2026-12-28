@@ -4,7 +4,7 @@ import { h, $ } from './dom.js';
 import { icon, LOGO, wicon } from './icons.js';
 import { api, bus, send } from './api.js';
 import { pushLayer, popLayer, handle, focus, focused, top, keyState } from './nav.js';
-import { showVolume, toast, modal, powerMenu, setKeyboard } from './ui.js';
+import { showVolume, toast, modal, powerMenu, setKeyboard, setSuspendButton } from './ui.js';
 import { audio } from './audio.js';
 
 const registry = new Map();
@@ -157,7 +157,7 @@ export const os = {
 
   applyConfig(cfg) {
     this.config = cfg;
-    setKeyboard(cfg.keyboard);
+    setKeyboard(cfg.keyboard); setSuspendButton(os.config.suspend_button);
     const root = document.documentElement;
     root.classList.remove('fx-balanced', 'fx-eco');
     root.classList.add('fx-' + effectsLevel(cfg.effects));
@@ -200,7 +200,6 @@ function buildTopbar() {
   };
   tick();
   setInterval(tick, 5000);
-  bus.on('os:wake', tick);
 
   bus.on('weather', (w) => {
     wx.classList.remove('hidden');
@@ -339,33 +338,24 @@ function installGlobalActions() {
     os.launch('browser', { url: m.url });
   });
   bus.on('ws:power', (m) => {
-    if (m.action === 'poweroff' || m.action === 'suspend') restScreen();
+    if (m.action === 'poweroff') restScreen();
     if (m.action === 'reboot') toast('Redémarrage…', { ico: 'restart', ms: 8000 });
   });
-  // extinction (quel que soit le bouton) : page rechargée, donc plus aucune app ouverte ; l'accueil
-  // est prêt sous un écran sombre avec le logo, que le rallumage retire (voir main.js)
-  bus.on('ws:rest', () => { restScreen(true); setTimeout(() => location.replace('/?repos'), 150); });
+  bus.on('ws:power_menu', () => { wakeFromSaver(); powerMenu(); });      // bouton d'alimentation de l'ordinateur
   bus.on('ws:browser_opened', () => { os.externalOpen = true; });
   bus.on('ws:browser_closed', () => { os.externalOpen = false; idleSince = Date.now(); bus.emit('browser:closed'); });
   bus.on('audio:error', () => toast('Flux audio indisponible', { kind: 'warn' }));
 }
 
 // ------------------------------------------------------------------ extinction et réseau
-// muet : sans « Extinction… », car cet écran-là est gardé sur le disque et revient au rallumage
-export function restScreen(muet = false) {
+export function restScreen() {
   const b = document.getElementById('boot');
   b.classList.remove('done');
-  b.classList.toggle('muet', muet);
   b.classList.add('off');
 }
 
-// Réseau : au rallumage la connexion met quelques secondes à revenir, et l'accueil déjà affiché
-// n'a rien à charger pendant l'extinction. Résolu quand la TV est allumée et connectée.
-let awake;
-const awakeP = new Promise((ok) => { awake = ok; });
-export function wakeUp() { awake(); }
+// Réseau : au démarrage l'accueil s'affiche avant que la connexion soit établie.
 export async function online() {
-  await awakeP;
   if (navigator.onLine) return;
   await new Promise((ok) => {
     window.addEventListener('online', ok, { once: true });
@@ -373,10 +363,9 @@ export async function online() {
   });
 }
 
-// L'accueil s'affiche avant que la TV ait son adresse (démarrage, rallumage) : le QR code de la
+// L'accueil s'affiche avant que la TV ait son adresse (démarrage) : le QR code de la
 // télécommande est refait dès qu'elle est connue.
 async function watchAddress() {
-  await awakeP;
   for (;;) {
     const st = await api.get('/api/state').catch(() => null);
     if (st && !/\/\/127\./.test(st.remote_url)) {
@@ -401,11 +390,10 @@ function installScreensaver() {
   window.addEventListener('keydown', (e) => { if (wakeFromSaver()) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   saver.addEventListener('click', wakeFromSaver);
   bus.on('nav:activity', () => { idleSince = Date.now(); });
-  bus.on('os:wake', wakeFromSaver);
   let last = Date.now();
   setInterval(() => {
-    // TV éteinte entre-temps (l'horloge a sauté) : ce n'est pas de l'inactivité, sinon elle
-    // s'éteindrait toute seule juste après avoir été rallumée
+    // TV en veille entre-temps (l'horloge a sauté) : ce n'est pas de l'inactivité, sinon elle
+    // s'éteindrait toute seule juste après son réveil
     const now = Date.now();
     if (now - last > 90000) wakeFromSaver();
     last = now;

@@ -28,7 +28,8 @@ DEFAULTS: dict = {
     "browser_warm": True,
     "remote_lock": True,     # code demandé aux téléphones (télécommande, projection)
     "remote_pin": "",        # 4 chiffres, tiré au hasard au premier démarrage           # Chrome gardé prêt en arrière-plan : Netflix, Disney+… s'ouvrent et se ferment vite
-    "sleep_minutes": 0,             # veille prolongée automatique après N min sans activité (0 = jamais)
+    "suspend_button": True,         # « Mise en veille » dans le menu Alimentation (TV et téléphone)
+    "sleep_minutes": 0,             # extinction automatique après N min sans activité (0 = jamais)
     "favorite_apps": ["youtube", "rts", "sunrise", "netflix", "disney", "spotify", "rtp", "news20", "tv", "radio", "music", "photos", "weather", "games", "settings"],
     "hidden_apps": [],        # applications masquées sur l'accueil
     "radio_favorites": [],

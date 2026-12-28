@@ -128,6 +128,7 @@
    choix en cours (agrandi de 1,5 %), compensée à l'extérieur pour rester alignée sur le titre */
 .modal .choices { display: flex; flex-direction: column; gap: .7rem; max-height: 60vh; overflow-y: auto; margin: 0 -1.3rem -.6rem; padding: .9rem 1.3rem; }
 .power-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.2rem; margin-top: 1.2rem; }
+.power-grid.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .power-grid .pbtn { display: flex; flex-direction: column; align-items: center; gap: .9rem; padding: 1.6rem .6rem; border-radius: var(--r-lg); border: 1px solid rgba(28,64,44,.07); background: #f3f7f2; font-weight: 650; font-size: 1.08rem; }
 .power-grid .pbtn .pi { width: 4.2rem; height: 4.2rem; border-radius: 50%; display: grid; place-items: center; background: var(--green-ll); color: var(--green-dd); }
 .power-grid .pbtn .pi svg { width: 1.9rem; height: 1.9rem; }

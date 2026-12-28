@@ -26,7 +26,7 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 - **Radio et podcasts**, **IPTV**, **médias locaux** (musique, vidéos, photos, clés USB)
 - **Recopie AirPlay** d'un iPhone et envoi de photos, vidéos et liens depuis n'importe quel téléphone
 - **Télécommande sur le téléphone** (page web, sans application), protégée par un code
-- Jeux, météo, horloge et réveil, navigateur, extinction et rallumage rapides, installation et mises à jour à la télécommande
+- Jeux, météo, horloge et réveil, navigateur, extinction et démarrage rapides, installation et mises à jour à la télécommande
 
 ## Sommaire
 

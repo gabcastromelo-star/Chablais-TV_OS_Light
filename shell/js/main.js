@@ -2,7 +2,7 @@
 import { api, connect } from './core/api.js';
 import { installKeyboard } from './core/nav.js';
 import { bus } from './core/api.js';
-import { boot, wakeUp } from './core/os.js';
+import { boot } from './core/os.js';
 import { buildHome } from './home.js';
 
 // Applications (chaque module s'enregistre auprès de l'OS)
@@ -33,34 +33,6 @@ function ready() {
   requestAnimationFrame(() => requestAnimationFrame(() => api.post('/api/shell/ready').catch(() => {})));
 }
 
-// Page chargée juste avant l'extinction : l'accueil attend, prêt, sous un écran sombre avec le logo.
-// Au rallumage le serveur prévient ; l'horloge qui a sauté suffit aussi (message perdu), et la page
-// demande chaque seconde : si elle a fini de se charger après le rallumage, elle a manqué les deux.
-function waitWake() {
-  let last = Date.now(), t, ask, woken = false;
-  const wake = () => {
-    if (woken) return;
-    woken = true;
-    clearInterval(t);
-    clearInterval(ask);
-    off();
-    document.getElementById('boot').classList.add('done', 'now');
-    history.replaceState(null, '', '/');
-    bus.emit('os:wake');
-    wakeUp();
-  };
-  const off = bus.on('ws:wake', wake);
-  const since = Date.now();
-  t = setInterval(() => {
-    const now = Date.now();
-    if (now - last > 5000 || now - since > 60000) wake();
-    last = now;
-  }, 250);
-  const check = () => api.get('/api/system/rest').then((r) => { if (!r.resting) wake(); }).catch(() => {});
-  ask = setInterval(check, 1000);
-  check();
-}
-
 async function start() {
   installKeyboard();
   connect('shell');
@@ -85,14 +57,7 @@ async function start() {
     return;
   }
   buildHome();
-  if (params.has('repos')) {
-    waitWake();
-    // l'extinction attend ce signal : jamais plus d'une demi-seconde après la construction de la page
-    setTimeout(() => api.post('/api/shell/ready').catch(() => {}), 500);
-  } else {
-    wakeUp();
-    document.getElementById('boot').classList.add('done');
-  }
+  document.getElementById('boot').classList.add('done');
   ready();
   if (app) {
     const { os } = await import('./core/os.js');

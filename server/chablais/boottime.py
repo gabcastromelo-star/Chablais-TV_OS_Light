@@ -1,7 +1,7 @@
-"""Durées du dernier démarrage et du dernier rallumage, affichées dans Infos système.
+"""Durée du dernier démarrage, affichée dans Infos système.
 
 Le chargeur GRUB note l'heure de l'horloge interne dans son fichier d'environnement (voir
-/etc/grub.d/41_chablais_veille) ; on la compare à celle où l'accueil s'affiche. Ce qui précède GRUB
+/etc/grub.d/41_chablais_heure) ; on la compare à celle où l'accueil s'affiche. Ce qui précède GRUB
 (le démarrage propre au Mac) ne peut pas être mesuré d'ici.
 """
 from __future__ import annotations
@@ -35,7 +35,6 @@ def since_grub(env: str, now: str) -> int | None:
 class BootTimes:
     def __init__(self, data_dir: Path, dev: bool):
         self.file = data_dir / "demarrage.json"
-        self.woken = data_dir / "rallumage.json"     # écrit par chablais-veille
         # une seule mesure par démarrage : relancer le serveur ou l'interface n'y change rien
         self.boot = None if dev or not RTC.exists() else BOOT_ID.read_text().strip()
         self.pending = bool(self.boot) and (self.read()["boot"] or {}).get("id") != self.boot
@@ -51,10 +50,7 @@ class BootTimes:
             pass
 
     def read(self) -> dict:
-        out = {}
-        for key, f in (("boot", self.file), ("wake", self.woken)):
-            try:
-                out[key] = json.loads(f.read_text())
-            except (OSError, ValueError):
-                out[key] = None
-        return out
+        try:
+            return {"boot": json.loads(self.file.read_text())}
+        except (OSError, ValueError):
+            return {"boot": None}

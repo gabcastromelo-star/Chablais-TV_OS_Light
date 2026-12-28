@@ -264,7 +264,8 @@ os.register({
           item('power', 'Extinction automatique', os.config.sleep_minutes ? `Après ${os.config.sleep_minutes >= 60 ? os.config.sleep_minutes / 60 + ' h' : os.config.sleep_minutes + ' min'} sans activité` : 'Désactivée', null, async () => {
             const pick = await choose('Extinction automatique', [0, 30, 60, 120, 240].map((n) => ({ value: n, label: n ? `Après ${n >= 60 ? n / 60 + ' h' : n + ' minutes'} sans activité` : 'Jamais', sub: n ? 'Sauf pendant une lecture. Rallumage par le bouton d\'alimentation.' : '' })), { current: os.config.sleep_minutes || 0 });
             if (pick != null) { await save({ sleep_minutes: pick }); select('display'); }
-          })),
+          }),
+          toggleRow({ title: 'Bouton « Mise en veille »', sub: 'Dans le menu Alimentation : l\'ordinateur reste allumé au ralenti, ventilateurs arrêtés', ico: 'moon', value: os.config.suspend_button !== false, onChange: (v) => save({ suspend_button: v }) })),
           h('div.section', { text: 'Sous-titres' }),
           h('div.sub-preview', {}, h('span', { text: 'Voici un exemple de sous-titre' })), subs,
           h('div.section', { text: 'Lecture vidéo' }),
@@ -398,7 +399,7 @@ os.register({
           item('restart', 'Réinitialiser la télécommande', 'Disposition et couleurs par défaut', null, async () => {
             if (await confirm('Réinitialiser ?', 'La personnalisation de la télécommande sera perdue.')) { await api.post('/api/config/reset', { section: 'remote' }); toast('Télécommande réinitialisée'); }
           }),
-          item('power', 'Alimentation', 'Éteindre, redémarrer, éteindre l\'écran', null, powerMenu),
+          item('power', 'Alimentation', 'Éteindre, mettre en veille, redémarrer, éteindre l\'écran', null, powerMenu),
           h('div.set-card.glass', { style: { marginTop: '1rem' } }, h('div.lead', { html: icon('sparkle') }),
             h('div.grow', {}, h('b', { text: `Chablais OS ${os.state.version}` }), h('div.muted', { text: `${os.state.dev ? 'Mode développement · système simulé' : 'Debian 12 · ' + os.state.hostname} · télécommande ${os.state.remote_url}` }))));
       },

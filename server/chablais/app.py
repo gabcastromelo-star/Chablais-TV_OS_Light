@@ -91,7 +91,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     audio = Audio(system, cfg)
     yt = YouTube()
     media = Media(roots, browse)
-    state = {"shell": {}, "volume": None, "shell_ready": 0.0}
+    state = {"shell": {}, "volume": None, "shell_ready": 0.0, "asleep": False, "power_key": 0.0}
 
     async def on_browser_closed():
         await hub.broadcast({"type": "browser_closed"}, role="shell")
@@ -115,6 +115,29 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         elif name == "back" and airplay.active:
             # Échap / Menu / clic droit pendant une recopie AirPlay : on la coupe
             await airplay.disconnect()
+        elif name == "power":
+            await power_button()
+
+    async def power_button():
+        """Bouton d'alimentation : le menu d'extinction, jamais une extinction directe. (Appui long :
+        extinction par systemd-logind puis par le matériel, même si ce serveur ne répond plus.)"""
+        now = time.monotonic()
+        # l'appui qui sort l'ordinateur de veille n'est pas une demande de menu ; un même appui peut
+        # aussi arriver par deux périphériques ; une installation en cours ne s'interrompt pas
+        if state["asleep"] or now - state["power_key"] < 1 or installer.status["state"] == "running":
+            return
+        state["power_key"] = now
+        await system.screen_on()
+        if not hub.of("shell"):                # interface absente : le bouton doit rester utile
+            await apply_power("poweroff")
+            return
+        # Netflix, recopie… recouvrent l'interface : on les ferme pour montrer le menu
+        if airplay.active:
+            await airplay.disconnect()
+        if browser.is_open:
+            await browser.close()
+            await hub.broadcast({"type": "browser_closed"}, role="shell")
+        await hub.broadcast({"type": "power_menu"}, role="shell")
 
     async def apply_keyboard(wait: float = 0):
         await asyncio.sleep(wait)
@@ -148,7 +171,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         await installer.resume()
         if installer.auto:
             app_["maj_task"] = asyncio.create_task(installer.run_auto(lambda: system.power("reboot")))
-        start_extras(30)
+        start_extras(180)     # sur un disque lent, rien ne doit se charger en même temps que l'accueil
         app_["reboot_task"] = asyncio.create_task(updater.finish_reboot(lambda: system.power("reboot")))
 
     async def extras(wait: float):
@@ -175,10 +198,8 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
 
     async def cleanup(app_):
         await app_["http"].close()
-        await airplay.stop()
-        await media_keys.stop()
-        await browser.shutdown()
-        await local_search.stop()
+        # tout en même temps : l'extinction attend la fin de ce ménage
+        await asyncio.gather(airplay.stop(), media_keys.stop(), browser.shutdown(), local_search.stop(), return_exceptions=True)
 
     app.on_startup.append(startup)
     app.on_cleanup.append(cleanup)
@@ -465,44 +486,18 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
 
     async def apply_power(action):
         await hub.broadcast({"type": "power", "action": action})
-        if action not in ("poweroff", "suspend"):
-            await asyncio.sleep(0.6)
-        return await system.power(action)
-
-    # Extinction rapide : chablais-veille appelle « rest » juste avant, quel que soit le bouton utilisé,
-    # et « wake » dès le rallumage. Tout est fermé et l'accueil rechargé : la TV se rallume toujours
-    # sur l'accueil, et il y a moins de mémoire à écrire sur le disque puis à relire.
-    @routes.post("/api/system/rest")
-    async def rest(req):
-        if not is_local(req):
-            raise web.HTTPForbidden()
-        stop_extras()
-        state["resting"] = True
-        state["shell_ready"] = 0.0
-        await hub.broadcast({"type": "rest"}, role="shell")
-
-        async def shell_home():
-            for _ in range(30):  # 3 s au plus : sinon la page finit de se charger au rallumage
-                if state["shell_ready"]:
-                    return
-                await asyncio.sleep(0.1)
-        await asyncio.gather(shell_home(), browser.shutdown(), airplay.stop(), local_search.stop(),
-                             return_exceptions=True)
-        return J({"ok": True, "home": bool(state["shell_ready"])})
-
-    @routes.post("/api/system/wake")
-    async def wake(req):
-        if not is_local(req):
-            raise web.HTTPForbidden()
-        state["resting"] = False
-        await hub.broadcast({"type": "wake"}, role="shell")
-        start_extras()
-        return J({"ok": True})
-
-    # une page encore en chargement au moment de l'extinction n'a pas reçu « wake » : elle demande
-    @routes.get("/api/system/rest")
-    async def resting(req):
-        return J({"resting": bool(state.get("resting"))})
+        if action == "poweroff":
+            return await system.power(action)
+        await asyncio.sleep(0.6)
+        if action != "suspend":
+            return await system.power(action)
+        state["asleep"] = True
+        try:
+            return await system.power(action)     # rend la main au réveil
+        finally:
+            await system.screen_on()
+            await asyncio.sleep(2)
+            state["asleep"] = False
 
     @routes.post("/api/system/power")
     async def power(req):

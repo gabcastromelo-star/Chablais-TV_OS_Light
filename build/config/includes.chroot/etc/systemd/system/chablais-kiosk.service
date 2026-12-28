@@ -17,7 +17,7 @@ ExecStartPre=+/bin/chvt 1
 ExecStart=/usr/bin/xinit /usr/local/bin/chablais-session -- :0 vt1 -keeptty -nolisten tcp -s 0
 Restart=always
 RestartSec=3
-TimeoutStopSec=5
+TimeoutStopSec=3
 
 [Install]
 WantedBy=graphical.target

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Heure notée à chaque démarrage pour mesurer sa durée (Infos système).
+# Ne doit jamais faire échouer update-grub.
+cat <<'GRUB'
+if insmod datehook; then
+	set chablais_heure="${HOUR}:${MINUTE}:${SECOND}"
+	save_env chablais_heure
+fi
+GRUB
+exit 0

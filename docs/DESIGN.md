@@ -141,5 +141,4 @@ les services s'ouvrent dans un nouvel onglet.
 ## Livrable
 `build/` : live-build dans Docker (image `chablais-builder`), ISO hybride
 BIOS(CSM)/EFI x64/**EFI ia32**, Plymouth aux couleurs de l'OS, autologin kiosque,
-script `chablais-install` (partitionnement GPT, GRUB i386-efi `--removable`, veille
-prolongée, mise à jour sans effacement, option rEFInd). Voir `docs/INSTALL.md`.
+script `chablais-install` (partitionnement GPT, GRUB i386-efi `--removable`, mise à jour sans effacement, option rEFInd). Voir `docs/INSTALL.md`.

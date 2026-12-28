@@ -18,6 +18,7 @@ EV_KEY = 1
 KEY_ESC, KEY_BACKSPACE, KEY_MENU, KEY_BACK = 1, 14, 139, 158
 BTN_RIGHT = 273
 KEY_MUTE, KEY_VOLUMEDOWN, KEY_VOLUMEUP = 113, 114, 115
+POWER_KEYS = {116, 142}                  # bouton d'alimentation, touche de veille
 KEY_NEXTSONG, KEY_PLAYPAUSE, KEY_PREVIOUSSONG = 163, 164, 165
 # lecture/pause/pistes : déjà gérées par la fenêtre au premier plan (interface, Chrome).
 # Seul le volume est global (sinon il serait appliqué deux fois).
@@ -30,7 +31,7 @@ EVENT = struct.Struct("llHHi")          # struct input_event (timeval, type, cod
 
 def _media_devices() -> dict[str, bool]:
     """Périphériques à lire (d'après /proc) → True si leurs touches volume comptent.
-    Ceux qui ont des touches volume, ou une touche « retour » (Échap, Menu, clic droit).
+    Ceux qui ont des touches volume, une touche « retour » (Échap, Menu, clic droit) ou le bouton d'alimentation.
     La télécommande infrarouge Apple ne règle pas le volume : ses + / − servent à naviguer."""
     found = {}
     try:
@@ -55,7 +56,7 @@ def _media_devices() -> dict[str, bool]:
         for word in keys:
             bits = (bits << 64) | int(word, 16)
         volume = not ir and any(bits >> k & 1 for k in (KEY_VOLUMEUP, KEY_VOLUMEDOWN, KEY_MUTE))
-        if volume or any(bits >> k & 1 for k in BACK_KEYS):
+        if volume or any(bits >> k & 1 for k in BACK_KEYS | POWER_KEYS):
             for hd in handlers:
                 if hd.startswith("event"):
                     found[f"/dev/input/{hd}"] = volume
@@ -64,7 +65,7 @@ def _media_devices() -> dict[str, bool]:
 
 class MediaKeys:
     def __init__(self, on_key, dev: bool, on_new=None):
-        self.on_key = on_key            # coroutine(nom) : volup, voldown, mute, back
+        self.on_key = on_key            # coroutine(nom) : volup, voldown, mute, back, power
         self.on_new = on_new            # coroutine() : un périphérique vient d'être branché
         self.enabled = os.name == "posix" and not dev
         self.open: dict[str, int] = {}
@@ -131,6 +132,9 @@ class MediaKeys:
             _, _, typ, code, value = EVENT.unpack_from(data, i)
             if typ == EV_KEY and code in BACK_KEYS and value == 1:
                 asyncio.create_task(self.on_key("back"))
+                continue
+            if typ == EV_KEY and code in POWER_KEYS and value == 1:
+                asyncio.create_task(self.on_key("power"))
                 continue
             # 1 = appui, 2 = répétition (touche maintenue) ; muet et lecture : appui seulement
             if typ != EV_KEY or code not in WATCHED or value not in (1, 2) or not self.volume.get(path):

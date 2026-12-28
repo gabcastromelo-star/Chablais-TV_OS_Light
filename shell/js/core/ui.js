@@ -250,8 +250,12 @@ export function showVolume(vol) {
 }
 
 // ------------------------------------------------------------------ alimentation
+let powerOpen = null, suspendButton = true;
+export function setSuspendButton(on) { suspendButton = on !== false; }
 export function powerMenu() {
+  if (powerOpen) return;                    // bouton d'alimentation pressé plusieurs fois
   let m;
+  const suspend = suspendButton;
   const act = async (action, label) => {
     m.close();
     const r = await api.post('/api/system/power', { action });
@@ -261,9 +265,11 @@ export function powerMenu() {
     h('div.pi', { html: icon(ico) }), h('span', { text: label }));
   m = modal(h('div', {},
     h('h2', { text: 'Alimentation' }), h('p', { text: 'Que voulez-vous faire ?' }),
-    h('div.power-grid', { 'data-group': '' },
+    h('div.power-grid' + (suspend ? '.five' : ''), { 'data-group': '' },
       btn('tv', 'Éteindre l\'écran', 'screen_off'),
+      suspend ? btn('moon', 'Mise en veille', 'suspend') : null,
       btn('refresh', 'Relancer l\'interface', 'restart_shell'),
       btn('restart', 'Redémarrer', 'reboot', true),
-      btn('power', 'Éteindre', 'poweroff', true))), { wide: true });
+      btn('power', 'Éteindre', 'poweroff', true))), { wide: true, onClose: () => { powerOpen = null; } });
+  powerOpen = m;
 }

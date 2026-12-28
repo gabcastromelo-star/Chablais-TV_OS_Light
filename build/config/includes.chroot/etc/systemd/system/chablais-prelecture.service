@@ -1,0 +1,16 @@
+[Unit]
+Description=Chablais OS — lecture groupée des fichiers de l'accueil
+DefaultDependencies=no
+After=systemd-remount-fs.service
+Before=sysinit.target shutdown.target
+Conflicts=shutdown.target
+ConditionPathExists=/var/lib/chablais-prelecture/liste
+ConditionKernelCommandLine=!boot=live
+
+[Service]
+# simple : le démarrage continue pendant la lecture
+Type=simple
+ExecStart=/usr/local/bin/chablais-prelecture lire
+
+[Install]
+WantedBy=sysinit.target

@@ -1,0 +1,149 @@
+#!/usr/bin/python3 -IS
+"""Démarrage plus rapide sur un disque dur : lire d'un coup, dans l'ordre du disque, ce dont l'accueil a besoin.
+
+  chablais-prelecture lire    au début du démarrage : charge les morceaux de fichiers de la liste
+  chablais-prelecture noter   une fois l'accueil affiché, si la version a changé : refait la liste avec
+                              ce qui se trouve alors en mémoire
+
+La liste n'est qu'une aide : absente ou périmée, le démarrage se fait normalement."""
+import os
+import sys
+
+LISTE = "/var/lib/chablais-prelecture/liste"
+# Chrome (/opt/google) n'y est pas : il se prépare après l'accueil
+DOSSIERS = ("/usr/lib/chromium", "/usr/lib/xorg", "/usr/lib/x86_64-linux-gnu", "/usr/lib/python3", "/usr/lib/python3.11",
+            "/usr/lib/systemd", "/usr/bin", "/usr/sbin", "/usr/share/fonts", "/usr/share/X11", "/usr/share/glib-2.0",
+            "/usr/share/mime", "/usr/share/icons/hicolor", "/opt/chablais", "/home/chablais/.local/share/chablais/shell")
+TROU = 32                       # pages : deux morceaux plus proches sont lus ensemble
+MAX = 700 << 20                 # octets au plus, pour ne pas remplir la mémoire
+
+
+def version():
+    out = []
+    for f in ("/opt/chablais/VERSION", "/var/lib/dpkg/status"):
+        try:
+            s = os.stat(f)
+            out.append(f"{s.st_size}-{int(s.st_mtime)}")
+        except OSError:
+            out.append("?")
+    return "v1 " + " ".join(out)
+
+
+def paquets(ko):
+    """Taille des lectures anticipées des disques durs (128 Ko par défaut : une demande par petit morceau)."""
+    for d in os.listdir("/sys/block"):
+        try:
+            with open(f"/sys/block/{d}/queue/rotational") as f:
+                tourne = d.startswith("sd") and f.read().strip() == "1"
+            if tourne:
+                with open(f"/sys/block/{d}/queue/read_ahead_kb", "w") as f:
+                    f.write(str(ko))
+        except OSError:
+            pass
+
+
+def lire():
+    paquets(4096)
+    try:
+        with open(LISTE, encoding="utf-8", errors="surrogateescape") as f:
+            lignes = f.read().split("\n")[1:]
+    except OSError:
+        lignes = []
+    for ligne in lignes:
+        try:
+            debut, taille, nom = ligne.split(" ", 2)
+            fd = os.open(nom, os.O_RDONLY | os.O_NOATIME | os.O_CLOEXEC)
+        except (OSError, ValueError):
+            continue
+        try:
+            os.posix_fadvise(fd, int(debut), int(taille), os.POSIX_FADV_WILLNEED)
+        except OSError:
+            pass
+        os.close(fd)
+    paquets(512)
+
+
+def noter():
+    marque = version()
+    try:
+        with open(LISTE, encoding="utf-8", errors="surrogateescape") as f:
+            if f.readline().rstrip("\n") == marque:
+                return
+    except OSError:
+        pass
+    import ctypes
+    import fcntl
+    import mmap
+    import struct
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.mmap.restype = ctypes.c_void_p
+    libc.mmap.argtypes = (ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_long)
+    libc.munmap.argtypes = (ctypes.c_void_p, ctypes.c_size_t)
+    libc.mincore.argtypes = (ctypes.c_void_p, ctypes.c_size_t, ctypes.c_char_p)
+    page = mmap.PAGESIZE
+    disque = os.stat("/").st_dev
+    vus, morceaux = set(), []
+
+    def fichier(nom):
+        fd = os.open(nom, os.O_RDONLY | os.O_NOATIME | os.O_NOFOLLOW | os.O_CLOEXEC)
+        try:
+            s = os.fstat(fd)
+            if not s.st_size or s.st_dev != disque or s.st_ino in vus:
+                return
+            vus.add(s.st_ino)
+            n = (s.st_size + page - 1) // page
+            adr = libc.mmap(None, s.st_size, mmap.PROT_READ, mmap.MAP_SHARED, fd, 0)
+            if adr in (None, ctypes.c_void_p(-1).value):
+                return
+            etat = ctypes.create_string_buffer(n)
+            code = libc.mincore(adr, s.st_size, etat)
+            libc.munmap(adr, s.st_size)
+            if code:
+                return
+            i, suite = 0, None
+            octets = etat.raw
+            while i < n:
+                if octets[i] & 1:
+                    if suite and i - suite[1] <= TROU:
+                        suite[1] = i + 1
+                    else:
+                        suite = [i, i + 1]
+                        trouves.append((fd, nom, suite))
+                i += 1
+            for _, _, (a, b) in [t for t in trouves if t[1] == nom]:
+                try:                # FIBMAP : place réelle sur le disque
+                    bloc = struct.unpack("i", fcntl.ioctl(fd, 1, struct.pack("i", a)))[0]
+                except OSError:
+                    bloc = 0
+                morceaux.append((bloc & 0xFFFFFFFF, a * page, (b - a) * page, nom))
+        finally:
+            trouves.clear()
+            os.close(fd)
+
+    trouves = []
+    for racine in DOSSIERS:
+        for dossier, _, noms in os.walk(racine):
+            for nom in noms:
+                chemin = os.path.join(dossier, nom)
+                if "\n" in chemin:
+                    continue
+                try:
+                    fichier(chemin)
+                except OSError:
+                    pass
+    total, garde = 0, []
+    for m in sorted(morceaux):
+        if total + m[2] <= MAX:
+            total += m[2]
+            garde.append(m)
+    os.makedirs(os.path.dirname(LISTE), exist_ok=True)
+    with open(LISTE + ".nouveau", "w", encoding="utf-8", errors="surrogateescape") as f:
+        f.write("\n".join([marque] + [f"{a} {t} {nom}" for _, a, t, nom in garde]))
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(LISTE + ".nouveau", LISTE)
+    print(f"{len(garde)} morceaux, {total >> 20} Mo")
+
+
+if __name__ == "__main__":
+    {"lire": lire, "noter": noter}[sys.argv[1]]()

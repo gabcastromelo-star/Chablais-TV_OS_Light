@@ -20,17 +20,19 @@ HERE = Path(__file__).resolve().parent
 
 
 def screen_size() -> tuple[int, int]:
-    """Définition réelle de l'écran. Sans gestionnaire de fenêtres, ni Chrome ne
+    """Taille à donner aux fenêtres : celle de l'écran, plus un pixel de haut. Sans ce pixel (hors de
+    l'écran), Chrome retire une ligne à droite et en bas ; l'accueil, derrière, y recevait les clics.
+    Sans gestionnaire de fenêtres, ni Chrome ne
     savent se mettre seuls en plein écran : on leur donne position et taille."""
     try:
         out = subprocess.run(["xrandr", "--current"], capture_output=True, text=True, timeout=5,
                              env={**os.environ, "DISPLAY": os.environ.get("DISPLAY", ":0")}).stdout
         m = re.search(r"current (\d+) x (\d+)", out)
         if m:
-            return int(m.group(1)), int(m.group(2))
+            return int(m.group(1)), int(m.group(2)) + 1
     except (OSError, subprocess.SubprocessError):
         pass
-    return 1920, 1080
+    return 1920, 1081
 
 
 def forget_passwords(profile: str):

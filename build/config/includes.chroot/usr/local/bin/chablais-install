@@ -239,36 +239,14 @@ EOF
   if [ "$(cat /sys/firmware/efi/fw_platform_size 2>/dev/null)" = 32 ]; then
     echo 'GRUB_CMDLINE_LINUX="$GRUB_CMDLINE_LINUX nokaslr"' > "$MNT/etc/default/grub.d/chablais-efi32.cfg"
   fi
-  echo "COMPRESS=zstd" > "$MNT/etc/initramfs-tools/conf.d/chablais"
+  # RESUME=none : ne cherche pas de mémoire gardée sur le disque à chaque démarrage
+  printf 'COMPRESS=zstd\nRESUME=none\n' > "$MNT/etc/initramfs-tools/conf.d/chablais"
 }
 
-# Veille prolongée = mise en veille sur disque (hibernation). Sur les Mac, le firmware
-# ne réinitialise pas la carte graphique au réveil d'une veille en mémoire : le pilote
-# Radeon la relance mal (couleurs rouges, traînées). En hibernation, le Mac redémarre
-# vraiment (carte graphique initialisée comme au démarrage) puis reprend la session.
-# Il faut un fichier d'échange sur le disque pour y écrire la mémoire.
-setup_hibernate() {
-  local mem sz free off uuid
-  mem=$(awk '/MemTotal/ {print int($2 / 1024)}' /proc/meminfo)
-  sz=$mem; [ "$sz" -lt 2048 ] && sz=2048; [ "$sz" -gt 4096 ] && sz=4096
-  if [ ! -f "$MNT/swapfile" ]; then
-    free=$(df --output=avail -m "$MNT" | tail -1)
-    if [ "${free:-0}" -lt $((sz + 4096)) ]; then say "Place insuffisante : veille en mémoire seulement"; return 0; fi
-    fallocate -l "${sz}M" "$MNT/swapfile" 2>/dev/null || dd if=/dev/zero of="$MNT/swapfile" bs=1M count="$sz" status=none || return 0
-    chmod 600 "$MNT/swapfile"
-    mkswap -L chablais-veille "$MNT/swapfile" >/dev/null || { rm -f "$MNT/swapfile"; return 0; }
-  fi
-  off=$(filefrag -v "$MNT/swapfile" 2>/dev/null | awk '$1 == "0:" {sub(/\.\.$/, "", $4); print $4; exit}')
-  uuid=$(blkid -s UUID -o value "$ROOT")
-  [ -n "$off" ] && [ -n "$uuid" ] || { say "Veille prolongée non configurée (fichier d'échange illisible)"; return 0; }
-  # zram reste prioritaire pour l'échange courant ; le fichier sert surtout à la veille
-  grep -q '^/swapfile' "$MNT/etc/fstab" || echo "/swapfile  none  swap  sw,pri=-2  0 0" >> "$MNT/etc/fstab"
-  mkdir -p "$MNT/etc/initramfs-tools/conf.d" "$MNT/etc/default/grub.d" "$MNT/etc/systemd/logind.conf.d" "$MNT/etc/chablais"
-  echo "RESUME=UUID=$uuid" > "$MNT/etc/initramfs-tools/conf.d/resume"
-  echo "GRUB_CMDLINE_LINUX=\"\$GRUB_CMDLINE_LINUX resume=UUID=$uuid resume_offset=$off\"" > "$MNT/etc/default/grub.d/chablais-veille.cfg"
-  printf '%s\n' "# Bouton d'alimentation : veille prolongée sur disque (voir chablais-install)" "[Login]" \
-    "HandlePowerKey=hibernate" "HandleSuspendKey=hibernate" > "$MNT/etc/systemd/logind.conf.d/zz-chablais-veille.conf"
-  touch "$MNT/etc/chablais/hibernate"
+# Avant la 1.8.2, « Éteindre » gardait la mémoire dans /swapfile : fichier retiré (jusqu'à 4 Go rendus)
+remove_hibernate() {
+  sed -i '\|^/swapfile|d' "$MNT/etc/fstab"
+  rm -f "$MNT/swapfile" "$MNT/var/lib/chablais/rallumage.json"
 }
 
 configure() {
@@ -301,8 +279,6 @@ EOF
   rm -f "$MNT/var/lib/dbus/machine-id" "$MNT"/etc/ssh/ssh_host_*
 
   grub_defaults
-  info "Veille prolongée (fichier d'échange)"
-  setup_hibernate
 
   for d in dev proc sys run; do mount --rbind "/$d" "$MNT/$d"; mount --make-rslave "$MNT/$d"; done
   info "Langue du système et nouvelle identité de la machine"
@@ -367,7 +343,7 @@ KEEP=(/home/ /root/ /var/lib/chablais/ /etc/NetworkManager/system-connections/ /
       /var/lib/bluetooth/ /etc/fstab /etc/hostname /etc/hosts /etc/machine-id /var/lib/dbus/machine-id
       "/etc/ssh/ssh_host_*" /etc/default/locale /etc/default/keyboard /etc/locale.gen /etc/timezone /etc/localtime
       /etc/adjtime /var/lib/systemd/random-seed /var/lib/systemd/timesync/ /var/log/ /var/backups/ /boot/efi/
-      /boot/grub/ /lost+found/ /tmp/ /var/tmp/ /media/ /mnt/ /swapfile)
+      /boot/grub/ /lost+found/ /tmp/ /var/tmp/ /media/ /mnt/)
 
 find_existing() {
   info "Recherche de l'installation existante"
@@ -400,6 +376,7 @@ protect_data() {
   if [ $MAJ = 1 ]; then mount -o remount,rw "$FINDISO"; fi
   mount -o noatime "$ROOT" "$MNT"
   [ -f "$MNT/etc/fstab" ] || die "installation existante incomplète : réinstallation nécessaire"
+  remove_hibernate
   local free need
   free="$(df --output=avail -B1 "$MNT" | tail -1)"; need=$(( $(stat -c %s "$SQUASH") * 2 ))
   [ "$free" -gt "$need" ] || die "pas assez de place libre sur le disque pour la mise à jour"
@@ -442,7 +419,6 @@ configure_update() {
   mkdir -p "$MNT/boot/efi"
   mount "$ESP" "$MNT/boot/efi"
   grub_defaults
-  setup_hibernate
   for d in dev proc sys run; do mount --rbind "/$d" "$MNT/$d"; mount --make-rslave "$MNT/$d"; done
   chroot "$MNT" locale-gen >/dev/null 2>&1 || true
   # anciens noyaux : seuls ceux dont les modules existent encore restent au menu

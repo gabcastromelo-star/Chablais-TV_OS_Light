@@ -64,6 +64,7 @@ fi
 
 # --- services
 systemctl enable chablais-server.socket chablais-server.service chablais-kiosk.service chablais-firstboot.service \
+  chablais-prelecture.service chablais-prelecture-liste.service \
   chablais-ytdlp-update.timer NetworkManager.service avahi-daemon.service
 systemctl disable getty@tty1.service || true
 systemctl set-default graphical.target
@@ -72,7 +73,7 @@ systemctl disable ssh.service || true
 
 # --- sudo sans mot de passe pour les seules commandes dont le serveur a besoin
 cat > /etc/sudoers.d/chablais <<'EOF'
-chablais ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot, /usr/bin/systemctl suspend, /usr/bin/systemctl hibernate, /usr/bin/systemctl restart chablais-kiosk.service, /usr/local/bin/chablais-install, /usr/local/bin/chablais-update --apply
+chablais ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot, /usr/bin/systemctl suspend, /usr/bin/systemctl restart chablais-kiosk.service, /usr/local/bin/chablais-install, /usr/local/bin/chablais-update --apply
 EOF
 chmod 0440 /etc/sudoers.d/chablais
 
@@ -114,5 +115,7 @@ python3 -m compileall -q /opt/chablais/server >/dev/null 2>&1 || true
 
 mkdir -p /usr/lib/systemd/system-sleep
 ln -sfn /usr/local/bin/chablais-veille /usr/lib/systemd/system-sleep/chablais
-chmod 755 /usr/local/bin/chablais-* /etc/initramfs-tools/hooks/chablais /etc/grub.d/41_chablais_veille /etc/grub.d/42_chablais_sans_echec
+# jamais de mémoire écrite sur le disque
+systemctl mask hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+chmod 755 /usr/local/bin/chablais-* /etc/initramfs-tools/hooks/chablais /etc/grub.d/41_chablais_heure /etc/grub.d/42_chablais_sans_echec
 echo "[chablais] terminé"

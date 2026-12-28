@@ -85,6 +85,8 @@ class BaseSystem:
     async def set_keyboard(self, kb: dict) -> bool: ...
     async def power(self, action: str) -> dict: ...
 
+    async def screen_on(self): ...
+
 
 # --------------------------------------------------------------------------- Linux
 class LinuxSystem(BaseSystem):
@@ -257,14 +259,10 @@ class LinuxSystem(BaseSystem):
         return code == 0
 
     async def power(self, action: str) -> dict:
-        # « Éteindre » : sur le disque installé, l'accueil est gardé sur le disque (hibernation) pour
-        # se rallumer vite ; l'iMac est vraiment éteint et la carte graphique repart comme au
-        # démarrage (voir chablais-install). Depuis la clé USB, extinction complète : rien à garder.
-        quick = Path("/etc/chablais/hibernate").exists() and "boot=live" not in Path("/proc/cmdline").read_text()
-        if action == "suspend":            # ancienne télécommande encore ouverte sur un téléphone
-            action = "poweroff"
         cmds = {
-            "poweroff": ["systemctl", "hibernate" if quick else "poweroff"],
+            "poweroff": ["systemctl", "poweroff"],
+            # mise en veille : l'ordinateur reste alimenté au ralenti, ventilateurs et disque arrêtés
+            "suspend": ["systemctl", "suspend"],
             "reboot": ["systemctl", "reboot"],
             "screen_off": ["xset", "dpms", "force", "off"],
             "restart_shell": ["systemctl", "restart", "chablais-kiosk.service"],
@@ -276,9 +274,10 @@ class LinuxSystem(BaseSystem):
         if cmd[0] == "systemctl" and os.geteuid() != 0:
             cmd = ["sudo", "-n", "/usr/bin/systemctl", *cmd[1:]]
         code, out = await run(*cmd, env={"DISPLAY": self._display})
-        if code and "hibernate" in cmd:    # refusée (fichier d'échange absent…) : extinction complète
-            code, out = await run("sudo", "-n", "/usr/bin/systemctl", "poweroff")
         return {"ok": code == 0, "message": out.strip()}
+
+    async def screen_on(self):
+        await run("xset", "dpms", "force", "on", env={"DISPLAY": self._display})
 
 
 # --------------------------------------------------------------------------- Mock

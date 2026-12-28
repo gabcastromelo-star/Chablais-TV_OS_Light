@@ -24,9 +24,9 @@ function connect() {
   };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
-    if (m.type === 'hello') { cfg = m.config.remote; $('#device').textContent = m.config.device_name; shell = m.shell || {}; if (m.volume) vol = m.volume; render(); updateNp(); }
+    if (m.type === 'hello') { cfg = m.config.remote; canSuspend = m.config.suspend_button !== false; $('#device').textContent = m.config.device_name; shell = m.shell || {}; if (m.volume) vol = m.volume; render(); updateNp(); }
     if (m.type === 'remote_config') { cfg = m.config; render(); refreshEditor(); }
-    if (m.type === 'config') $('#device').textContent = m.config.device_name;
+    if (m.type === 'config') { $('#device').textContent = m.config.device_name; canSuspend = m.config.suspend_button !== false; }
     if (m.type === 'shell_state') {
       const appsBefore = (shell.apps || []).length, arrowsBefore = !!shell.arrows;
       shell = { ...shell, ...m.state }; updateNp();
@@ -304,9 +304,11 @@ async function openCast() {
   });
 }
 
+let canSuspend = true;             // réglage « Bouton Mise en veille » de la TV
 function openPower() {
   openSheet(`<h3>Alimentation</h3><div class="pgrid">
     <button class="b tile" data-a="restart_shell">${icon('refresh')}<span>Relancer l'interface</span></button>
+    ${canSuspend ? `<button class="b tile" data-a="suspend">${icon('moon')}<span>Mise en veille</span></button>` : ''}
     <button class="b tile warn" data-a="reboot">${icon('restart')}<span>Redémarrer</span></button>
     <button class="b tile warn" data-a="poweroff">${icon('power')}<span>Éteindre</span></button></div>`, (sh) => {
     sh.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => {

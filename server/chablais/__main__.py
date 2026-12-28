@@ -21,9 +21,9 @@ def main():
           + ("  [mode dev]" if args.dev else ""))
     # port déjà ouvert par systemd (chablais-server.socket) : on le reprend
     if os.environ.get("LISTEN_PID") == str(os.getpid()) and os.environ.get("LISTEN_FDS") == "1":
-        web.run_app(create_app(args.dev, args.port), sock=socket.socket(fileno=3), print=None)
+        web.run_app(create_app(args.dev, args.port), sock=socket.socket(fileno=3), print=None, shutdown_timeout=0.5)
     else:
-        web.run_app(create_app(args.dev, args.port), host=args.host, port=args.port, print=None)
+        web.run_app(create_app(args.dev, args.port), host=args.host, port=args.port, print=None, shutdown_timeout=0.5)
 
 
 if __name__ == "__main__":

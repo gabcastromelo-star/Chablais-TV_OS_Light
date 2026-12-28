@@ -182,14 +182,15 @@ au lieu des grandes ombres floues, un seul contour orange autour de l'élément 
 
 ## 8. Éteindre et rallumer
 
-- **Éteindre** (en haut à droite, accueil, téléphone ou **bouton d'alimentation** de l'iMac) ferme les applications, garde l'accueil
-  sur le disque, puis éteint complètement l'iMac (ventilateurs et disque arrêtés).
-- On le rallume avec le **bouton d'alimentation** : la TV revient toujours sur l'**accueil**, plus vite qu'après un
-  démarrage complet. La connexion Internet revient quelques secondes après.
+- Le **bouton d'alimentation** de l'ordinateur affiche le **menu d'extinction** à l'écran, comme **Éteindre** (en haut à
+  droite, accueil ou téléphone). Un appui de 5 secondes éteint directement.
+- **Éteindre** ferme les applications et éteint complètement l'ordinateur. Rien n'est gardé en mémoire.
+- **Mise en veille** : l'ordinateur reste allumé au ralenti, ventilateurs arrêtés, et revient en quelques secondes avec
+  le bouton d'alimentation ou le clavier. Le bouton se masque dans **Paramètres › Affichage et lecture**.
+- On le rallume avec le **bouton d'alimentation** : la TV démarre normalement et arrive sur l'**accueil**. La connexion
+  Internet peut revenir quelques secondes après.
 - **Extinction automatique** (Paramètres › Affichage et lecture) : après 30 min à 4 h sans activité, sauf pendant une lecture.
-- **Redémarrer** (Alimentation) fait un démarrage complet, comme après une mise à jour.
-- **Infos système** affiche la durée du dernier démarrage complet et du dernier rallumage, comptée depuis le menu de
-  démarrage.
+- **Infos système** affiche la durée du dernier démarrage, comptée depuis le menu de démarrage.
 
 ## 9. Mettre à jour
 
