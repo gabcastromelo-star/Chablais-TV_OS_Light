@@ -68,9 +68,11 @@ case "$1" in
       echo "$dev" > /proc/acpi/wakeup
     done
     ethernet_off
+    /usr/local/bin/chablais-ecran pre || true
     ;;
   post)
-    ecran_on
+    # correction trouvée par « Tester la mise en veille », sinon la méthode habituelle
+    /usr/local/bin/chablais-ecran post || ecran_on
     ethernet_on
     ;;
 esac

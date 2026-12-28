@@ -194,6 +194,9 @@ au lieu des grandes ombres floues, un seul contour orange autour de l'élément 
 - **Éteindre** ferme les applications et éteint complètement l'ordinateur. Rien n'est gardé en mémoire.
 - **Mise en veille** : l'ordinateur reste allumé au ralenti, ventilateurs arrêtés, et revient en quelques secondes avec
   le bouton d'alimentation ou le clavier. Le bouton se masque dans **Paramètres › Affichage et lecture**.
+- **Image rouge au réveil** (iMac 2007 à 2011, puce Radeon) : **Paramètres › Système › Tester la mise en veille**. La TV
+  s'endort et se réveille avec une correction différente à chaque essai, demande si les couleurs sont bonnes et garde
+  la première qui marche en 3 secondes au plus. Elle redémarre entre deux essais.
 - On le rallume avec le **bouton d'alimentation** : la TV démarre normalement et arrive sur l'**accueil**. La connexion
   Internet peut revenir quelques secondes après.
 - **Extinction automatique** (Paramètres › Affichage et lecture) : après 30 min à 4 h sans activité, sauf pendant une lecture.

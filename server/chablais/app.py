@@ -21,6 +21,7 @@ from .media import Media
 from .hotkeys import MediaKeys
 from .player import ExternalBrowser, Pointer
 from .searx import LocalSearch
+from .sleeptest import SleepTest
 from .system import lan_ip, make_system
 from .youtube import YouTube, clean_vtt
 from .broadcasters import RTP, SRG
@@ -332,7 +333,8 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
                   "external_browser": browser.available, "drm": browser.drm, "yt": yt.available,
                   "media_keys": media_keys.enabled, "airplay": airplay.status(),
                   "volume": state["volume"] or await audio.get_volume(),
-                  "live": installer.live, "install_mode": installer.requested})
+                  "live": installer.live, "install_mode": installer.requested,
+                  "sleep_test": {"available": sleep_test.available(), "pending": bool(sleep_test.test)}})
 
     # chablais-session vérifie que l'interface s'est bien affichée après le lancement du moteur web
     @routes.post("/api/shell/ready")
@@ -460,6 +462,35 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
             (profiles / ".reinitialiser").touch()
         (data_dir / "reinitialiser").touch()
         return J(await apply_power("reboot"))
+
+    @routes.get("/api/system/sleep-test")
+    async def sleep_test_get(req):
+        return J(sleep_test.status())
+
+    @routes.post("/api/system/sleep-test")
+    async def sleep_test_do(req):
+        """start, sleep (rend la main au réveil), answer {good}, keep {fix}, stop."""
+        if not is_local(req):
+            raise web.HTTPForbidden()
+        b = await body(req)
+        action, t, kept = b.get("action"), sleep_test.test, False
+        if not sleep_test.available():
+            return J({"ok": False, "message": "Test inutile sur cet ordinateur"})
+        if action == "start":
+            if installer.status["state"] == "running" or (await updater.status()).get("state") == "running":
+                return J({"ok": False, "message": "Attendez la fin de l'installation ou de la mise à jour"})
+            sleep_test.start()
+        elif action == "sleep" and t and t["phase"] == "ready":
+            await asyncio.shield(sleep_test.sleep(lambda: apply_power("suspend")))
+        elif action == "answer" and t and t["phase"] == "asked":
+            kept = sleep_test.answer(b.get("good") is True)
+        elif action == "keep":
+            sleep_test.keep(b.get("fix"))
+        elif action == "stop":
+            sleep_test.stop()
+        else:
+            return J({**sleep_test.status(), "ok": False, "message": "Action impossible"})
+        return J({**sleep_test.status(), "kept": kept})
 
     @routes.get("/api/qr.svg")
     async def api_qr(req):
@@ -894,6 +925,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     # ---------------------------------------------------------------- feeds
     # ------------------------------------------------------------ installation
     installer = Installer(dev, lambda m: hub.broadcast(m, role="shell"))
+    sleep_test = SleepTest(data_dir, installer.live, dev)
 
     @routes.get("/api/install/disks")
     async def inst_disks(req):

@@ -1,0 +1,226 @@
+#!/usr/bin/python3 -I
+"""Écran après une veille sur les anciennes puces Radeon (iMac 2007 à 2011), dont l'image peut revenir rouge.
+
+  chablais-ecran pre | post     appelé en root par chablais-veille, avant et après la veille
+
+Le micrologiciel du Mac ne réinitialise pas la carte au réveil ; le pilote ne refait qu'une partie du travail
+et compte sur le programme de la carte (AtomBIOS) pour la dalle interne. Plusieurs corrections existent ;
+Paramètres › Système › « Tester la mise en veille » cherche celle qui convient et la note dans CHOIX :
+
+  registres  remet les réglages de la dalle tels qu'ils étaient juste avant la veille
+  mode       coupe la sortie écran puis reprogramme entièrement son mode
+  puce       fait réinitialiser la carte une seconde fois par le pilote
+  bios       fait relancer le programme de la carte par le noyau au réveil (démarrage BIOS seulement)
+  legere     veille légère : le processeur dort, la carte mère n'est pas coupée
+
+Code de sortie 0 : l'écran a été pris en charge ; 1 : rien de choisi, chablais-veille fait comme d'habitude.
+"""
+import json
+import mmap
+import os
+import re
+import struct
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+CHOIX = Path("/var/lib/chablais/veille.json")
+AVANT = Path("/run/chablais-ecran.json")
+RESULTAT = Path("/run/chablais-veille.json")
+CORRECTIONS = ("registres", "mode", "puce", "bios", "legere")
+REVEIL = 20             # essai : réveil automatique, en secondes (la veille légère attend le bouton d'alimentation)
+
+# Registres d'affichage (puces R500 à R700, noms de r500_reg.h dans le pilote radeon).
+# Lus pour le diagnostic : horloges, balayage, image, sorties TMDSA et LVTMA (dalle interne)…
+PLAGES = ((0x400, 0x480), (0x6080, 0x6090), (0x6100, 0x6150), (0x64C0, 0x64DC), (0x6590, 0x6598),
+          (0x7880, 0x7914), (0x7A80, 0x7B18))
+# …remis : format et tramage de la dalle, puis émetteur. Jamais la séquence d'alimentation (0x7AF0-0x7AF8).
+REMIS = (0x7888, 0x7894, 0x78D0, 0x78D8, 0x7A88, 0x7A94, 0x7AD0, 0x7AD8,
+         0x7880, 0x7A80, 0x7900, 0x7904, 0x7910, 0x7B04, 0x7B08, 0x7B14)
+
+
+def carte():
+    """Dossier PCI de la carte pilotée par radeon."""
+    for d in sorted(Path("/sys/class/drm").glob("card[0-9]/device")):
+        if (d / "driver").resolve().name == "radeon":
+            return d.resolve()
+    return None
+
+
+class Registres:
+    def __init__(self, pci):
+        fd = os.open(pci / "resource2", os.O_RDWR | os.O_SYNC)
+        try:
+            self.m = mmap.mmap(fd, 0x8000)
+        finally:
+            os.close(fd)
+
+    def lire(self, r):
+        return struct.unpack_from("=I", self.m, r)[0]
+
+    def ecrire(self, r, v):
+        struct.pack_into("=I", self.m, r, v)
+
+    def tous(self):
+        return {f"{r:04x}": self.lire(r) for a, b in PLAGES for r in range(a, b, 4)}
+
+
+def x(*cmd):
+    """Commande adressée à l'affichage de la TV."""
+    p = subprocess.run(["su", "chablais", "-s", "/bin/sh", "-c", "DISPLAY=:0 exec " + " ".join(cmd)],
+                       capture_output=True, text=True, timeout=8, check=False)
+    return p.stdout
+
+
+def ecrire(chemin, valeur):
+    try:
+        Path(chemin).write_text(valeur)
+        return True
+    except OSError as e:
+        print(f"{chemin} : {e}", flush=True)
+        return False
+
+
+def choix():
+    """(correction, numéro d'essai) ; le fichier appartient au serveur : rien n'en est repris sans contrôle."""
+    try:
+        c = json.loads(CHOIX.read_text())
+        essai = c.get("test") or {}
+        en_essai = essai.get("phase") == "sleeping"
+        nom = essai.get("fix") if en_essai else c.get("fix")
+        return (nom if nom in CORRECTIONS else None), (int(essai["id"]) if en_essai else None)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None, None
+
+
+def sortie():
+    """Sortie allumée, taille de l'image, mode et fréquence en cours."""
+    t = x("xrandr", "--query")
+    o = re.search(r"^(\S+) connected.*?(\d+x\d+)\+", t, re.M)
+    m = re.search(r"^\s+(\S+)\s.*?([\d.]+)\*", t, re.M)
+    return [o[1], o[2], m[1], m[2]] if o and m else None
+
+
+def bios_present():
+    """Programme de la carte visible à C000:0000 ? Sans lui, l'appeler figerait l'ordinateur."""
+    try:
+        with open("/dev/mem", "rb") as f:
+            f.seek(0xC0000)
+            return f.read(2) == b"\x55\xaa"
+    except OSError:
+        return False
+
+
+def pre():
+    nom, essai = choix()
+    if not nom:
+        return 1
+    note = {"fix": nom, "id": essai}
+    pci = carte()
+    if pci and (nom == "registres" or essai is not None):
+        try:
+            note["registres"] = Registres(pci).tous()
+        except (OSError, ValueError) as e:
+            print("registres illisibles :", e, flush=True)
+    if nom == "mode":
+        note["sortie"] = sortie()
+    elif nom == "bios" and bios_present():
+        ecrire("/proc/sys/kernel/acpi_video_flags", "1")
+    elif nom == "legere":
+        ecrire("/sys/power/mem_sleep", "s2idle")
+        ecrire("/sys/power/pm_debug_messages", "1")     # le noyau note alors l'instant du réveil (voir duree)
+    if essai is not None:
+        ecrire("/sys/class/rtc/rtc0/wakealarm", "0")
+        ecrire("/sys/class/rtc/rtc0/wakealarm", f"+{REVEIL}")
+    AVANT.write_text(json.dumps(note))
+    return 0
+
+
+def remettre(pci, avant):
+    reg, n = Registres(pci), 0
+    for r in REMIS:
+        v = avant.get(f"{r:04x}")
+        if v is not None and reg.lire(r) != v:
+            reg.ecrire(r, v)
+            n += 1
+    return n
+
+
+def duree():
+    """Secondes entre le réveil du noyau et maintenant, lues dans son journal (l'horloge y est la même)."""
+    marque = f"chablais-ecran {time.time_ns()}"
+    ecrire("/dev/kmsg", marque + "\n")
+    debut = fin = None
+    fd = os.open("/dev/kmsg", os.O_RDONLY | os.O_NONBLOCK)
+    try:
+        while fin is None:
+            try:
+                ligne = os.read(fd, 8192).decode("utf-8", "replace")
+            except BlockingIOError:
+                break
+            except BrokenPipeError:         # journal réécrit entre-temps : on continue plus loin
+                continue
+            t = int(ligne.split(",", 3)[2]) / 1e6
+            if "Low-level resume complete" in ligne or "resume from suspend-to-idle" in ligne:
+                debut = t
+            elif marque in ligne:
+                fin = t
+    finally:
+        os.close(fd)
+    return round(fin - debut, 1) if debut and fin else None
+
+
+def corriger(nom, note, pci):
+    if nom == "mode" and note.get("sortie"):
+        o, taille, mode, freq = note["sortie"]
+        x("xrandr", "--fb", taille, "--output", o, "--off")
+        x("xrandr", "--fb", taille, "--output", o, "--mode", mode, "--rate", freq)
+    elif nom == "puce" and pci:
+        for f in Path("/sys/kernel/debug/dri").glob("*/radeon_gpu_reset"):
+            f.read_text()                   # demande faite ; le pilote agit au prochain dessin
+            break
+        x("xrefresh")
+        time.sleep(0.3)
+    x("xset", "dpms", "force", "on")        # attend aussi que l'affichage ait repris la main
+    if nom == "registres" and pci and note.get("registres"):
+        n = remettre(pci, note["registres"])
+        time.sleep(0.4)                     # l'affichage a pu reprogrammer la sortie entre-temps
+        n += remettre(pci, note["registres"])
+        print(f"{n} réglages de la dalle remis", flush=True)
+
+
+def post():
+    try:
+        note = json.loads(AVANT.read_text())
+        AVANT.unlink()
+    except (OSError, ValueError):
+        return 1
+    nom, pci, change = note["fix"], carte(), []
+    ecrire("/proc/sys/kernel/acpi_video_flags", "0")
+    if nom == "legere":
+        ecrire("/sys/power/mem_sleep", "deep")
+        ecrire("/sys/power/pm_debug_messages", "0")
+    avant = note.get("registres")
+    if avant and pci:
+        try:
+            change = [f"{r} : {avant[r]:08x} > {v:08x}" for r, v in Registres(pci).tous().items() if v != avant.get(r)]
+        except (OSError, ValueError) as e:
+            print("registres illisibles :", e, flush=True)
+    try:
+        corriger(nom, note, pci)
+    except (OSError, ValueError, subprocess.SubprocessError) as e:
+        print("correction incomplète :", e, flush=True)
+    s = duree()
+    print(f"écran : correction « {nom} », réveil en {s} s, {len(change)} réglages changés par la veille", flush=True)
+    if note["id"] is not None:
+        ecrire("/sys/class/rtc/rtc0/wakealarm", "0")
+        tmp = RESULTAT.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"id": note["id"], "fix": nom, "seconds": s, "changes": change}))
+        tmp.chmod(0o644)
+        tmp.replace(RESULTAT)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit({"pre": pre, "post": post}[sys.argv[1]]())

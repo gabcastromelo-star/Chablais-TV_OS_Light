@@ -59,6 +59,7 @@ async function start() {
   buildHome();
   document.getElementById('boot').classList.add('done');
   ready();
+  if (osRef.state.sleep_test?.pending) import('./sleeptest.js').then((m) => m.resumeSleepTest());
   if (app) {
     const { os } = await import('./core/os.js');
     setTimeout(() => os.launch(app), 100);

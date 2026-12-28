@@ -212,3 +212,10 @@
   background: linear-gradient(180deg, #7fb3d8 0%, #dfe9e2 48%, #5f8f5a 49%, #2f5a3c 100%); }
 .sub-preview span { padding: .1em .35em; border-radius: .2em; }
 .player .cues span, .sub-preview span { font-size: var(--sub-size); font-weight: 600; line-height: 1.4; color: var(--sub-color); background: var(--sub-back); text-shadow: var(--sub-shadow); }
+
+/* test de la mise en veille */
+.sleep-bars { display: grid; grid-template-columns: repeat(8, 1fr); height: 11rem; margin: .6rem 0 1.4rem; border-radius: var(--r-lg); overflow: hidden; border: 1px solid rgba(28,64,44,.2); }
+.sleep-results { display: flex; flex-direction: column; gap: .5rem; margin: .8rem 0 1.4rem; font-size: 1.1rem; }
+.sleep-results div { display: flex; justify-content: space-between; gap: 1.5rem; }
+.sleep-results span { color: var(--ink-2); text-align: right; }
+.sleep-changes { display: grid; grid-template-columns: repeat(3, 1fr); gap: .15rem 1.2rem; font-size: .85rem; max-height: 42vh; overflow: hidden; }
