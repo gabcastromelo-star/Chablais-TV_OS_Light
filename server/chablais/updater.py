@@ -48,15 +48,27 @@ class Updater:
         except (OSError, ValueError):
             return {"state": "idle"}
         # service disparu sans conclure (plantage) : c'est un échec
-        if st.get("state") == "running" and not await self._active():
+        if st.get("state") == "running" and await self._gone():
             st = json.loads(STATE.read_text("utf-8"))
             if st.get("state") == "running":
                 st.update(state="error", step="La mise à jour s'est interrompue")
         return st
 
-    async def _active(self) -> bool:
+    async def _unit(self) -> str:
         _, out = await run("systemctl", "is-active", "chablais-update.service", timeout=5)
-        return out.strip() in ("active", "activating", "deactivating")
+        return out.strip()
+
+    async def _active(self) -> bool:
+        return await self._unit() in ("active", "activating", "deactivating")
+
+    async def _gone(self) -> bool:
+        """Arrêt certain : systemd le dit deux fois. Son silence ne prouve rien, il se relance quand
+        Debian met à jour libc6 ou systemd, et la mise à jour continue pendant ce temps."""
+        for wait in (3, 0):
+            if await self._unit() not in ("inactive", "failed"):
+                return False
+            await asyncio.sleep(wait)
+        return True
 
     async def finish_reboot(self, reboot):
         """Au démarrage du serveur pendant une mise à jour lancée par un `chablais-update` d'avant la 1.5.2,
