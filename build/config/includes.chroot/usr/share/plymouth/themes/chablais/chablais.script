@@ -1,6 +1,7 @@
 # Fond dégradé clair vert/orange, logo qui respire, barre de progression verte.
 Window.SetBackgroundTopColor(0.93, 0.97, 0.94);
-Window.SetBackgroundBottomColor(1.00, 0.94, 0.88);
+# rouge sous 1.00 : au maximum, le lissage du dégradé déborde et dessine une bande turquoise en bas
+Window.SetBackgroundBottomColor(0.98, 0.93, 0.87);
 
 logo.image = Image("logo.png");
 logo.sprite = Sprite(logo.image);
