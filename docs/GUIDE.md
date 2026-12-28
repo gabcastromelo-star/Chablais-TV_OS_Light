@@ -90,7 +90,7 @@ Chaînes IPTV d'une liste M3U (par défaut celle d'iptv-org pour la France), mod
 Deux onglets : **Projection** et **Télécommande** (voir les sections 4 et 5).
 
 ### Jeux
-Tous se jouent à la télécommande. Sauf pour Memory, la télécommande du téléphone affiche
+Tous se jouent à la télécommande. Les sons se coupent avec le bouton sous la liste des jeux. Sauf pour Memory, la télécommande du téléphone affiche
 la croix même si elle est en mode pavé tactile.
 
 | Jeu | Commandes |

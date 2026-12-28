@@ -1,6 +1,7 @@
 // Deux jeux de course à un bouton : Bouquetin (course sans fin en montagne) et Étincelle (parcours en musique).
 // Le mouvement est calculé par pas fixes de 1/120 s : identique sur un ordinateur lent, seul l'affichage saute.
 import { h } from '../core/dom.js';
+import { sfx, tones } from '../core/sfx.js';
 
 const W = 980, H = 560, GROUND = 440, DT = 1 / 120, X = 170;
 const FONT = 'Inter, Segoe UI, sans-serif';
@@ -90,8 +91,13 @@ export function bouquetin({ best, setBest }) {
   const st = stage({
     hud: [h('span', {}, 'Mètres ', score$), h('span', {}, 'Record ', best$), h('span.muted', { text: 'OK ou ↑ sauter · ↓ se baisser' })],
     step() {
-      if (goatStep(s)) return true;
+      const before = score();
+      if (goatStep(s)) {
+        if (Math.floor(score() / 100) > Math.floor(before / 100)) sfx('bell');   // tous les 100 mètres
+        return true;
+      }
       over = true; record = setBest('bouquetin', score());
+      sfx('crash'); if (record) sfx('win');
       return false;
     },
     draw(g) {
@@ -129,8 +135,8 @@ export function bouquetin({ best, setBest }) {
       if (over || !started) s = goatNew();
       over = false; started = true; st.run(); return true;
     }
-    if (a === 'ok' || a === 'up') goatJump(s);
-    else if (a === 'down') goatDuck(s);
+    if (a === 'ok' || a === 'up') { if (goatJump(s)) sfx('jump'); }
+    else if (a === 'down') { goatDuck(s); sfx('duck'); }
     return ['ok', 'up', 'down', 'left', 'right'].includes(a);
   }
   st.paint();
@@ -184,30 +190,15 @@ export function sparkStep(s) {
 }
 
 // petite musique originale, jouée note à note sur les temps du parcours
-function band() {
-  let ac = null, out = null;
-  const SCALE = [0, 3, 5, 7, 10, 12, 15], ROOT = [110, 130.8, 98, 87.3];
-  const note = (f, t, len, type, vol) => {
-    const o = ac.createOscillator(), v = ac.createGain();
-    o.type = type; o.frequency.value = f; v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + len);
-    o.connect(v).connect(out); o.start(t); o.stop(t + len);
-  };
-  return {
-    beat(i, bpm) {
-      try {
-        if (!ac) { ac = new AudioContext(); out = ac.createGain(); out.gain.value = 0.35; out.connect(ac.destination); }
-        const t = ac.currentTime + 0.02, half = 30 / bpm, r = ROOT[Math.floor(i / 8) % 4];
-        note(r / 2, t, half * 1.6, 'triangle', 0.5);
-        for (const k of [0, 1]) note(r * 2 * 2 ** (SCALE[(i * 3 + k * 2 + Math.floor(i / 4)) % 7] / 12), t + k * half, half * 0.9, 'square', 0.09);
-      } catch { /* sans son : le jeu reste jouable */ }
-    },
-    close() { ac?.close().catch(() => {}); ac = null; },
-  };
+const SCALE = [0, 3, 5, 7, 10, 12, 15], ROOT = [110, 130.8, 98, 87.3];
+function playBeat(i, bpm) {
+  const half = 30 / bpm, r = ROOT[Math.floor(i / 8) % 4];
+  tones([[r / 2, 0, half * 1.6, 0.5],
+    ...[0, 1].map((k) => [r * 2 * 2 ** (SCALE[(i * 3 + k * 2 + Math.floor(i / 4)) % 7] / 12), k * half, half * 0.9, 0.09, 'square'])]);
 }
 
 export function etincelle({ best, setBest }) {
   let n = 0, s = sparkNew(LEVELS[0]), started = false, record = false, beat = -1, tries = 1;
-  const music = band();
   const pct = () => Math.min(100, Math.floor((s.x / s.map.len) * 100));
   const rec = (i) => best('etincelle-' + (i + 1));
   const lvl$ = h('b'), pct$ = h('b'), best$ = h('b'), try$ = h('b');
@@ -216,9 +207,10 @@ export function etincelle({ best, setBest }) {
     hud: [h('span', {}, 'Parcours ', lvl$), h('span', {}, 'Avancée ', pct$), h('span', {}, 'Record ', best$), h('span', {}, 'Essai ', try$), h('span.muted', { text: 'OK ou ↑ sauter' })],
     step() {
       const go = sparkStep(s), b = Math.floor(s.x / beatPx(s.lv));
-      if (b !== beat) { beat = b; if (go) music.beat(b, s.lv.bpm); }
+      if (b !== beat) { beat = b; if (go) playBeat(b, s.lv.bpm); }
       if (!go) {
         record = setBest('etincelle-' + (n + 1), pct());
+        sfx(s.won ? 'win' : 'crash');
         setBest('etincelle', LEVELS.reduce((a, _, i) => a + rec(i), 0));
       }
       return go;
@@ -262,7 +254,7 @@ export function etincelle({ best, setBest }) {
   });
   function key(a) {
     if (a === 'playpause') { if (st.running()) st.halt(); else if (started && !s.dead && !s.won) st.run(); return true; }
-    if (st.running()) { if (a === 'ok' || a === 'up') sparkJump(s); return ['ok', 'up', 'down', 'left', 'right'].includes(a); }
+    if (st.running()) { if ((a === 'ok' || a === 'up') && sparkJump(s)) sfx('hop'); return ['ok', 'up', 'down', 'left', 'right'].includes(a); }
     if (a === 'left' || a === 'right') { load(n + (a === 'left' ? -1 : 1)); return true; }
     if (a !== 'ok') return a === 'up' || a === 'down';
     if (s.won) { load(n + 1); return true; }
@@ -271,5 +263,5 @@ export function etincelle({ best, setBest }) {
     started = true; st.run(); return true;
   }
   st.paint();
-  return { el: st.el, key, stop: () => { st.halt(); music.close(); } };
+  return { el: st.el, key, stop: () => st.halt() };
 }

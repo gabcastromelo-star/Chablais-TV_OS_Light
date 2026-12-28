@@ -12,6 +12,7 @@
 // avec ses actions, puis l'affichage et les touches.
 import { h } from '../core/dom.js';
 import { button, toast } from '../core/ui.js';
+import { sfx } from '../core/sfx.js';
 
 // ------------------------------------------------------------------ règles
 const SUITS = [{ s: '♠', red: false }, { s: '♥', red: true }, { s: '♦', red: true }, { s: '♣', red: false }];
@@ -79,6 +80,7 @@ export function solitaire({ best, setBest }) {
     const t = last(piles[sel.from]);
     if (t && isCol(sel.from)) t.up = true;
     moves++;
+    sfx(isFound(to) ? 'pair' : 'card');
     afterMove();
     return true;
   }
@@ -86,6 +88,7 @@ export function solitaire({ best, setBest }) {
   function drawStock() {
     if (!piles.stock.length && !piles.waste.length) return;
     snapshot();
+    sfx('flip');
     if (piles.stock.length) { const c = piles.stock.pop(); c.up = true; piles.waste.push(c); }
     else { piles.stock = piles.waste.reverse().map((c) => ({ ...c, up: false })); piles.waste = []; }
     moves++;
@@ -116,6 +119,7 @@ export function solitaire({ best, setBest }) {
   }
 
   function win() {
+    sfx('win');
     won = true; finishing = false; clearInterval(timer); timer = null;
     const secs = Math.round((Date.now() - started) / 1000);
     const score = Math.max(1, 1000 - moves * 2 - secs);
@@ -134,6 +138,7 @@ export function solitaire({ best, setBest }) {
   function undo() {
     if (finishing || !history.length) return;
     ({ piles, moves } = JSON.parse(history.pop()));
+    sfx('card');
     held = null; won = false; cur.depth = 0;
     startClock();
     render();
@@ -146,9 +151,9 @@ export function solitaire({ best, setBest }) {
     const id = pileAt();
     if (!id) return;
     if (id === 'stock' && !held) { drawStock(); render(); return; }
-    if (!held) { held = selection(id); render(); return; }
+    if (!held) { held = selection(id); if (held) sfx('tick'); render(); return; }
     if (held.from === id) { held = null; render(); return; }
-    if (!move(held, id)) toast('Coup impossible', { kind: 'warn', ico: 'info', ms: 1200 });
+    if (!move(held, id)) { sfx('miss'); toast('Coup impossible', { kind: 'warn', ico: 'info', ms: 1200 }); }
     held = null; cur.depth = 0; render();
   }
 

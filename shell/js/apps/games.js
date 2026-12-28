@@ -5,6 +5,7 @@ import { os } from '../core/os.js';
 import { send } from '../core/api.js';
 import { button, toast } from '../core/ui.js';
 import { focus } from '../core/nav.js';
+import { sfx, sfxStart, sfxStop, soundOn, setSound } from '../core/sfx.js';
 import { solitaire } from './solitaire.js';
 import { bouquetin, etincelle } from './runner.js';
 
@@ -28,12 +29,14 @@ function snake(api) {
     const head = [(body[0][0] + dir[0] + W) % W, (body[0][1] + dir[1] + H) % H];
     if (body.some((b) => b[0] === head[0] && b[1] === head[1])) {
       over = true; clearInterval(timer);
-      if (setBest('snake', score)) toast(`Nouveau record : ${score} !`, { ico: 'trophy' });
+      const rec = setBest('snake', score);
+      sfx(rec ? 'win' : 'lose');
+      if (rec) toast(`Nouveau record : ${score} !`, { ico: 'trophy' });
       draw(); return;
     }
     body.unshift(head);
     if (head[0] === food[0] && head[1] === food[1]) {
-      score += 10; placeFood();
+      score += 10; placeFood(); sfx('eat');
       if (speed > 70) { speed -= 4; clearInterval(timer); timer = setInterval(step, speed); }
     } else body.pop();
     draw();
@@ -103,10 +106,12 @@ function blocks() {
   function lock() {
     cur.m.forEach((r, j) => r.forEach((v, i) => { if (v && cur.y + j >= 0) grid[cur.y + j][cur.x + i] = cur.c; }));
     let n = 0;
+    sfx('drop');
     for (let y = H - 1; y >= 0; y--) {
       if (grid[y].every(Boolean)) { grid.splice(y, 1); grid.unshift(Array(W).fill(null)); n++; y++; }
     }
     if (n) {
+      sfx(n === 4 ? 'four' : 'line');
       score += [0, 100, 300, 500, 800][n] * level; lines += n;
       const lv = 1 + Math.floor(lines / 10);
       if (lv !== level) { level = lv; restart(); }
@@ -114,7 +119,9 @@ function blocks() {
     cur = nxt; nxt = piece(draw7());
     if (!fits(cur.m, cur.x, cur.y)) {
       over = true; clearInterval(timer); timer = null;
-      if (setBest('blocks', score)) toast(`Nouveau record : ${score} !`, { ico: 'trophy' });
+      const rec = setBest('blocks', score);
+      sfx(rec ? 'win' : 'lose');
+      if (rec) toast(`Nouveau record : ${score} !`, { ico: 'trophy' });
     }
   }
   function tick() {
@@ -163,13 +170,12 @@ function blocks() {
       if (over) { if (a === 'ok') { reset(); return true; } return ['up', 'down', 'left', 'right'].includes(a); }
       if (a === 'playpause') { if (!timer) { paused = false; restart(); } else paused = !paused; draw(); return true; }
       if (paused) return ['up', 'down', 'left', 'right', 'ok'].includes(a);
-      if (a === 'left') move(-1, 0);
-      else if (a === 'right') move(1, 0);
+      if (a === 'left' || a === 'right') { if (move(a === 'left' ? -1 : 1, 0)) sfx('tick'); }
       else if (a === 'down') { if (move(0, 1)) score += 1; }
       else if (a === 'up') {
         const m = rotate(cur.m);
         // si la rotation touche un bord ou une pièce, on décale un peu
-        for (const dx of [0, -1, 1, -2, 2]) if (fits(m, cur.x + dx, cur.y)) { cur.m = m; cur.x += dx; break; }
+        for (const dx of [0, -1, 1, -2, 2]) if (fits(m, cur.x + dx, cur.y)) { cur.m = m; cur.x += dx; sfx('turn'); break; }
       } else if (a === 'ok') { let n = 0; while (move(0, 1)) n++; score += n * 2; lock(); }
       else return false;
       draw();
@@ -193,11 +199,12 @@ function memory() {
   function flip(i) {
     if (lock || open.includes(i) || found.has(cards[i].ic)) return;
     open.push(i);
+    sfx('flip');
     if (open.length === 2) {
       moves++;
       const [a, b] = open;
-      if (cards[a].ic === cards[b].ic) { found.add(cards[a].ic); open = []; if (found.size === ICONS.length) { const sc = Math.max(0, 200 - moves * 5); if (setBest('memory', sc)) toast(`Record : ${moves} coups !`, { ico: 'trophy' }); else toast(`Bravo, ${moves} coups !`, { ico: 'trophy' }); } }
-      else { lock = true; setTimeout(() => { open = []; lock = false; draw(); }, 900); }
+      if (cards[a].ic === cards[b].ic) { found.add(cards[a].ic); open = []; sfx(found.size === ICONS.length ? 'win' : 'pair'); if (found.size === ICONS.length) { const sc = Math.max(0, 200 - moves * 5); if (setBest('memory', sc)) toast(`Record : ${moves} coups !`, { ico: 'trophy' }); else toast(`Bravo, ${moves} coups !`, { ico: 'trophy' }); } }
+      else { lock = true; setTimeout(() => { sfx('miss'); open = []; lock = false; draw(); }, 900); }
     }
     draw();
   }
@@ -237,18 +244,23 @@ os.register({
     // jeux aux flèches : le téléphone affiche les flèches même en mode pavé tactile
     const arrows = (on) => { if (!!os.state.arrows !== on) { os.state.arrows = on; send({ type: 'shell_state', merge: true, state: { arrows: on } }); } };
     ctx.setSub('Jouez avec la télécommande');
+    const soundBtn = h('button.btn.f', { onclick: () => { setSound(!soundOn()); soundLabel(); } });
+    const soundLabel = () => { soundBtn.textContent = soundOn() ? 'Sons des jeux : activés' : 'Sons des jeux : coupés'; };
+    soundLabel();
     ctx.body.append(h('div.grid.c3.games-menu', {}, GAMES.map((gm) => h('button.game-card.glass.f.lift', { onclick: () => {
+      sfxStart();
       game = gm.make();
       ctx.push(game.el, { title: gm.name });
       gameArrows = !!gm.arrows;
       arrows(gameArrows);
     } }, h('div.gc-art', { style: { background: gm.grad }, html: icon(gm.ico) }), h('div.t', { text: gm.name }), h('div.s.muted', { text: gm.desc }),
-    h('div.badge.green', { text: best(gm.id) ? `Record : ${best(gm.id)}` : 'Nouveau' })))));
+    h('div.badge.green', { text: best(gm.id) ? `Record : ${best(gm.id)}` : 'Nouveau' })))),
+    h('div.games-sound', {}, soundBtn));
     return {
-      onShow: () => { if (game && ctx.depth()) arrows(gameArrows); },
-      onBack: () => { if (game) { game.stop(); game = null; } arrows(false); return ctx.pop(); },
+      onShow: () => { if (game && ctx.depth()) { sfxStart(); arrows(gameArrows); } },
+      onBack: () => { if (game) { game.stop(); game = null; } sfxStop(); arrows(false); return ctx.pop(); },
       onKey: (a) => (game && ctx.depth() ? game.key(a) : false),
-      onHide: () => { if (game) game.stop(); arrows(false); },
+      onHide: () => { if (game) game.stop(); sfxStop(); arrows(false); },
     };
   },
 });
