@@ -108,7 +108,7 @@ la croix même si elle est en mode pavé tactile.
 
 ### Météo, Horloge, Navigateur, Infos système
 - **Météo** : prévisions Open-Meteo, lever et coucher du soleil. La ville se change dans l'app ou dans
-  **Paramètres › Région & heure**.
+  **Paramètres › Région et clavier**.
 - **Horloge** : horloges du monde, alarmes, minuteur.
 - **Navigateur** : résultats, articles et pages d'accueil des sites sont affichés par Chablais OS lui-même, en cartes et
   gros texte ; les liens se suivent à la télécommande. « Page d'origine » ouvre le vrai site en plein écran.
@@ -177,8 +177,7 @@ clavier pendant qu'il est ouvert, accents morts compris (^ ¨ ´ `), et au clavi
 | **Son** | volume (plus fort, moins fort, muet) ; **sortie** (haut-parleurs, casque, HDMI, USB… selon l'ordinateur) ; **équilibre** gauche-droite et bouton *Centrer* ; **haut-parleurs** à activer ou désactiver un par un, avec un son d'essai de chaque côté. Les réglages sont retenus pour chaque sortie. Des haut-parleurs branchés sur le même canal (grave et aigu du côté gauche, par exemple) apparaissent comme un seul |
 | **Affichage et lecture** | **écran** : résolution, effets visuels (Automatiques, Équilibrés, Économie), économiseur d'écran, **extinction automatique** ; **lecture vidéo** : qualité YouTube maximale, ouverture rapide de Netflix/Disney+ ; **sous-titres** ; **TV, radio et recherche** : playlist TV, pays des radios, recherche web |
 | **Personnalisation** | fond d'écran (Aurore, Prairie, Agrume, Lac, Brume), horloge 24 h, navigation Apple Remote |
-| **Clavier** | disposition du clavier physique (suisse, français, allemand, portugais, anglais…, Mac ou PC), répétition des touches, disposition du clavier à l'écran (QWERTZ, AZERTY, QWERTY), essai |
-| **Région & heure** | ville de la météo, horloges du monde, nom de l'appareil |
+| **Région et clavier** | **région et heure** : ville de la météo, horloges du monde, nom de l'appareil ; **clavier** : disposition du clavier physique (suisse, français, allemand, portugais, anglais…, Mac ou PC), répétition des touches, disposition du clavier à l'écran (QWERTZ, AZERTY, QWERTY), essai |
 | **Accueil** | applications (affichées, ordre), widgets (affichés, position, ordre) |
 | **Système** | installer sur le disque (depuis la clé), infos système, mettre à jour le moteur YouTube, réinitialiser la télécommande, **réinitialiser la TV** (vos fichiers et le Wi-Fi restent), alimentation |
 

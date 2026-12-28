@@ -119,7 +119,7 @@ os.register({
   create(ctx) {
     const sections = [
       ['network', 'Réseau', 'wifi'], ['sound', 'Son', 'volume'], ['display', 'Affichage et lecture', 'display'],
-      ['look', 'Personnalisation', 'palette'], ['keyboard', 'Clavier', 'keyboard'], ['region', 'Région & heure', 'globe'],
+      ['look', 'Personnalisation', 'palette'], ['region', 'Région et clavier', 'globe'],
       ['home', 'Accueil', 'home'], ['system', 'Système', 'chip'],
     ];
     let cur = 'network';
@@ -306,17 +306,32 @@ os.register({
           h('div.list', {}, toggleRow({ title: 'Horloge 24 heures', ico: 'clock', value: os.config.clock_24h, onChange: (v) => save({ clock_24h: v }) }),
             toggleRow({ title: 'Navigation Apple Remote', sub: 'Dans les menus : + / − = ↑ ↓, ◀◀ ▶▶ = ← →, ▶‖ = OK, Menu = retour', ico: 'remote', value: os.config.apple_remote_nav ?? !os.state.dev, onChange: (v) => save({ apple_remote_nav: v }) })));
       },
-      keyboard() {
+      region() {
         const k = os.config.keyboard, name = KEYBOARDS[k.layout]?.[0];
         const pick = async (title, field, opts) => {
           const v = await choose(title, opts.map(([value, label, sub]) => ({ value, label, sub })), { current: k[field] });
-          if (v) { await save({ keyboard: { [field]: v } }); select('keyboard'); }
+          if (v) { await save({ keyboard: { [field]: v } }); select('region'); }
         };
         const label = (opts, v) => opts.find((o) => o[0] === v)?.[1];
         const auto = { qwertz: 'QWERTZ', azerty: 'AZERTY', qwerty: 'QWERTY' }[KEYBOARDS[k.layout]?.[1]];
         const screens = [['auto', 'Automatique', `Comme le clavier physique : ${auto}`], ['qwertz', 'QWERTZ', 'Suisse'], ['azerty', 'AZERTY', 'Français'], ['qwerty', 'QWERTY', 'International, avec ã et õ']];
         const repeats = [['fast', 'Rapide'], ['normal', 'Normale'], ['slow', 'Lente', 'Laisse plus de temps avant de répéter'], ['off', 'Désactivée', 'Une touche maintenue ne compte qu\'une fois']];
         return h('div', {},
+          h('div.section', { text: 'Région et heure' }),
+          h('div.list', {},
+            item('globe', 'Ville (météo)', os.config.location.name, null, () => os.launch('weather')),
+            item('world', 'Horloges du monde', (os.config.world_clocks || []).map((z) => z.split('/')[1].replace('_', ' ')).join(', '), null, async () => {
+              const zones = ['Europe/Paris', 'Europe/Zurich', 'Europe/London', 'America/New_York', 'America/Montreal', 'America/Los_Angeles', 'Asia/Tokyo', 'Australia/Sydney', 'Africa/Dakar'];
+              const pick = await choose('Ajouter / retirer une ville', zones.map((z) => ({ value: z, label: z.split('/')[1].replace('_', ' '), sub: os.config.world_clocks.includes(z) ? 'Affichée — choisir pour retirer' : 'Choisir pour ajouter' })));
+              if (pick) {
+                const list = os.config.world_clocks.includes(pick) ? os.config.world_clocks.filter((z) => z !== pick) : [...os.config.world_clocks, pick];
+                await save({ world_clocks: list }); select('region');
+              }
+            }),
+            item('user', 'Nom de l\'appareil', os.config.device_name, null, () => {
+              const input = h('input', { value: os.config.device_name });
+              openKeyboard(input, { label: 'Nom', onSubmit: async (v) => { if (v) { await save({ device_name: v }, 'Nom enregistré'); select('region'); } } });
+            })),
           h('div.section', { text: 'Clavier physique' }),
           h('div.list', {},
             item('keyboard', 'Disposition', name, null, () => pick('Disposition du clavier', 'layout', Object.entries(KEYBOARDS).map(([id, [n]]) => [id, n]))),
@@ -325,22 +340,6 @@ os.register({
           h('div.list', {},
             item('tv', 'Disposition à l\'écran', k.screen === 'auto' ? `Automatique (${auto})` : label(screens, k.screen), null, () => pick('Clavier à l\'écran', 'screen', screens)),
             item('check', 'Essayer', 'Tapez avec le clavier physique ou à l\'écran', null, () => openKeyboard(h('input'), { label: 'Essai' }))));
-      },
-      region() {
-        return h('div.list', {},
-          item('globe', 'Ville (météo)', os.config.location.name, null, () => os.launch('weather')),
-          item('world', 'Horloges du monde', (os.config.world_clocks || []).map((z) => z.split('/')[1].replace('_', ' ')).join(', '), null, async () => {
-            const zones = ['Europe/Paris', 'Europe/Zurich', 'Europe/London', 'America/New_York', 'America/Montreal', 'America/Los_Angeles', 'Asia/Tokyo', 'Australia/Sydney', 'Africa/Dakar'];
-            const pick = await choose('Ajouter / retirer une ville', zones.map((z) => ({ value: z, label: z.split('/')[1].replace('_', ' '), sub: os.config.world_clocks.includes(z) ? 'Affichée — choisir pour retirer' : 'Choisir pour ajouter' })));
-            if (pick) {
-              const list = os.config.world_clocks.includes(pick) ? os.config.world_clocks.filter((z) => z !== pick) : [...os.config.world_clocks, pick];
-              await save({ world_clocks: list }); select('region');
-            }
-          }),
-          item('user', 'Nom de l\'appareil', os.config.device_name, null, () => {
-            const input = h('input', { value: os.config.device_name });
-            openKeyboard(input, { label: 'Nom', onSubmit: async (v) => { if (v) { await save({ device_name: v }, 'Nom enregistré'); select('region'); } } });
-          }));
       },
       home() {
         // applications et widgets : même liste (afficher/masquer, monter, descendre) ; les widgets ont en plus
