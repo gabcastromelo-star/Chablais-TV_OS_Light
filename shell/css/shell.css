@@ -32,6 +32,7 @@ body.media-on #os * { animation-play-state: paused !important; }
 .topbar .np.paused .eq i { animation-play-state: paused; }
 @keyframes eq { from { height: 20%; } to { height: 100%; } }
 .topbar .remote-dot { color: var(--orange-d); }
+.topbar .off-pill { color: var(--orange-d); }
 
 #stage { position: absolute; inset: 0; }
 

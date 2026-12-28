@@ -4,7 +4,7 @@ import { h, $ } from './dom.js';
 import { icon, LOGO, wicon } from './icons.js';
 import { api, bus, send } from './api.js';
 import { pushLayer, popLayer, handle, focus, focused, top, keyState } from './nav.js';
-import { showVolume, toast, modal } from './ui.js';
+import { showVolume, toast, modal, powerMenu } from './ui.js';
 import { audio } from './audio.js';
 
 const registry = new Map();
@@ -182,12 +182,13 @@ function buildTopbar() {
   const wx = pill('.hidden', 'Météo', () => os.launch('weather'));
   const net = pill('', 'Réseau', () => os.launch('settings', { section: 'network' }), icon('wifi'));
   const remotes = pill('.remote-dot.hidden', 'Télécommande', () => os.launch('remote', { tab: 'remote' }));
+  const off = pill('.off-pill', 'Éteindre', powerMenu, icon('power'));
   let npApp = 'music';   // app à ouvrir depuis « lecture en cours » (musique, radio, podcast)
   let npArgs;
   const np = pill('.np.hidden', 'Lecture en cours', () => os.launch(npApp, npArgs));
   const bar = h('header.topbar', { 'data-group': '' },
     h('button.brand.f', { title: 'Accueil', onclick: () => os.home(), html: LOGO + '<span>Chablais</span>' }),
-    h('div.crumb'), h('div.spacer'), np, remotes, wx, net, clock);
+    h('div.crumb'), h('div.spacer'), np, remotes, wx, net, clock, off);
   document.getElementById('os').append(bar);
 
   const tick = () => {

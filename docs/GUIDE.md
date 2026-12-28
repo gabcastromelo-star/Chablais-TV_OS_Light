@@ -27,7 +27,7 @@ Trois façons de piloter, utilisables en même temps :
   télécommande : OK pour prendre une application, les flèches pour la déplacer, OK pour la poser (Retour annule).
 - **En direct** : les widgets RTS, RTP, Sport (résultats de football) et 20 minutes. Dans **Paramètres › Accueil**,
   chacun peut être affiché ou masqué, placé en haut ou tout en bas, et déplacé.
-- La barre du haut : retour à l'accueil (logo), lecture en cours, téléphones connectés, météo, réseau, horloge.
+- La barre du haut : retour à l'accueil (logo), lecture en cours, téléphones connectés, météo, réseau, horloge, **Éteindre** (demande quoi faire : écran, redémarrage ou extinction).
 
 ## 3. Applications
 
@@ -182,7 +182,7 @@ au lieu des grandes ombres floues, un seul contour orange autour de l'élément 
 
 ## 8. Éteindre et rallumer
 
-- **Éteindre** (accueil, téléphone ou **bouton d'alimentation** de l'iMac) ferme les applications, garde l'accueil
+- **Éteindre** (en haut à droite, accueil, téléphone ou **bouton d'alimentation** de l'iMac) ferme les applications, garde l'accueil
   sur le disque, puis éteint complètement l'iMac (ventilateurs et disque arrêtés).
 - On le rallume avec le **bouton d'alimentation** : la TV revient toujours sur l'**accueil**, plus vite qu'après un
   démarrage complet. La connexion Internet revient quelques secondes après.
