@@ -27,6 +27,11 @@ SIZE="${SIZE:-1920,1080}"
 # fond restait visible à droite et en bas). Un pixel de plus en hauteur, hors de l'écran, l'évite.
 SIZE="${SIZE%,*},$((${SIZE#*,} + 1))"
 PROFILE="$HOME/.local/share/chablais/shell"
+# « Réinitialiser la TV » : comptes ouverts dans les applications, scores et recherches effacés
+if [ -e "$HOME/.local/share/chablais/.reinitialiser" ]; then
+  rm -rf "$HOME/.local/share/chablais/shell" "$HOME/.local/share/chablais/browser"
+  rm -f "$HOME/.local/share/chablais/.reinitialiser"
+fi
 # mots de passe enregistrés par le navigateur : supprimés (gestionnaire désactivé par politique)
 rm -f "$PROFILE"/*/"Login Data"* 2>/dev/null || true
 # nouvelle version de Chablais OS : ne pas réafficher l'ancienne interface gardée en cache

@@ -265,7 +265,7 @@ os.register({
             const pick = await choose('Extinction automatique', [0, 30, 60, 120, 240].map((n) => ({ value: n, label: n ? `Après ${n >= 60 ? n / 60 + ' h' : n + ' minutes'} sans activité` : 'Jamais', sub: n ? 'Sauf pendant une lecture. Rallumage par le bouton d\'alimentation.' : '' })), { current: os.config.sleep_minutes || 0 });
             if (pick != null) { await save({ sleep_minutes: pick }); select('display'); }
           }),
-          toggleRow({ title: 'Bouton « Mise en veille »', sub: 'Dans le menu Alimentation : l\'ordinateur reste allumé au ralenti, ventilateurs arrêtés', ico: 'moon', value: os.config.suspend_button !== false, onChange: (v) => save({ suspend_button: v }) })),
+          toggleRow({ title: 'Bouton « Mise en veille »', sub: 'Dans le menu Alimentation : l\'ordinateur se repose et revient tout de suite', ico: 'moon', value: os.config.suspend_button !== false, onChange: (v) => save({ suspend_button: v }) })),
           h('div.section', { text: 'Sous-titres' }),
           h('div.sub-preview', {}, h('span', { text: 'Voici un exemple de sous-titre' })), subs,
           h('div.section', { text: 'Lecture vidéo' }),
@@ -398,6 +398,11 @@ os.register({
           }),
           item('restart', 'Réinitialiser la télécommande', 'Disposition et couleurs par défaut', null, async () => {
             if (await confirm('Réinitialiser ?', 'La personnalisation de la télécommande sera perdue.')) { await api.post('/api/config/reset', { section: 'remote' }); toast('Télécommande réinitialisée'); }
+          }),
+          item('restart', 'Réinitialiser la TV', 'Efface les réglages, l\'historique et les comptes connectés', null, async () => {
+            if (!await confirm('Réinitialiser la TV ?', 'Vos réglages, votre historique, vos abonnements YouTube, les scores des jeux, les téléphones reliés et les comptes connectés (Netflix, Disney+…) seront effacés. Vos photos, musiques et vidéos restent, ainsi que le Wi-Fi. La TV redémarre ensuite.', { ok: 'Réinitialiser' })) return;
+            const r = await api.post('/api/system/reset').catch((e) => ({ message: e.message }));
+            if (!r.ok) toast('Réinitialisation impossible : ' + (r.message || 'erreur'), { kind: 'warn' });
           }),
           item('power', 'Alimentation', 'Éteindre, mettre en veille, redémarrer, éteindre l\'écran', null, powerMenu),
           h('div.set-card.glass', { style: { marginTop: '1rem' } }, h('div.lead', { html: icon('sparkle') }),

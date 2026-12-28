@@ -61,10 +61,26 @@ class Hub:
         await asyncio.gather(*(self.send(ws, msg) for ws in targets))
 
 
+RESET_FILES = ("settings.json", "search.json", "youtube.json", "remote-tokens.json", "airplay.register")
+
+
+def finish_reset(data_dir: Path):
+    """« Réinitialiser la TV » : fait au démarrage suivant, avant que quoi que ce soit ne relise ces fichiers.
+    Les profils de Chromium et de Chrome sont effacés de la même façon par chablais-session."""
+    flag = data_dir / "reinitialiser"
+    if not flag.exists():
+        return
+    for f in RESET_FILES:
+        (data_dir / f).unlink(missing_ok=True)
+    flag.unlink(missing_ok=True)
+    log.info("TV réinitialisée")
+
+
 def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     data_dir = Path(os.environ.get("CHABLAIS_DATA") or
                     (ROOT / "server" / ".devstate" if dev else "/var/lib/chablais"))
     data_dir.mkdir(parents=True, exist_ok=True)
+    finish_reset(data_dir)
     cfg = JsonStore(data_dir / "settings.json", DEFAULTS)
     search_store = JsonStore(data_dir / "search.json", {"key": ""})
     ytlib = JsonStore(data_dir / "youtube.json", {"subscriptions": [], "history": [], "searches": []})
@@ -118,6 +134,14 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         elif name == "power":
             await power_button()
 
+    async def close_external():
+        """Netflix, recopie… recouvrent l'interface : on les ferme."""
+        if airplay.active:
+            await airplay.disconnect()
+        if browser.is_open:
+            await browser.close()
+            await hub.broadcast({"type": "browser_closed"}, role="shell")
+
     async def power_button():
         """Bouton d'alimentation : le menu d'extinction, jamais une extinction directe. (Appui long :
         extinction par systemd-logind puis par le matériel, même si ce serveur ne répond plus.)"""
@@ -127,16 +151,13 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         if state["asleep"] or now - state["power_key"] < 1 or installer.status["state"] == "running":
             return
         state["power_key"] = now
-        await system.screen_on()
+        if await system.screen_is_off():       # écran éteint ou repos : le bouton rallume, rien de plus
+            await system.screen_on()
+            return
         if not hub.of("shell"):                # interface absente : le bouton doit rester utile
             await apply_power("poweroff")
             return
-        # Netflix, recopie… recouvrent l'interface : on les ferme pour montrer le menu
-        if airplay.active:
-            await airplay.disconnect()
-        if browser.is_open:
-            await browser.close()
-            await hub.broadcast({"type": "browser_closed"}, role="shell")
+        await close_external()
         await hub.broadcast({"type": "power_menu"}, role="shell")
 
     async def apply_keyboard(wait: float = 0):
@@ -427,6 +448,21 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         await hub.broadcast({"type": "config", "config": cfg.data})
         return J(cfg.data)
 
+    @routes.post("/api/system/reset")
+    async def system_reset(req):
+        """Réglages, historiques, téléphones reliés et comptes ouverts effacés au redémarrage. Les fichiers
+        personnels, le réseau Wi-Fi et la version installée restent."""
+        if not is_local(req):
+            raise web.HTTPForbidden()
+        if installer.status["state"] == "running" or (await updater.status()).get("state") == "running":
+            return J({"ok": False, "message": "Attendez la fin de l'installation ou de la mise à jour"})
+        if not dev:
+            profiles = Path.home() / ".local/share/chablais"
+            profiles.mkdir(parents=True, exist_ok=True)
+            (profiles / ".reinitialiser").touch()
+        (data_dir / "reinitialiser").touch()
+        return J(await apply_power("reboot"))
+
     @routes.get("/api/qr.svg")
     async def api_qr(req):
         data = req.query.get("data") or pair_url()
@@ -491,6 +527,9 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         await asyncio.sleep(0.6)
         if action != "suspend":
             return await system.power(action)
+        if system.light_sleep():
+            await close_external()
+            return await system.power("screen_off")
         state["asleep"] = True
         try:
             return await system.power(action)     # rend la main au réveil
@@ -619,6 +658,12 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     @yt_guard
     async def yt_shelf(req):
         return J(await yt.shelf(req.query.get("id", "music")))
+
+    @routes.get("/api/yt/shorts")
+    @yt_guard
+    async def yt_shorts(req):
+        from .youtube import SHORTS
+        return J({"topics": SHORTS, **await yt.shorts(req.query.get("topic", ""), req.query.get("channel", ""))})
 
     @routes.get("/api/yt/search")
     @yt_guard

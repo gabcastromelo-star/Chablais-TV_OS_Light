@@ -7,6 +7,11 @@
 .yt-hs { padding: 2rem 4rem 1.8rem; margin-top: -1rem; }
 .yt-hs .mcard { width: 24rem; }
 .yt-grid { padding: .6rem 0 2rem; }
+.yt-shorts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.6rem; padding: .6rem 0 2rem; }
+.yt-shorts > :not(.mcard) { grid-column: 1 / -1; }
+.mcard.yt-short { width: auto; }
+.yt-hs .mcard.yt-short { width: 14rem; }
+.mcard.yt-short .thumb { aspect-ratio: 9/16; }
 .yt-chan { width: 11rem; display: flex; flex-direction: column; align-items: center; gap: .7rem; background: none; border: 0; padding: .4rem; border-radius: var(--r-lg); }
 .yt-chan .name { font-weight: 600; font-size: 1.02rem; color: var(--ink-2); max-width: 100%; }
 .yt-avatar { width: 8rem; height: 8rem; border-radius: 50%; overflow: hidden; background: var(--grad-mix); display: grid; place-items: center; color: #fff; font-size: 2.4rem; font-weight: 800; border: .25rem solid #fff; box-shadow: var(--glass-shadow); transition: transform var(--t-med) var(--ease-spring), box-shadow var(--t-fast); }
@@ -335,6 +340,9 @@
 .inst-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); flex: none; position: relative; padding: 0 1rem; }
 /* mise à jour complète sans clé : rien à choisir, pas d'étapes à montrer */
 .inst-auto .inst-steps { display: none; }
+/* fin d'une mise à jour : ni étapes ni bouton, le message est au milieu de la carte */
+.inst-auto .inst-hero { margin: auto 0; }
+.inst-auto .inst-foot:empty { display: none; }
 .inst-dot { display: flex; flex-direction: column; align-items: center; gap: .45rem; color: var(--ink-3); font-size: .95rem; font-weight: 600; position: relative; text-align: center; white-space: nowrap; }
 .inst-dot i { font-style: normal; width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: #e9efeb; flex: none; position: relative; z-index: 1; }
 .inst-dot i svg { width: 1.2rem; height: 1.2rem; stroke: currentColor; fill: none; stroke-width: 2.6; }

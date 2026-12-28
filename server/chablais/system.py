@@ -6,6 +6,7 @@ systemd).  `MockSystem` simulates everything for development on Windows/macOS.
 from __future__ import annotations
 
 import asyncio
+import glob
 import os
 import platform
 import random
@@ -82,6 +83,8 @@ class BaseSystem:
     async def wifi_connect(self, ssid: str, password: str | None) -> dict: ...
     async def display_modes(self) -> dict: ...
     async def set_display_mode(self, mode: str) -> dict: ...
+    async def screen_is_off(self) -> bool: return False
+    def light_sleep(self) -> bool: return False
     async def set_keyboard(self, kb: dict) -> bool: ...
     async def power(self, action: str) -> dict: ...
 
@@ -275,6 +278,16 @@ class LinuxSystem(BaseSystem):
             cmd = ["sudo", "-n", "/usr/bin/systemctl", *cmd[1:]]
         code, out = await run(*cmd, env={"DISPLAY": self._display})
         return {"ok": code == 0, "message": out.strip()}
+
+    def light_sleep(self) -> bool:
+        """Puces Radeon anciennes (iMac 2007 à 2011) : après une vraie mise en veille, le pilote « radeon »
+        rend une image rouge avec des traînées. On garde la carte allumée : écran éteint, lecture arrêtée."""
+        return any(os.path.basename(os.path.realpath(p)) == "radeon"
+                   for p in glob.glob("/sys/class/drm/card*/device/driver"))
+
+    async def screen_is_off(self) -> bool:
+        _, out = await run("xset", "q", env={"DISPLAY": self._display})
+        return re.search(r"Monitor is (?!On)", out) is not None
 
     async def screen_on(self):
         await run("xset", "dpms", "force", "on", env={"DISPLAY": self._display})

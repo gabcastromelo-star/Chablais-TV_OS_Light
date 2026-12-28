@@ -32,6 +32,10 @@ Trois façons de piloter, utilisables en même temps :
 ## 3. Applications
 
 ### YouTube
+
+**Shorts** : un onglet par thème, et une rangée sur la page de chaque chaîne. **▲ ▼** passent d'un Short à l'autre,
+le suivant démarre tout seul. Ils n'apparaissent pas dans l'historique.
+
 Accueil, recherche avec suggestions, chaînes, abonnements et historique (sans compte Google), reprise.
 Toutes les vidéos passent par le lecteur intégré de l'interface (pas de lecteur externe) : démarrage
 immédiat, à la qualité choisie ci-dessous, avec l'image et le son téléchargés séparément puis
@@ -175,7 +179,7 @@ clavier pendant qu'il est ouvert, accents morts compris (^ ¨ ´ `), et au clavi
 | **Clavier** | disposition du clavier physique (suisse, français, allemand, portugais, anglais…, Mac ou PC), répétition des touches, disposition du clavier à l'écran (QWERTZ, AZERTY, QWERTY), essai |
 | **Région & heure** | ville de la météo, horloges du monde, nom de l'appareil |
 | **Accueil** | applications (affichées, ordre), widgets (affichés, position, ordre) |
-| **Système** | installer sur le disque (depuis la clé), infos système, mettre à jour le moteur YouTube, réinitialiser la télécommande, alimentation |
+| **Système** | installer sur le disque (depuis la clé), infos système, mettre à jour le moteur YouTube, réinitialiser la télécommande, **réinitialiser la TV** (vos fichiers et le Wi-Fi restent), alimentation |
 
 **Effets « Automatique »** : « Économie » sur une machine à 2 cœurs ou moins (cas de l'iMac), ombres courtes
 au lieu des grandes ombres floues, un seul contour orange autour de l'élément sélectionné.
@@ -186,7 +190,8 @@ au lieu des grandes ombres floues, un seul contour orange autour de l'élément 
   droite, accueil ou téléphone). Un appui de 5 secondes éteint directement.
 - **Éteindre** ferme les applications et éteint complètement l'ordinateur. Rien n'est gardé en mémoire.
 - **Mise en veille** : l'ordinateur reste allumé au ralenti, ventilateurs arrêtés, et revient en quelques secondes avec
-  le bouton d'alimentation ou le clavier. Le bouton se masque dans **Paramètres › Affichage et lecture**.
+  le bouton d'alimentation ou le clavier. Sur les ordinateurs à puce **Radeon** ancienne (iMac 2007 à 2011), l'image
+  revenait rouge : la TV éteint alors l'écran et arrête la lecture, sans couper la carte graphique ni les ventilateurs. Le bouton se masque dans **Paramètres › Affichage et lecture**.
 - On le rallume avec le **bouton d'alimentation** : la TV démarre normalement et arrive sur l'**accueil**. La connexion
   Internet peut revenir quelques secondes après.
 - **Extinction automatique** (Paramètres › Affichage et lecture) : après 30 min à 4 h sans activité, sauf pendant une lecture.

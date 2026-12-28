@@ -32,6 +32,18 @@ SHELVES = [
 ]
 WEEK_FILTER = "EgQIAxAB"
 
+# Shorts : pages publiques des mots-clés YouTube (pas de compte, donc pas de fil personnalisé)
+SHORTS = [
+    {"id": "shorts", "title": "Du moment"},
+    {"id": "humour", "title": "Humour"},
+    {"id": "football", "title": "Football"},
+    {"id": "cuisine", "title": "Cuisine"},
+    {"id": "animaux", "title": "Animaux"},
+    {"id": "science", "title": "Sciences"},
+    {"id": "voyage", "title": "Voyages"},
+    {"id": "musique", "title": "Musique"},
+]
+
 
 class _Cache:
     def __init__(self):
@@ -200,6 +212,17 @@ def _audio_tracks(auds: list[dict]) -> list[dict]:
     return sorted(tracks, key=lambda t: not t["original"]) if len(tracks) > 1 else []
 
 
+def _size(f: dict) -> int:
+    """Définition d'un format : 720 pour 1280×720 comme pour un Short en 720×1280."""
+    return min(f.get("height") or 0, f.get("width") or 10 ** 6)
+
+
+def _short_entry(e: dict) -> dict | None:
+    v = _video_entry(e)
+    # l'image du Short est en hauteur ; celle des vidéos ajoute des bandes sur les côtés
+    return v and {**v, "short": True, "thumb": _best_thumb(e.get("thumbnails"), v["thumb_hq"])}
+
+
 def _video_entry(e: dict) -> dict | None:
     vid = e.get("id")
     if not vid or e.get("ie_key") not in (None, "Youtube") and len(vid) != 11:
@@ -305,6 +328,21 @@ class YouTube:
         }
         return self.cache.put(key, res)
 
+    async def shorts(self, topic: str = "", channel: str = "", limit: int = 40) -> dict:
+        if channel:
+            if not re.fullmatch(r"UC[\w-]{22}|@[\w.-]+", channel):
+                return {"items": []}
+            title, url = "Shorts", f"https://www.youtube.com/{'channel/' if channel[0] == 'U' else ''}{channel}/shorts"
+        else:
+            t = next((s for s in SHORTS if s["id"] == topic), SHORTS[0])
+            topic, title, url = t["id"], t["title"], f"https://www.youtube.com/hashtag/{t['id']}/shorts"
+        key = ("shorts", channel or topic, limit)
+        if (hit := self.cache.get(key, 1800)) is not None:
+            return hit
+        info = await self._extract(url, extract_flat="in_playlist", playlistend=limit)
+        items = [v for v in (_short_entry(e) for e in info.get("entries") or []) if v]
+        return self.cache.put(key, {"title": title, "items": items})
+
     async def video(self, video_id: str, max_height: int = 720) -> dict:
         key = ("v", video_id, max_height)
         if (hit := self.cache.get(key, 3 * 3600)) is not None:
@@ -320,8 +358,8 @@ class YouTube:
                 and f.get("acodec") not in (None, "none") and f.get("url")
                 and f.get("protocol", "https").startswith("http")
                 and (f.get("ext") in ("mp4", "webm"))]
-        prog.sort(key=lambda f: f.get("height") or 0)
-        within = [f for f in prog if (f.get("height") or 0) <= max_height] or prog
+        prog.sort(key=_size)
+        within = [f for f in prog if _size(f) <= max_height] or prog
         hls = [f for f in formats if "m3u8" in (f.get("protocol") or "")]
         best = within[-1] if within else None
         # HD pour le lecteur intégré : vidéo seule (H.264, MP4) + son seul (AAC, M4A), lus
@@ -331,15 +369,15 @@ class YouTube:
             return f.get("url") and (f.get("protocol") or "https").startswith("http")
         vids = [f for f in formats if http_ok(f) and f.get("ext") == "mp4"
                 and str(f.get("vcodec") or "").startswith("avc1") and f.get("acodec") in (None, "none")
-                and 0 < (f.get("height") or 0) <= max_height]
+                and 0 < _size(f) <= max_height]
         # au-delà de 1080p, YouTube ne fournit que du VP9 / AV1 : VP9 (WebM) si demandé
         # (très lourd à décoder pour un Core 2 Duo, mais c'est un choix explicite)
         if max_height > 1080:
             vids += [f for f in formats if http_ok(f) and f.get("ext") == "webm"
                      and str(f.get("vcodec") or "").startswith("vp") and f.get("acodec") in (None, "none")
-                     and 1080 < (f.get("height") or 0) <= max_height]
+                     and 1080 < _size(f) <= max_height]
         # la définition choisie d'abord ; à définition égale, 30 images/s (décodage processeur)
-        vids.sort(key=lambda f: (f.get("height") or 0, (f.get("fps") or 30) <= 31, f.get("tbr") or 0))
+        vids.sort(key=lambda f: (_size(f), (f.get("fps") or 30) <= 31, f.get("tbr") or 0))
         auds = [f for f in formats if http_ok(f) and f.get("ext") == "m4a"
                 and str(f.get("acodec") or "").startswith("mp4a") and f.get("vcodec") in (None, "none")
                 and "drc" not in str(f.get("format_id"))]
@@ -364,10 +402,10 @@ class YouTube:
             "thumb": _thumb(video_id, "maxresdefault"),
             "thumb_hq": _thumb(video_id, "hqdefault"),
             "stream": best["url"] if best else None,
-            "stream_height": best.get("height") if best else None,
+            "stream_height": _size(best) if best else None,
             "video_hd": hd_v["url"] if hd_v and hd_a else None,
             "audio_hd": hd_a["url"] if hd_v and hd_a else None,
-            "hd_height": hd_v.get("height") if hd_v and hd_a else None,
+            "hd_height": _size(hd_v) if hd_v and hd_a else None,
             "audio_tracks": _audio_tracks(auds) if hd_v else [],
             "hls": next((f.get("manifest_url") for f in hls if f.get("manifest_url")), None)
             or (hls[-1]["url"] if hls else None),

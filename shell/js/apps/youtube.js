@@ -5,14 +5,14 @@ import { h, imgEl, fmtDuration, fmtCount, debounce } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { api } from '../core/api.js';
 import { os } from '../core/os.js';
-import { focus } from '../core/nav.js';
+import { focus, focused } from '../core/nav.js';
 import { tabs, spinner, empty, toast, button, openKeyboard } from '../core/ui.js';
 import { playVideo } from '../core/player.js';
 
 const store = { subs: [], history: [] };
 
 // ------------------------------------------------------------------ lecture
-export function playYouTube(v) {
+export function playYouTube(v, extra = {}) {
   let lastSave = 0;
   const save = (pos, dur, force) => {
     if (!force && Date.now() - lastSave < 15000) return;
@@ -24,12 +24,13 @@ export function playYouTube(v) {
   const common = {
     title: v.title, subtitle: v.channel, poster: v.thumb_hq || `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`,
     start: v.position && v.duration && v.position < v.duration - 20 ? v.position : 0,
-    onProgress: save,
+    onProgress: save, ...extra,
   };
   return playVideo({
     ...common,
     resolve: async () => {
       const info = await api.get('/api/yt/video', { id: v.id });
+      extra.ready?.();
       // le flux passe par le serveur : même IP que l'extraction, en-têtes maîtrisés
       // MP4 « tout-en-un » d'abord : les segments HLS de YouTube exigent désormais un jeton (403) ;
       // le HLS ne sert que de secours (directs).
@@ -46,7 +47,29 @@ export function playYouTube(v) {
   });
 }
 
+// Shorts : ▲ ▼ (ou piste suivante / précédente) passent d'un Short à l'autre, le suivant part tout seul.
+// Ils ne vont pas dans l'historique, qui sert à reprendre les vidéos longues.
+function playShort(cards, i) {
+  const v = cards[i]?._short;
+  if (!v) return;
+  focus(cards[i]);                      // au retour, la carte du dernier Short vu est choisie
+  const go = (n) => (cards[n] ? () => playShort(cards, n) : null);
+  playYouTube(v, { vertical: true, onProgress: null, start: 0, next: go(i + 1), prev: go(i - 1),
+    // liens du suivant demandés d'avance : le passage n'attend pas
+    ready: () => { const n = cards[i + 1]?._short; n && api.get('/api/yt/video', { id: n.id }).catch(() => {}); } });
+}
+
 // ------------------------------------------------------------------ cartes
+function shortCards(items) {
+  const cards = items.map((v, i) => {
+    const el = h('button.mcard.yt-short.glass.f.lift', { onclick: () => playShort(cards, i) },
+      h('div.thumb', {}, imgEl(v.thumb)), v.title ? h('div.body', {}, h('div.t.clamp2', { text: v.title })) : null);
+    el._short = v;
+    return el;
+  });
+  return cards;
+}
+
 function videoCard(v, onOpen) {
   const pct = v.position && v.duration ? Math.min(100, (v.position / v.duration) * 100) : 0;
   return h('button.mcard.glass.f.lift', { onclick: () => onOpen(v) },
@@ -78,6 +101,7 @@ os.register({
     const views = {};
     const tabBar = tabs([
       { id: 'home', label: 'Accueil', icon: 'home' },
+      { id: 'shorts', label: 'Shorts', icon: 'bolt' },
       { id: 'search', label: 'Rechercher', icon: 'search' },
       { id: 'subs', label: 'Abonnements', icon: 'subscriptions' },
       { id: 'history', label: 'Historique', icon: 'history' },
@@ -93,7 +117,7 @@ os.register({
       for (const [k, v] of Object.entries(views)) v.classList.toggle('hidden', k !== id);
       if (!views[id]) { views[id] = builders[id](); container.append(views[id]); }
       else if (views[id].refresh) views[id].refresh();
-      ctx.setSub({ home: 'Tendances de la semaine', search: 'Recherche', subs: 'Vos chaînes', history: 'Reprendre où vous en étiez' }[id]);
+      ctx.setSub({ home: 'Tendances de la semaine', shorts: '▲ ▼ pour passer d\'un Short à l\'autre', search: 'Recherche', subs: 'Vos chaînes', history: 'Reprendre où vous en étiez' }[id]);
       if (opts.focus !== false) requestAnimationFrame(() => {
         const f = views[id].querySelector('.f[data-autofocus]') || views[id].querySelector('.f');
         f && focus(f);
@@ -136,6 +160,29 @@ os.register({
         };
         load();
         return el;
+      },
+
+      shorts() {
+        const chips = h('div.row.yt-chips', { 'data-group': '' });
+        const grid = h('div.yt-shorts');
+        let cur = 'shorts', tok = 0;
+        const load = async (topic) => {
+          cur = topic;
+          const t = ++tok;
+          for (const c of chips.children) c.classList.toggle('selected', c.dataset.id === cur);
+          grid.replaceChildren(spinner());
+          try {
+            const r = await api.get('/api/yt/shorts', { topic });
+            if (t !== tok) return;
+            if (!chips.children.length) chips.replaceChildren(...r.topics.map((x) => h('button.chip.f' + (x.id === cur ? '.selected' : ''), { 'data-id': x.id, onclick: () => load(x.id) }, x.title)));
+            grid.replaceChildren(...(r.items.length ? shortCards(r.items) : [empty('bolt', 'Aucun Short', 'Essayez un autre thème.')]));
+            if (tab === 'shorts' && !ctx.depth() && (!focused() || tabBar.contains(focused()))) focus(chips.querySelector('.selected') || chips.firstChild);
+          } catch (e) {
+            if (t === tok) grid.replaceChildren(empty('wifiOff', 'Shorts indisponibles', e.message, button('Réessayer', { ico: 'refresh', onClick: () => load(topic) })));
+          }
+        };
+        load(cur);
+        return h('div.yt-page', {}, chips, grid);
       },
 
       search() {
@@ -284,6 +331,7 @@ os.register({
           toast(subscribe ? `Abonné à ${ch.title}` : `Désabonné`, { ico: 'bell' });
         };
         render();
+        const shorts = h('div');
         el.replaceChildren(
           h('div.yt-banner', { style: ch.banner ? { backgroundImage: `url("${ch.banner}")` } : {} }),
           h('div.yt-chan-head.glass', {},
@@ -291,7 +339,8 @@ os.register({
             h('div.grow', {}, h('h2', { text: ch.title }), h('div.muted', { text: [ch.subscribers ? fmtCount(ch.subscribers, 'abonnés') : null, `${ch.items.length} vidéos récentes`].filter(Boolean).join(' · ') }),
               ch.description ? h('div.muted.clamp2', { text: ch.description, style: { marginTop: '.5rem', maxWidth: '70rem' } }) : null),
             h('div.row', { 'data-group': '' }, sb)),
-          h('div.grid.c4.yt-grid', {}, ch.items.map((v) => videoCard({ ...v, channel: v.channel || ch.title }, openVideo))));
+          shorts, h('div.grid.c4.yt-grid', {}, ch.items.map((v) => videoCard({ ...v, channel: v.channel || ch.title }, openVideo))));
+        api.get('/api/yt/shorts', { channel: ch.id }).then((r) => { if (r.items.length) shorts.append(row('Shorts', shortCards(r.items.slice(0, 20)))); }).catch(() => {});
         requestAnimationFrame(() => focus(sb));
       }).catch((e) => el.replaceChildren(empty('wifiOff', 'Chaîne indisponible', e.message)));
       return el;

@@ -12,7 +12,7 @@ let active = null;
 
 /**
  * play({ src, hls, title, subtitle, poster, kind, live, chapters, start,
- *        onEnd, onProgress, next })
+ *        onEnd, onProgress, next, prev, vertical })   vertical : ▲ ▼ changent de vidéo (Shorts)
  */
 export function playVideo(opts) {
   if (active) active.close(true);
@@ -271,6 +271,11 @@ function playHtml5(opts) {
       const idle = root.classList.contains('idle');
       if (a === 'playpause' || (a === 'ok' && idle)) { toggle(); return true; }
       if (a === 'stop') { close(); return true; }
+      if (opts.vertical && ['up', 'down', 'next', 'prev'].includes(a)) {
+        const go = a === 'down' || a === 'next' ? opts.next : opts.prev;
+        if (go) { close(); go(); }
+        return true;
+      }
       if (idle && (a === 'left' || a === 'right')) { seek(a === 'left' ? -10 : 10); return true; }
       if (el === bar && (a === 'left' || a === 'right')) { seek(a === 'left' ? -10 : 10); return true; }
       if (a === 'next') { seek(60); return true; }
@@ -414,7 +419,7 @@ function playHtml5(opts) {
   return active;
 }
 
-bus.on('ws:power', (m) => { if (m.action !== 'screen_off' && active) active.close(); });
+bus.on('ws:power', (m) => { if (m.action === 'screen_off') return; active?.close(); if (m.action === 'suspend') audio.pause(); });
 bus.on('player:close', () => { if (active) active.close(); });
 bus.on('player:error', (e) => toast(e, { kind: 'warn' }));
 
