@@ -145,6 +145,8 @@ body.media-on #os * { animation-play-state: paused !important; }
 .boot.off .word { color: #fff; animation: none; }
 .boot.off .logo { animation: none; opacity: .8; }
 .boot.off .off-msg { display: block; }
+/* l'image gardée sur le disque est la première vue au rallumage : le logo seul, jamais « Extinction… » */
+.boot.off.muet .off-msg { visibility: hidden; }
 .boot .inner { display: flex; flex-direction: column; align-items: center; gap: 1.6rem; }
 .boot .logo { width: 9rem; height: 9rem; animation: bootpop 1s var(--ease-spring) both; }
 .boot .word { font-size: 2.6rem; font-weight: 800; letter-spacing: -.03em; animation: bootfade .8s .3s both; }

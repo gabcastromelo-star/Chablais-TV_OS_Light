@@ -327,6 +327,8 @@
 .inst-card { width: min(70rem, 90vw); height: min(46rem, 84vh); border-radius: var(--r-xl); padding: 2.2rem 1.8rem; display: flex; flex-direction: column; gap: 1.6rem; }
 /* étapes : 6 colonnes égales et figées (pastille au-dessus, libellé dessous), rien ne bouge d'une étape à l'autre */
 .inst-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); flex: none; position: relative; padding: 0 1rem; }
+/* mise à jour complète sans clé : rien à choisir, pas d'étapes à montrer */
+.inst-auto .inst-steps { display: none; }
 .inst-dot { display: flex; flex-direction: column; align-items: center; gap: .45rem; color: var(--ink-3); font-size: .95rem; font-weight: 600; position: relative; text-align: center; white-space: nowrap; }
 .inst-dot i { font-style: normal; width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: #e9efeb; flex: none; position: relative; z-index: 1; }
 .inst-dot i svg { width: 1.2rem; height: 1.2rem; stroke: currentColor; fill: none; stroke-width: 2.6; }

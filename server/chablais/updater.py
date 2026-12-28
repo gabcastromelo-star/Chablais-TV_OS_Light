@@ -16,6 +16,7 @@ from .system import run
 
 TOOL = "/usr/local/bin/chablais-update"
 STATE = Path("/run/chablais-update/status.json")
+ASK_FULL = Path("/var/lib/chablais/maj-complete")     # lu par chablais-update --apply
 DEV_STEPS = ["Recherche des mises à jour Debian", "Installation des mises à jour Debian",
              "Téléchargement de Chablais OS", "Installation de Chablais OS", "Vérification"]
 
@@ -27,7 +28,7 @@ class Updater:
 
     async def check(self) -> dict:
         if self.dev:
-            return {"ok": True, "current": __version__, "latest": "1.1.0", "available": True, "error": None}
+            return {"ok": True, "current": __version__, "latest": "1.1.0", "available": True, "full": True, "error": None}
         code, out = await run(TOOL, "--check", timeout=40)
         try:
             return json.loads(out.strip().splitlines()[-1])
@@ -83,12 +84,17 @@ class Updater:
                 await asyncio.sleep(4)                   # le temps de lire le résultat sur la TV
                 await reboot()
 
-    async def start(self) -> dict:
+    async def start(self, full: bool = False) -> dict:
+        """full : refaire la mise à jour complète même si cette version est déjà installée."""
         if self.dev:
             self._dev_start = time.time()
             return {"ok": True}
         if await self._active():
             return {"ok": True, "message": "Mise à jour déjà en cours"}
+        if full:
+            ASK_FULL.touch()
+        else:
+            ASK_FULL.unlink(missing_ok=True)
         since = time.time()
         code, out = await run("sudo", "-n", TOOL, "--apply", timeout=20)
         if code:

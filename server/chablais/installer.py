@@ -58,7 +58,32 @@ class Installer:
     @property
     def requested(self) -> bool:
         """Entrée « Installer » du menu de démarrage."""
-        return "chablais.install=1" in cmdline()
+        return "chablais.install=1" in cmdline() or self.auto
+
+    @property
+    def auto(self) -> bool:
+        """Mise à jour complète sans clé : chablais-update a redémarré sur l'image posée sur le disque."""
+        return not self.dev and "chablais.maj=1" in cmdline()
+
+    async def run_auto(self, reboot):
+        """Lance la mise à jour sans rien demander, puis redémarre."""
+        self.status.update(state="running", steps=STEPS_UPDATE, update=True, auto=True, step="Préparation")
+        proc = await asyncio.create_subprocess_exec("findmnt", "-no", "SOURCE", "/run/live/findiso",
+                                                    stdout=asyncio.subprocess.PIPE)
+        out, _ = await proc.communicate()
+        proc = await asyncio.create_subprocess_exec("lsblk", "-no", "PKNAME", out.decode().strip() or "/dev/null",
+                                                    stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        pk, _ = await proc.communicate()
+        self.status["state"] = "idle"
+        r = await self.start("/dev/" + pk.decode().strip(), {"update": True, "auto": True})
+        if not r["ok"]:
+            self.status.update(state="error", step=r["message"], auto=True)
+            await self._push()
+            return
+        await self.task
+        if self.status["state"] == "done":
+            await asyncio.sleep(8)      # le temps de lire le résultat
+            await reboot()
 
     async def _push(self):
         st = self.status
@@ -104,7 +129,7 @@ class Installer:
             self.status = self._blank("running")
             self.status["started"] = LOG.stat().st_ctime
             if STEPS_UPDATE[1] in LOG.read_text(errors="replace")[:4000]:
-                self.status.update(steps=STEPS_UPDATE, update=True)
+                self.status.update(steps=STEPS_UPDATE, update=True, auto=self.auto)
             self.task = asyncio.create_task(self._follow())
 
     # ------------------------------------------------------------ disques
@@ -158,7 +183,7 @@ class Installer:
         locale = LOCALES.get(opts.get("lang", "fr"), "fr_CH.UTF-8")
         self.status = self._blank("running", disk)
         if update:
-            self.status.update(steps=STEPS_UPDATE, update=True)
+            self.status.update(steps=STEPS_UPDATE, update=True, auto=bool(opts.get("auto")))
         self.status["step"] = "Préparation"
         self.status["detail"] = "Lancement de l'installation"
         await self._push()

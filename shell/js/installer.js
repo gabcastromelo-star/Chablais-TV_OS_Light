@@ -44,7 +44,12 @@ export function openInstaller({ fromBoot = false } = {}) {
   const next = () => { s.step++; render(); };
   const btn = (label, { cls = '', ic, onClick, auto } = {}) => h('button.btn.f.lg' + (cls ? '.' + cls : ''), { onclick: onClick, 'data-autofocus': auto ? '' : null, 'data-default': /primary|accent/.test(cls) ? '' : null }, ic ? ico(ic) : null, label);
 
+  // mise à jour complète sans clé : rien à choisir, l'écran de progression seul
+  const auto = () => !!s.status?.auto;
+
   function render() {
+    root.classList.toggle('inst-auto', auto());
+    root.querySelector('.inst-brand span:last-child').textContent = s.status?.update ? 'Mise à jour de Chablais OS' : 'Installation de Chablais OS';
     dots.replaceChildren(...STEPS.map((t, i) => h('div.inst-dot' + (i < Math.min(s.step, 5) ? '.done' : i === Math.min(s.step, 5) ? '.on' : ''), {}, h('i', {}, i < Math.min(s.step, 5) ? ico('check') : String(i + 1)), h('span', { text: t }))));
     body.replaceChildren(); foot.replaceChildren();
     [welcome, network, naming, disk, options, progress][Math.min(s.step, 5)]();
@@ -204,17 +209,20 @@ export function openInstaller({ fromBoot = false } = {}) {
       <circle cx="100" cy="100" r="${R}" fill="none" stroke="url(#ig)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct / 100)}" transform="rotate(-90 100 100)" style="transition:stroke-dashoffset .6s"/></svg>`;
     if (st.state === 'done') {
       body.append(h('div.inst-hero', {}, h('div.inst-done', {}, ico('check')),
-        h('h1', { text: 'C\'est installé !' }),
+        h('h1', { text: auto() ? 'Chablais OS est à jour' : 'C\'est installé !' }),
         st.elapsed ? h('p.inst-time', {}, h('b', { text: `Installé en ${fmtMin(st.elapsed)}` })) : null,
-        h('p', { text: 'Retirez la clé USB, puis redémarrez. Si le Mac ne démarre pas tout seul sur Chablais OS, maintenez la touche Alt (⌥) au démarrage et choisissez « EFI Boot ».' })));
-      foot.append(h('div.grow'), btn('Redémarrer maintenant', { cls: 'primary', ic: 'restart', auto: true, onClick: () => api.post('/api/system/power', { action: 'reboot' }) }));
+        auto() ? h('p', { text: 'L\'ordinateur redémarre dans quelques secondes.' }) :
+        h('p', { text: 'Éteignez l\'ordinateur. Une fois qu\'il est complètement éteint, retirez la clé USB, puis rallumez-le.' }),
+        auto() ? null : h('p.muted', { text: 'Sur un Mac, si Chablais OS ne démarre pas tout seul : maintenez la touche Alt (⌥) au démarrage et choisissez « EFI Boot ».' })));
+      if (auto()) return;
+      foot.append(h('div.grow'), btn('Éteindre l\'ordinateur', { cls: 'primary', ic: 'power', auto: true, onClick: () => api.post('/api/system/power', { action: 'poweroff' }) }));
       return;
     }
     if (st.state === 'error') {
-      body.append(h('div.inst-hero', {}, h('div.inst-fail', {}, ico('close')), h('h1', { text: 'L\'installation a échoué' }), h('p', { text: st.step })),
+      body.append(h('div.inst-hero', {}, h('div.inst-fail', {}, ico('close')), h('h1', { text: auto() ? 'La mise à jour a échoué' : 'L\'installation a échoué' }), h('p', { text: st.step + (auto() ? '. Redémarrez l\'ordinateur pour réessayer ; vos données sont conservées.' : '') })),
         h('pre.inst-log', { text: (st.log || []).join('\n') }));
       // mode installation : pas d'interface derrière, on propose de redémarrer plutôt que de fermer
-      foot.append(fromBoot ? btn('Redémarrer', { ic: 'restart', onClick: () => api.post('/api/system/power', { action: 'reboot' }) }) : btn('Fermer', { onClick: close }), h('div.grow'), btn('Réessayer', { cls: 'primary', auto: true, onClick: () => { s.step = 4; render(); } }));
+      foot.append(fromBoot ? btn('Redémarrer', { ic: 'restart', onClick: () => api.post('/api/system/power', { action: 'reboot' }) }) : btn('Fermer', { onClick: close }), h('div.grow'), auto() ? '' : btn('Réessayer', { cls: 'primary', auto: true, onClick: () => { s.step = 4; render(); } }));
       return;
     }
     // étapes : faites ✓, en cours (animée), à venir
@@ -234,7 +242,7 @@ export function openInstaller({ fromBoot = false } = {}) {
         (st.quiet || 0) >= 120 ? h('p.inst-stall', { text: `Aucune nouvelle activité depuis ${fmtMin(st.quiet)}. Certaines étapes sont longues sur un disque dur ancien : patientez encore un peu avant de redémarrer.` }) : null,
         list,
         st.log?.length ? h('pre.inst-tail', { text: st.log.slice(-3).join('\n') }) : null,
-        h('p.muted.inst-note', { text: 'Ne débranchez pas la clé USB et n\'éteignez pas l\'ordinateur. L\'installation continue même si l\'écran se recharge.' }))));
+        h('p.muted.inst-note', { text: (auto() ? 'N\'éteignez pas' : 'Ne débranchez pas la clé USB et n\'éteignez pas') + ' l\'ordinateur. L\'installation continue même si l\'écran se recharge.' }))));
   }
 
   // 125 → « 2 min », 40 → « moins d'une minute »

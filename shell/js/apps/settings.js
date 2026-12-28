@@ -44,7 +44,7 @@ function testTone(pan) {
 // Mise à jour du système : vérification, confirmation, puis suivi. Le serveur redémarre en route :
 // une requête sans réponse est normale, on continue d'interroger. Fermer la fenêtre n'arrête rien.
 let updOpen = false;
-async function updateSystem() {
+async function updateSystem(redo = false) {
   if (updOpen) return;
   updOpen = true;
   try {
@@ -52,12 +52,14 @@ async function updateSystem() {
     if (st.state !== 'running') {
       toast('Recherche de mises à jour…', { ico: 'download' });
       const c = await api.get('/api/system/update/check');
-      const title = c.available ? `Chablais OS ${c.latest} est disponible` : 'Mettre à jour le système ?';
-      const now = c.available ? `Version installée : ${c.current}. Les logiciels Debian seront aussi mis à jour.`
+      const full = redo || c.full;
+      if (redo && c.error) { toast(c.error, { kind: 'warn' }); return; }
+      const title = full ? `Mise à jour complète vers Chablais OS ${c.latest}` : c.available ? `Chablais OS ${c.latest} est disponible` : 'Mettre à jour le système ?';
+      const now = full ? `${redo ? '' : 'Cette version change aussi le démarrage. '}L'image complète (environ 800 Mo) est téléchargée, puis l'ordinateur redémarre et l'installe tout seul, sans clé USB. La durée dépend de votre connexion.` : c.available ? `Version installée : ${c.current}. Les logiciels Debian seront aussi mis à jour.`
         : c.error ? `${c.error} : seuls les logiciels Debian seront mis à jour.`
           : `Chablais OS ${c.current} est à jour. Les logiciels Debian seront vérifiés et mis à jour.`;
-      if (!await confirm(title, `${now} Vos réglages et vos fichiers sont conservés. L'ordinateur redémarre à la fin ; ne l'éteignez pas.`, { ok: 'Mettre à jour' })) return;
-      const r = await api.post('/api/system/update');
+      if (!await confirm(title, `${now} Vos réglages et vos fichiers sont conservés. ${full ? 'N\'éteignez pas l\'ordinateur avant de revoir l\'accueil.' : 'L\'ordinateur redémarre à la fin ; ne l\'éteignez pas.'}`, { ok: 'Mettre à jour' })) return;
+      const r = await api.post('/api/system/update', { full });
       if (!r.ok) { toast(r.message, { kind: 'warn' }); return; }
     }
     await followUpdate();
@@ -84,6 +86,12 @@ function followUpdate() {
       if (st) {
         step.textContent = st.step || '';
         fill.style.width = (st.pct || 0) + '%';
+        if (st.state === 'done' && st.full) {
+          title.textContent = 'Prêt à installer';
+          step.textContent = `Chablais OS ${st.version} est téléchargé.`;
+          note.textContent = 'L\'ordinateur redémarre et s\'installe tout seul. Ne l\'éteignez pas avant de revoir l\'accueil.';
+          return;
+        }
         if (st.state === 'done') {
           const did = [st.version && `Chablais OS ${st.version} installé`, st.packages && `${st.packages} logiciel${st.packages > 1 ? 's' : ''} Debian mis à jour`].filter(Boolean);
           title.textContent = 'Système à jour';
@@ -357,7 +365,9 @@ os.register({
         return h('div.list', {},
           os.state.live ? item('download', 'Installer Chablais OS sur ce Mac', 'Vous êtes sur la clé USB : installez le système sur le disque interne', null, async () => (await import('../installer.js')).openInstaller()) : null,
           item('info', 'Infos système', 'Processeur, mémoire, température', null, () => os.launch('sysinfo')),
-          os.state.live && !os.state.dev ? null : item('restart', 'Mettre à jour le système', 'Chablais OS et logiciels Debian', null, updateSystem),
+          os.state.live && !os.state.dev ? null : item('restart', 'Mettre à jour le système', 'Chablais OS et logiciels Debian', null, () => updateSystem()),
+          // version bêta : essayer la mise à jour sans clé même quand tout est déjà à jour
+          /-beta/.test(os.state.version) && (!os.state.live || os.state.dev) ? item('download', 'Refaire la mise à jour complète', 'Version bêta : télécharge et réinstalle cette version sans clé USB, réglages conservés', null, () => updateSystem(true)) : null,
           item('download', 'Mettre à jour le moteur YouTube', 'yt-dlp — à faire si les vidéos ne se lancent plus', null, async () => {
             toast('Mise à jour de yt-dlp…', { ico: 'download' });
             const r = await api.post('/api/system/update-ytdlp');

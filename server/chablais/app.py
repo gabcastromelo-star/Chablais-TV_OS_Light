@@ -141,6 +141,8 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         app_["volume_task"] = asyncio.create_task(read_volume())
         media_keys.start()
         await installer.resume()
+        if installer.auto and installer.status["state"] == "idle":
+            app_["maj_task"] = asyncio.create_task(installer.run_auto(lambda: system.power("reboot")))
         start_extras(30)
         app_["reboot_task"] = asyncio.create_task(updater.finish_reboot(lambda: system.power("reboot")))
 
@@ -536,7 +538,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
             raise web.HTTPForbidden()
         if installer.live and not dev:
             return J({"ok": False, "message": "Installez d'abord Chablais OS sur le disque"})
-        return J(await updater.start())
+        return J(await updater.start(full=bool((await body(req)).get("full"))))
 
     @routes.post("/api/system/update-ytdlp")
     async def upd(req):

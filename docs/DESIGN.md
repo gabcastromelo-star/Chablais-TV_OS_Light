@@ -109,7 +109,7 @@ Registre dans `shell/js/core/os.js` : `os.register(def)`, `os.launch(id, args)`,
 | **Radio** | onglets Populaires, Favoris, Genres, Rechercher, Podcasts |
 | TV | IPTV M3U |
 | **Téléphone** | onglets Projection et Télécommande |
-| Jeux | Serpent, Blocs, Memory, Solitaire |
+| Jeux | Serpent, Blocs, Memory, Solitaire, Bouquetin, Étincelle |
 | Météo, Horloge, Navigateur, Paramètres, Infos système | |
 
 Accueil : widgets RTS, RTP, Sport, 20 minutes (configurables) ; économiseur d'écran.

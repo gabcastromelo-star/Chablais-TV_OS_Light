@@ -33,7 +33,7 @@ function ready() {
   requestAnimationFrame(() => requestAnimationFrame(() => api.post('/api/shell/ready').catch(() => {})));
 }
 
-// Page chargée juste avant l'extinction : l'accueil attend, prêt, sous l'écran « Extinction… ».
+// Page chargée juste avant l'extinction : l'accueil attend, prêt, sous un écran sombre avec le logo.
 // Au rallumage le serveur prévient ; l'horloge qui a sauté suffit aussi (message perdu), et la page
 // demande chaque seconde : si elle a fini de se charger après le rallumage, elle a manqué les deux.
 function waitWake() {

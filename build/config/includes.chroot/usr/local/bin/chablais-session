@@ -23,6 +23,9 @@ screen_size() {
 SIZE="$(screen_size)"
 [ -n "$SIZE" ] || SIZE="$(xwininfo -root 2>/dev/null | awk '/Width:/{w=$2} /Height:/{h=$2} END{if(w)print w","h}')"
 SIZE="${SIZE:-1920,1080}"
+# Taille demandée = taille de l'écran : Chromium retire 1 pixel en largeur et en hauteur (une ligne du
+# fond restait visible à droite et en bas). Un pixel de plus en hauteur, hors de l'écran, l'évite.
+SIZE="${SIZE%,*},$((${SIZE#*,} + 1))"
 PROFILE="$HOME/.local/share/chablais/shell"
 # mots de passe enregistrés par le navigateur : supprimés (gestionnaire désactivé par politique)
 rm -f "$PROFILE"/*/"Login Data"* 2>/dev/null || true

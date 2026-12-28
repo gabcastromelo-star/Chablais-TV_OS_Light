@@ -25,6 +25,10 @@ readonly MNT=/mnt/chablais
 readonly MEDIUM=/run/live/medium
 readonly SQUASH=$MEDIUM/live/filesystem.squashfs
 readonly NSTEPS=8
+# mise à jour complète sans clé (chablais-update) : l'image est un fichier de la partition système
+readonly FINDISO=/run/live/findiso
+readonly GRUBDIR="$MNT/boot/grub"
+MAJ=0; if grep -qw 'chablais.maj=1' /proc/cmdline && mountpoint -q "$FINDISO"; then MAJ=1; fi
 
 TARGET=""; REFIND=0; YES=0; PROGRESS=0; DETACH=0; UPDATE=0; LOCALE="fr_CH.UTF-8"; HOST="chablais"
 ARGS=("$@")
@@ -148,7 +152,10 @@ release_target() {
   for p in $(swapon --show=NAME --noheadings 2>/dev/null); do
     case "$p" in "$TARGET"*) bounded 30 swapoff "$p" 2>/dev/null || true ;; esac
   done
-  for p in $(lsblk -lnpo NAME "$TARGET" | tail -n +2); do umount -l "$p" 2>/dev/null || true; done
+  for p in $(lsblk -lnpo NAME "$TARGET" | tail -n +2); do
+    [ $MAJ = 1 ] && [ "$p" = "$(part 3)" ] && continue      # porte l'image en cours d'utilisation
+    umount -l "$p" 2>/dev/null || true
+  done
   umount -R "$MNT" 2>/dev/null || true
 }
 
@@ -364,14 +371,33 @@ find_existing() {
   info "Recherche de l'installation existante"
   ESP="$(part 2)"; ROOT="$(part 3)"
   wait_dev "$ESP"; wait_dev "$ROOT"
+  # déjà monté (son journal vient d'être rejoué) : e2fsck ne peut pas passer
+  if [ $MAJ = 1 ]; then return 0; fi
   info "Vérification du système de fichiers"
   local rc=0
   bounded 600 e2fsck -p "$ROOT" >/dev/null 2>&1 || rc=$?
   [ $rc -le 2 ] || die "système de fichiers endommagé : réinstallation nécessaire"
 }
 
+# Une fois le remplacement commencé, l'ancien système ne démarre peut-être plus : après une coupure,
+# l'ordinateur doit revenir ici et recommencer. Au plus 3 fois, pour ne jamais tourner en rond.
+maj_begin() {
+  [ $MAJ = 1 ] || return 0
+  local n; n="$(cat "$GRUBDIR/chablais-maj/essais" 2>/dev/null || echo 0)"; n=$((n + 1))
+  echo $n > "$GRUBDIR/chablais-maj/essais"
+  sed -i '/^set default=/d' "$GRUBDIR/custom.cfg"
+  if [ $n -lt 3 ]; then echo 'set default=chablais-maj' >> "$GRUBDIR/custom.cfg"; fi
+  sync
+}
+maj_end() {
+  [ $MAJ = 1 ] || return 0
+  rm -f "$GRUBDIR/custom.cfg"; rm -rf "$GRUBDIR/chablais-maj"
+  sync
+}
+
 protect_data() {
   mkdir -p "$MNT"
+  if [ $MAJ = 1 ]; then mount -o remount,rw "$FINDISO"; fi
   mount -o noatime "$ROOT" "$MNT"
   [ -f "$MNT/etc/fstab" ] || die "installation existante incomplète : réinstallation nécessaire"
   local free need
@@ -442,6 +468,7 @@ if [ $UPDATE = 1 ]; then
   step 3 "Protection de vos données"
   protect_data
   step 4 "Mise à jour du système"
+  maj_begin
   update_system
   step 5 "Configuration"
   configure_update
@@ -451,6 +478,7 @@ if [ $UPDATE = 1 ]; then
   bootloader
   step 8 "Vérification de la mise à jour"
   verify
+  maj_end
   finish
   [ $PROGRESS = 1 ] && echo "@@DONE $((SECONDS - START))"
   echo "✔ Chablais OS est à jour sur $TARGET (vos données sont conservées)."

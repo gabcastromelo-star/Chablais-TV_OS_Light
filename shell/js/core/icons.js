@@ -90,6 +90,8 @@ const P = {
   numbers: '<path d="M5 8.5 7 7v10M10.5 9a2 2 0 1 1 3.4 1.5L10.5 17h4M17 7.5h3l-2 3a2.2 2.2 0 1 1-1.5 4"/>',
   live: '<circle cx="12" cy="12" r="2.6" fill="currentColor"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/>',
   blocks: '<rect x="4" y="13" width="5.5" height="5.5" rx="1.2"/><rect x="9.5" y="13" width="5.5" height="5.5" rx="1.2"/><rect x="9.5" y="7.5" width="5.5" height="5.5" rx="1.2"/><rect x="15" y="13" width="5.5" height="5.5" rx="1.2"/>',
+  mountain: '<path d="M3 19 9.5 7l4 7 2-3.2L21 19Z"/><path d="m7.6 10.6 2 1.6 1.8-1.7"/>',
+  bolt: '<path d="M13 3 5.5 13.5H11L10 21l7.5-10.5H12Z"/>',
   snake: '<path d="M4 18h7a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h9"/><circle cx="18.5" cy="6" r="1.6"/>',
   cards: '<rect x="3.5" y="6" width="10" height="14" rx="2" transform="rotate(-8 8.5 13)"/><rect x="10.5" y="4" width="10" height="14" rx="2" transform="rotate(8 15.5 11)"/>',
   tiles: '<rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><text x="16.5" y="18.6" font-size="6.5" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none" font-family="sans-serif">2k</text>',

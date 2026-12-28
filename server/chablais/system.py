@@ -238,8 +238,8 @@ class LinuxSystem(BaseSystem):
     async def power(self, action: str) -> dict:
         # « Éteindre » : sur le disque installé, l'accueil est gardé sur le disque (hibernation) pour
         # se rallumer vite ; l'iMac est vraiment éteint et la carte graphique repart comme au
-        # démarrage (voir chablais-install). En session live, extinction simple.
-        quick = Path("/etc/chablais/hibernate").exists()
+        # démarrage (voir chablais-install). Depuis la clé USB, extinction complète : rien à garder.
+        quick = Path("/etc/chablais/hibernate").exists() and "boot=live" not in Path("/proc/cmdline").read_text()
         if action == "suspend":            # ancienne télécommande encore ouverte sur un téléphone
             action = "poweroff"
         cmds = {

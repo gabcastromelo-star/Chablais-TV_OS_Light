@@ -90,7 +90,7 @@ Chaînes IPTV d'une liste M3U (par défaut celle d'iptv-org pour la France), mod
 Deux onglets : **Projection** et **Télécommande** (voir les sections 4 et 5).
 
 ### Jeux
-Tous se jouent à la télécommande. Pendant Serpent, Blocs et Solitaire, la télécommande du téléphone affiche
+Tous se jouent à la télécommande. Sauf pour Memory, la télécommande du téléphone affiche
 la croix même si elle est en mode pavé tactile.
 
 | Jeu | Commandes |
@@ -99,6 +99,8 @@ la croix même si elle est en mode pavé tactile.
 | **Blocs** | ← → déplacer, ↑ tourner, ↓ descendre, OK faire tomber, ▶‖ pause. Une ligne complète s'efface, le jeu accélère toutes les 10 lignes |
 | **Memory** | flèches et OK pour retourner les cartes |
 | **Solitaire** (Klondike) | souris : glisser-déposer, double-clic vers les fondations. Télécommande : flèches, OK prendre puis poser, Retour reposer la carte, ▶‖ vers les fondations, ⏮ annuler |
+| **Bouquetin** | OK ou ↑ sauter, ↓ se baisser, ▶‖ pause. De plus en plus vite |
+| **Étincelle** | OK ou ↑ sauter en rythme, ▶‖ pause, ← → changer de parcours (trois parcours) |
 
 ### Météo, Horloge, Navigateur, Infos système
 - **Météo** : prévisions Open-Meteo, lever et coucher du soleil. La ville se change dans l'app ou dans
@@ -194,8 +196,10 @@ au lieu des grandes ombres floues, un seul contour orange autour de l'élément 
 - **Moteur YouTube** (yt-dlp) : automatique chaque jour ; manuel dans Paramètres › Système.
 - **Système** : **Paramètres › Système › Mettre à jour le système**. Met à jour les logiciels Debian, puis
   Chablais OS si une version plus récente est publiée sur GitHub (dépôt public nécessaire). Réglages et fichiers
-  sont conservés ; si la nouvelle version ne démarre pas, l'ancienne est remise en place. Le noyau et le menu de
-  démarrage ne changent qu'avec la clé USB.
+  sont conservés ; si la nouvelle version ne démarre pas, l'ancienne est remise en place. Quand
+  une version change aussi le noyau ou le démarrage, la TV propose la **mise à jour complète** : elle télécharge
+  l'image (environ 800 Mo, 2,5 Go libres nécessaires), redémarre et s'installe toute seule, sans clé USB. Après une
+  coupure de courant, elle reprend au rallumage. Une version bêta reçoit aussi les bêtas suivantes.
 - **Avec une clé USB** : démarrez sur une clé USB de la nouvelle version, choisissez « Installer Chablais OS sur ce
   Mac », puis le disque où Chablais est installé : l'assistant propose **Mettre à jour**, qui conserve réglages,
   Wi-Fi, fichiers et préférences.

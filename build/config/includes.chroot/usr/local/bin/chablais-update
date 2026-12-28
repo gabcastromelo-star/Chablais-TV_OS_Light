@@ -8,8 +8,12 @@
 écrit dans /run/chablais-update/status.json, que le serveur relit. L'ancienne version de
 l'application est gardée le temps de vérifier que la nouvelle démarre, et remise en place sinon.
 Si quelque chose a été installé, l'ordinateur redémarre à la fin.
-Le noyau et le chargeur de démarrage ne changent pas : ils se mettent à jour avec la clé USB.
+
+Mise à jour complète : le noyau, GRUB et les réglages de démarrage n'arrivent qu'avec l'image ISO. Quand
+une version les change (numéro de /etc/chablais/systeme plus grand), --apply télécharge l'ISO sur le
+disque et redémarre dessus ; chablais-install --update fait le reste, comme depuis une clé USB.
 """
+import hashlib
 import json
 import os
 import re
@@ -22,14 +26,19 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-REPO = "gabcastromelo-star/chablais-tv-os"
-API = f"https://api.github.com/repos/{REPO}/releases/latest"
+REPO = "gabcastromelo-star/Chablais-TV_OS_Light"
+API = f"https://api.github.com/repos/{REPO}/releases"
+RAW = f"https://raw.githubusercontent.com/{REPO}/%s/build/config/includes.chroot/etc/chablais/systeme"
 TARBALL = f"https://github.com/{REPO}/archive/refs/tags/%s.tar.gz"
 APP = Path("/opt/chablais")
 ROOT = Path("/")
 STATE = Path("/run/chablais-update/status.json")
 UNIT = "chablais-update"
 PARTS = ("server", "shell", "remote")
+LEVEL = Path("/etc/chablais/systeme")           # absent avant la 1.8.0 : niveau 0
+ASK_FULL = Path("/var/lib/chablais/maj-complete")   # posé par le serveur : refaire la mise à jour complète
+FULL_DIR = Path("/var/tmp/chablais-maj")        # jamais touché par chablais-install --update
+GRUB = Path("/boot/grub")
 HEALTH = "http://127.0.0.1:8080/api/state"
 APT = ["apt-get", "-y", "-o", "DPkg::Lock::Timeout=300", "-o", "Dpkg::Options::=--force-confdef",
        "-o", "Dpkg::Options::=--force-confold", "-o", "APT::Status-Fd=1"]
@@ -60,13 +69,48 @@ def fetch(url, timeout=20):
     return urllib.request.urlopen(req, timeout=timeout)
 
 
-def check():
-    """available : une version plus récente est publiée ; error : la vérification n'a pas abouti."""
-    cur = installed()
-    res = {"ok": True, "current": cur, "latest": None, "available": False, "error": None}
+def level(text):
+    m = re.search(r"^\d+", text or "", re.M)
+    return int(m[0]) if m else 0
+
+
+def newest(cur):
+    """Dernière version publiée. Une version bêta installée suit aussi les bêtas."""
+    if not re.search(r"-(alpha|beta|rc)", cur):
+        with fetch(f"{API}/latest") as r:
+            return json.load(r)
+    with fetch(f"{API}?per_page=30") as r:
+        rels = [x for x in json.load(r) if not x.get("draft") and version_key(str(x.get("tag_name", "")))]
+    return max(rels, key=lambda x: version_key(x["tag_name"]), default={})
+
+
+def image(rel):
+    """L'ISO publiée avec cette version."""
+    for a in rel.get("assets", []):
+        if a["name"].endswith("-amd64.iso"):
+            return {"url": a["browser_download_url"], "size": a["size"],
+                    "sha256": (a.get("digest") or "").removeprefix("sha256:")}
+    return None
+
+
+def needs_image(tag):
+    """La version change le démarrage ou le noyau : l'application seule ne suffit pas."""
     try:
-        with fetch(API) as r:
-            tag = str(json.load(r).get("tag_name", ""))
+        with fetch(RAW % tag) as r:
+            new = level(r.read(200).decode("utf-8", "replace"))
+    except OSError:         # fichier absent : version d'avant la mise à jour complète
+        return False
+    return new > level(LEVEL.read_text() if LEVEL.exists() else "")
+
+
+def check():
+    """available : une version plus récente est publiée ; full : elle s'installe avec l'image complète ;
+    error : la vérification n'a pas abouti."""
+    cur = installed()
+    res = {"ok": True, "current": cur, "latest": None, "available": False, "full": False, "error": None}
+    try:
+        rel = newest(cur)
+        tag = str(rel.get("tag_name", ""))
     except urllib.error.HTTPError as e:
         res["error"] = ("Aucune version de Chablais OS accessible en ligne" if e.code == 404
                         else f"GitHub ne répond pas (erreur {e.code})")
@@ -78,7 +122,8 @@ def check():
     if new is None:
         res["error"] = "Numéro de version publié illisible"
         return res
-    res.update(latest=tag.removeprefix("v"), tag=tag, available=old is None or new > old)
+    res.update(latest=tag.removeprefix("v"), tag=tag, available=old is None or new > old, iso=image(rel))
+    res["full"] = bool(res["iso"]) and (old is None or new >= old) and needs_image(tag)
     return res
 
 
@@ -245,6 +290,111 @@ def application(tag, tmp):
     return version
 
 
+def download_image(iso, dst):
+    """Télécharge l'ISO en reprenant là où un essai précédent s'est arrêté, puis vérifie son empreinte."""
+    size, last = iso["size"], -1
+    for attempt in range(6):
+        have = dst.stat().st_size if dst.exists() else 0
+        if have >= size:
+            break
+        try:
+            req = urllib.request.Request(iso["url"], headers={"User-Agent": "chablais-update", "Range": f"bytes={have}-"})
+            with urllib.request.urlopen(req, timeout=60) as r, dst.open("ab" if r.status == 206 else "wb") as f:
+                while chunk := r.read(1 << 20):
+                    f.write(chunk)
+                    pct = 3 + int(82 * f.tell() / size)
+                    if pct != last:
+                        last = pct
+                        status(pct=pct, step=f"Téléchargement : {f.tell() // 10**6} Mo sur {size // 10**6} Mo")
+        except OSError as e:
+            print("téléchargement :", e, flush=True)
+            time.sleep(5)
+    if not dst.exists() or dst.stat().st_size != size:
+        if dst.exists() and dst.stat().st_size > size:
+            dst.unlink()
+        raise Failure("Le téléchargement s'est arrêté. Réessayez : il reprendra où il en était")
+    status(pct=86, step="Vérification du téléchargement")
+    want = iso["sha256"]
+    if not want:
+        with fetch(iso["url"] + ".sha256") as r:
+            want = r.read(200).decode().split()[0]
+    h = hashlib.sha256()
+    with dst.open("rb") as f:
+        while chunk := f.read(1 << 22):
+            h.update(chunk)
+    if h.hexdigest() != want.lower():
+        dst.unlink()
+        raise Failure("L'image téléchargée est abîmée : réessayez")
+
+
+def prepare_boot(iso):
+    """Copie le noyau de l'image à côté de GRUB et demande de démarrer dessus la prochaine fois."""
+    src, dst = STATE.parent / "iso", GRUB / "chablais-maj"
+    src.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["mount", "-o", "loop,ro", str(iso), str(src)], check=True)
+    try:
+        # la première entrée du menu de l'image donne le noyau et ses options
+        menu = (src / "boot/grub/grub.cfg").read_text("utf-8")
+        kernel, args = re.search(r"^\s*linux\s+(\S+)\s+(.*)$", menu, re.M).groups()
+        initrd = re.search(r"^\s*initrd\s+(\S+)", menu, re.M)[1]
+        shutil.rmtree(dst, ignore_errors=True)
+        dst.mkdir(parents=True)
+        shutil.copyfile(src / kernel.lstrip("/"), dst / "vmlinuz")
+        shutil.copyfile(src / initrd.lstrip("/"), dst / "initrd")
+    finally:
+        subprocess.run(["umount", str(src)], check=False)
+    uuid = subprocess.run(["findmnt", "-no", "UUID", "/"], capture_output=True, text=True, check=True).stdout.strip()
+    args = args.replace("${efi32}", "").split()
+    try:
+        if Path("/sys/firmware/efi/fw_platform_size").read_text().strip() == "32":
+            args.append("nokaslr")
+    except OSError:
+        pass
+    # live-media : une clé Chablais OS restée branchée ne doit pas prendre la place de l'image
+    args += [f"live-media=/dev/disk/by-uuid/{uuid}", f"findiso={iso}", "noprompt", "chablais.maj=1"]
+    put(f"""# Chablais OS : mise à jour complète, retiré à la fin par chablais-install
+menuentry "Mise à jour de Chablais OS" --id chablais-maj {{
+	insmod part_gpt
+	insmod ext2
+	search --no-floppy --fs-uuid --set=root {uuid}
+	linux	/boot/grub/chablais-maj/vmlinuz {" ".join(args)}
+	initrd	/boot/grub/chablais-maj/initrd
+}}
+""".encode(), GRUB / "custom.cfg", 0o644)
+    subprocess.run(["sync"], check=False)
+    subprocess.run(["grub-editenv", str(GRUB / "grubenv"), "set", "next_entry=chablais-maj"], check=True)
+
+
+def full(info):
+    """Mise à jour complète : l'ISO sur le disque, puis redémarrage dessus."""
+    iso = info.get("iso")
+    if not iso:
+        raise Failure("L'image de cette version n'est pas en ligne")
+    if "custom.cfg" not in (GRUB / "grub.cfg").read_text("utf-8", "replace"):
+        raise Failure("Menu de démarrage trop ancien : utilisez la clé USB")
+    FULL_DIR.mkdir(mode=0o700, exist_ok=True)
+    if FULL_DIR.is_symlink() or FULL_DIR.stat().st_uid != 0:
+        raise Failure("Dossier de téléchargement inattendu")
+    dst = FULL_DIR / f"chablais-os-{info['latest']}.iso"
+    for f in FULL_DIR.iterdir():        # reste d'une autre version
+        if f != dst:
+            f.unlink()
+    have = dst.stat().st_size if dst.exists() else 0
+    # chablais-install demande ensuite deux fois la taille du système compressé
+    need = iso["size"] * 3 + 300 * 10**6 - have
+    free = shutil.disk_usage(FULL_DIR).free
+    if free < need:
+        raise Failure(f"Pas assez de place : il manque {(need - free) / 1e9:.1f} Go sur le disque")
+    status(pct=3, step="Téléchargement", full=True, version=info["latest"])
+    download_image(iso, dst)
+    status(pct=95, step="Préparation du redémarrage")
+    prepare_boot(dst)
+    status(state="done", pct=100, step="Prêt à installer", packages=0)
+    time.sleep(8)
+    if systemctl("reboot"):
+        raise Failure("Le redémarrage a échoué : redémarrez l'ordinateur")
+
+
 def apply():
     status(pct=1, step="Préparation")
     try:
@@ -253,6 +403,11 @@ def apply():
         info = check()
         if info["error"] == "Pas de connexion à Internet":
             raise Failure(info["error"])
+        again = ASK_FULL.exists()
+        ASK_FULL.unlink(missing_ok=True)
+        if info["full"] or again:
+            full(info)
+            return 0
         count = debian()
         version = None
         if info["available"]:

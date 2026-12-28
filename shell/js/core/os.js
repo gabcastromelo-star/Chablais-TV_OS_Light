@@ -341,17 +341,19 @@ function installGlobalActions() {
     if (m.action === 'reboot') toast('Redémarrage…', { ico: 'restart', ms: 8000 });
   });
   // extinction (quel que soit le bouton) : page rechargée, donc plus aucune app ouverte ; l'accueil
-  // est prêt sous l'écran « Extinction… », que le rallumage retire (voir main.js)
-  bus.on('ws:rest', () => { restScreen(); setTimeout(() => location.replace('/?repos'), 150); });
+  // est prêt sous un écran sombre avec le logo, que le rallumage retire (voir main.js)
+  bus.on('ws:rest', () => { restScreen(true); setTimeout(() => location.replace('/?repos'), 150); });
   bus.on('ws:browser_opened', () => { os.externalOpen = true; });
   bus.on('ws:browser_closed', () => { os.externalOpen = false; idleSince = Date.now(); bus.emit('browser:closed'); });
   bus.on('audio:error', () => toast('Flux audio indisponible', { kind: 'warn' }));
 }
 
 // ------------------------------------------------------------------ extinction et réseau
-export function restScreen() {
+// muet : sans « Extinction… », car cet écran-là est gardé sur le disque et revient au rallumage
+export function restScreen(muet = false) {
   const b = document.getElementById('boot');
   b.classList.remove('done');
+  b.classList.toggle('muet', muet);
   b.classList.add('off');
 }
 

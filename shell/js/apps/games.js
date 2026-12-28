@@ -1,4 +1,4 @@
-// Jeux pensés pour la télécommande : Serpent, Blocs, Memory, Solitaire.
+// Jeux pensés pour la télécommande : Serpent, Blocs, Memory, Solitaire, Bouquetin, Étincelle.
 import { h } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { os } from '../core/os.js';
@@ -6,6 +6,7 @@ import { send } from '../core/api.js';
 import { button, toast } from '../core/ui.js';
 import { focus } from '../core/nav.js';
 import { solitaire } from './solitaire.js';
+import { bouquetin, etincelle } from './runner.js';
 
 const best = (k) => Number(localStorage.getItem('best:' + k) || 0);
 const setBest = (k, v) => { if (v > best(k)) { localStorage.setItem('best:' + k, v); return true; } return false; };
@@ -224,6 +225,8 @@ const GAMES = [
   { id: 'blocks', name: 'Blocs', ico: 'blocks', desc: 'Rangez les pièces, effacez les lignes.', make: blocks, grad: 'linear-gradient(140deg,#7fc8ff,#3f6fd1)', arrows: true },
   { id: 'memory', name: 'Memory', ico: 'sparkle', desc: 'Retrouvez les paires.', make: memory, grad: 'linear-gradient(140deg,#8c9dff,#4b56c4)' },
   { id: 'solitaire', name: 'Solitaire', ico: 'cards', desc: 'Le Klondike, carte par carte.', make: () => solitaire({ best, setBest }), grad: 'var(--grad-orange)', arrows: true },
+  { id: 'bouquetin', name: 'Bouquetin', ico: 'mountain', desc: 'Courez dans la montagne, le plus loin possible.', make: () => bouquetin({ best, setBest }), grad: 'linear-gradient(140deg,#9ed8e8,#3f8f73)', arrows: true },
+  { id: 'etincelle', name: 'Étincelle', ico: 'bolt', desc: 'Sautez en rythme, trois parcours en musique.', make: () => etincelle({ best, setBest }), grad: 'linear-gradient(140deg,#ffb35c,#6b4aa0)', arrows: true },
 ];
 
 os.register({
@@ -231,7 +234,7 @@ os.register({
   tile: 'linear-gradient(140deg,#c79bff 0%,#9a6bf0 45%,#6e44c9 100%)', shadow: 'rgba(110,68,201,.3)',
   create(ctx) {
     let game = null, gameArrows = false;
-    // Serpent, Blocs, Solitaire : le téléphone affiche les flèches même en mode pavé tactile
+    // jeux aux flèches : le téléphone affiche les flèches même en mode pavé tactile
     const arrows = (on) => { if (!!os.state.arrows !== on) { os.state.arrows = on; send({ type: 'shell_state', merge: true, state: { arrows: on } }); } };
     ctx.setSub('Jouez avec la télécommande');
     ctx.body.append(h('div.grid.c3.games-menu', {}, GAMES.map((gm) => h('button.game-card.glass.f.lift', { onclick: () => {

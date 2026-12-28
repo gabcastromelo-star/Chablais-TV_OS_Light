@@ -51,7 +51,7 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 | <img src="docs/images/telephone.png" alt="Application Téléphone"> | <img src="docs/images/telecommande.png" alt="Télécommande du téléphone" height="420"> |
 | **Application téléphone** : Pour gérer ses connexions | **Télécommande** : La télécommande sur le téléphone. |
 | <img src="docs/images/solitaire.png" alt="Solitaire"> | <img src="docs/images/media.png" alt="Télécommande du téléphone" height="420"> |
-| **Jeux** : Serpent, Blocs, Memory, Solitaire | **Média app** : Pour vos fichiers |
+| **Jeux** : Serpent, Blocs, Memory, Solitaire, Bouquetin, Étincelle | **Média app** : Pour vos fichiers |
 
 *Captures prises en mode développement, avec des données de démonstration.*
 
@@ -67,7 +67,7 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 | **Radio** | stations populaires, favoris, genres, recherche (Radio Browser) et onglet **Podcasts** |
 | **TV** | chaînes IPTV (liste M3U, iptv-org par défaut) |
 | **Téléphone** | **Projection** (recopie AirPlay dans un cadre ou en plein écran, envoi de médias) et **Télécommande** (appairage par QR code) |
-| **Jeux** | Serpent, Blocs, Memory, Solitaire — à la télécommande, au clavier ou à la souris |
+| **Jeux** | Serpent, Blocs, Memory, Solitaire, Bouquetin, Étincelle — à la télécommande, au clavier ou à la souris |
 | **Météo, Horloge, Navigateur** | Open-Meteo, horloges du monde, réveil et minuteur, navigateur avec mode lecture |
 | **Paramètres, Infos système** | réseau, son, affichage et effets, extinction automatique, lecture, région, widgets d'accueil, système |
 
