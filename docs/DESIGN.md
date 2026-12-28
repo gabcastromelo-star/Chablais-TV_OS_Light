@@ -43,7 +43,7 @@ directement en touches. `cog --platform=drm` reste sélectionnable dans
 - Cartes, menus et dialogues **opaques** (blanc, léger dégradé, liseré spéculaire) :
   lisibles sur n'importe quel fond et sans flou d'arrière-plan à calculer. Le flou
   (`backdrop-filter`) reste réservé à quelques éléments `.blur`, en effets Équilibrés.
-- **Effets** (Paramètres › Affichage) : Équilibrés, **Économie** (choisi
+- **Effets** (Paramètres › Affichage et lecture) : Équilibrés, **Économie** (choisi
   automatiquement sur ≤ 2 cœurs). En Économie : aucun flou, animations minimales et
   ombres courtes (mesuré sans GPU sur 1 cœur : 615 ms de rendu au lieu de 1 100 ms
   avec les grandes ombres floues), un seul contour de focus.

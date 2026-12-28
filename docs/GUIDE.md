@@ -37,14 +37,14 @@ Toutes les vidéos passent par le lecteur intégré de l'interface (pas de lecte
 immédiat, à la qualité choisie ci-dessous, avec l'image et le son téléchargés séparément puis
 synchronisés (le flux simple 360p sert de secours).
 
-**Qualité YouTube maximale** (Paramètres › Lecture) : 360p, 480p, **720p** (recommandé sur l'iMac 2007),
+**Qualité YouTube maximale** (Paramètres › Affichage et lecture) : 360p, 480p, **720p** (recommandé sur l'iMac 2007),
 1080p (peut saccader, souvent en 60 images/s) ou 1440p. La définition choisie est respectée ; à définition
 égale, la version à 30 images/s est préférée. Le 1440p n'existe chez YouTube qu'en VP9 : trop lourd pour un
 Core 2 Duo (et l'écran de l'iMac fait 1920×1200), il est prévu pour un ordinateur plus récent.
 
 Pendant la lecture : pause, avance et recul, **langue du son** (vidéos YouTube doublées), **sous-titres** au
 choix, **vitesse** de lecture. Retour ou Échap ferme le lecteur. L'aspect des sous-titres et leur langue se règlent
-dans Paramètres › Affichage. YouTube refuse souvent ses traductions automatiques : le lecteur le signale.
+dans Paramètres › Affichage et lecture. YouTube refuse souvent ses traductions automatiques : le lecteur le signale.
 
 ### Play RTS et RTP Play
 Interfaces natives : directs, à la une, émissions, thèmes, recherche, reprise. Les contenus protégés
@@ -60,7 +60,7 @@ Sites officiels plein écran dans **Google Chrome**, qui fournit le module de le
 Connectez-vous une fois (clavier du téléphone pratique) : la session est mémorisée.
 
 - **Ouvrir** : la fenêtre apparaît en ≈ 0,1 s, car Chrome reste prêt en arrière-plan (≈ 150 Mo de mémoire ;
-  désactivable dans **Paramètres › Lecture › Ouverture rapide**).
+  désactivable dans **Paramètres › Affichage et lecture › Ouverture rapide**).
 - **Revenir à Chablais** : touche Accueil (téléphone, clavier ou Apple Remote), ou amener la souris tout en haut
   à gauche puis « Quitter ».
 - Le gestionnaire de mots de passe de Chrome est désactivé : Chrome ne propose pas d'enregistrer vos mots de passe...
@@ -80,11 +80,11 @@ Changer d'onglet referme la sous-page ouverte (album, dossier). Copiez vos fichi
 ### Radio
 Onglets **Populaires**, **Favoris**, **Genres**, **Rechercher** (Radio Browser) et **Podcasts** :
 abonnements, classement et recherche (annuaire Apple Podcasts), épisodes lus depuis le flux RSS.
-Le pays des radios se règle dans **Paramètres › Lecture**.
+Le pays des radios se règle dans **Paramètres › Affichage et lecture**.
 
 ### TV
 Chaînes IPTV d'une liste M3U (par défaut celle d'iptv-org pour la France), modifiable dans
-**Paramètres › Lecture › Playlist TV**.
+**Paramètres › Affichage et lecture › Playlist TV**.
 
 ### Téléphone
 Deux onglets : **Projection** et **Télécommande** (voir les sections 4 et 5).
@@ -110,7 +110,7 @@ la croix même si elle est en mode pavé tactile.
   gros texte ; les liens se suivent à la télécommande. « Page d'origine » ouvre le vrai site en plein écran.
   La recherche passe par **SearXNG**, installé dans Chablais OS : il interroge DuckDuckGo, Yahoo et Google, puis
   s'arrête après un quart d'heure sans recherche. En secours facultatif, une clé gratuite de
-  [tavily.com](https://app.tavily.com) se saisit dans **Paramètres › Lecture › Recherche web du Navigateur**.
+  [tavily.com](https://app.tavily.com) se saisit dans **Paramètres › Affichage et lecture › Recherche web du Navigateur**.
 - **Infos système** : processeur, mémoire, carte graphique, réseau, versions.
 
 ## 4. Projection depuis un téléphone
@@ -170,9 +170,9 @@ clavier pendant qu'il est ouvert, accents morts compris (^ ¨ ´ `), et au clavi
 |---|---|
 | **Réseau** | état de la connexion et adresse IP, recopie AirPlay (activer / désactiver), réseaux Wi-Fi et connexion avec mot de passe |
 | **Son** | volume (plus fort, moins fort, muet) ; **sortie** (haut-parleurs, casque, HDMI, USB… selon l'ordinateur) ; **équilibre** gauche-droite et bouton *Centrer* ; **haut-parleurs** à activer ou désactiver un par un, avec un son d'essai de chaque côté. Les réglages sont retenus pour chaque sortie. Des haut-parleurs branchés sur le même canal (grave et aigu du côté gauche, par exemple) apparaissent comme un seul |
-| **Affichage** | résolution, effets visuels (Automatiques, Équilibrés, Économie), économiseur d'écran, **extinction automatique** |
+| **Affichage et lecture** | **écran** : résolution, effets visuels (Automatiques, Équilibrés, Économie), économiseur d'écran, **extinction automatique** ; **lecture vidéo** : qualité YouTube maximale, ouverture rapide de Netflix/Disney+ ; **sous-titres** ; **TV, radio et recherche** : playlist TV, pays des radios, recherche web |
 | **Personnalisation** | fond d'écran (Aurore, Prairie, Agrume, Lac, Brume), horloge 24 h, navigation Apple Remote |
-| **Lecture** | lecteur vidéo, haute qualité du lecteur intégré, ouverture rapide de Netflix/Disney+, qualité YouTube maximale, playlist TV, pays des radios |
+| **Clavier** | disposition du clavier physique (suisse, français, allemand, portugais, anglais…, Mac ou PC), répétition des touches, disposition du clavier à l'écran (QWERTZ, AZERTY, QWERTY), essai |
 | **Région & heure** | ville de la météo, horloges du monde, nom de l'appareil |
 | **Accueil** | applications (affichées, ordre), widgets (affichés, position, ordre) |
 | **Système** | installer sur le disque (depuis la clé), infos système, mettre à jour le moteur YouTube, réinitialiser la télécommande, alimentation |
@@ -186,7 +186,7 @@ au lieu des grandes ombres floues, un seul contour orange autour de l'élément 
   sur le disque, puis éteint complètement l'iMac (ventilateurs et disque arrêtés).
 - On le rallume avec le **bouton d'alimentation** : la TV revient toujours sur l'**accueil**, plus vite qu'après un
   démarrage complet. La connexion Internet revient quelques secondes après.
-- **Extinction automatique** (Paramètres › Affichage) : après 30 min à 4 h sans activité, sauf pendant une lecture.
+- **Extinction automatique** (Paramètres › Affichage et lecture) : après 30 min à 4 h sans activité, sauf pendant une lecture.
 - **Redémarrer** (Alimentation) fait un démarrage complet, comme après une mise à jour.
 - **Infos système** affiche la durée du dernier démarrage complet et du dernier rallumage, comptée depuis le menu de
   démarrage.

@@ -4,7 +4,7 @@ import { h, $ } from './dom.js';
 import { icon, LOGO, wicon } from './icons.js';
 import { api, bus, send } from './api.js';
 import { pushLayer, popLayer, handle, focus, focused, top, keyState } from './nav.js';
-import { showVolume, toast, modal, powerMenu } from './ui.js';
+import { showVolume, toast, modal, powerMenu, setKeyboard } from './ui.js';
 import { audio } from './audio.js';
 
 const registry = new Map();
@@ -157,6 +157,7 @@ export const os = {
 
   applyConfig(cfg) {
     this.config = cfg;
+    setKeyboard(cfg.keyboard);
     const root = document.documentElement;
     root.classList.remove('fx-balanced', 'fx-eco');
     root.classList.add('fx-' + effectsLevel(cfg.effects));

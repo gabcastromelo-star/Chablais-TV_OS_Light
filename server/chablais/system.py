@@ -37,6 +37,14 @@ async def run(*cmd: str, timeout: float = 15, env: dict | None = None) -> tuple[
         return 127, str(exc)
 
 
+# clavier physique : disposition et variante de X
+KEYBOARDS = {"ch-fr-mac": ("ch", "fr_mac"), "ch-fr": ("ch", "fr"), "ch-de": ("ch", ""), "fr-mac": ("fr", "mac"),
+             "fr": ("fr", ""), "de": ("de", ""), "pt": ("pt", ""), "es": ("es", ""), "it": ("it", ""),
+             "gb": ("gb", ""), "us": ("us", "")}
+# touche maintenue : délai avant la répétition (ms), puis répétitions par seconde
+KEY_REPEAT = {"fast": ("250", "40"), "normal": ("500", "30"), "slow": ("900", "12")}
+
+
 GPU_VENDORS = {"0x1002": "AMD/ATI", "0x10de": "NVIDIA", "0x8086": "Intel", "0x15ad": "VMware", "0x80ee": "VirtualBox",
                "0x1234": "QEMU", "0x1af4": "Virtio"}
 GPU_MODELS = {("0x1002", "0x9583"): "Radeon HD 2600 XT", ("0x1002", "0x9588"): "Radeon HD 2600 XT",
@@ -74,6 +82,7 @@ class BaseSystem:
     async def wifi_connect(self, ssid: str, password: str | None) -> dict: ...
     async def display_modes(self) -> dict: ...
     async def set_display_mode(self, mode: str) -> dict: ...
+    async def set_keyboard(self, kb: dict) -> bool: ...
     async def power(self, action: str) -> dict: ...
 
 
@@ -235,6 +244,18 @@ class LinuxSystem(BaseSystem):
                               env={"DISPLAY": self._display})
         return {"ok": code == 0, "message": out.strip()}
 
+    async def set_keyboard(self, kb: dict) -> bool:
+        layout, variant = KEYBOARDS.get(kb.get("layout"), KEYBOARDS["ch-fr-mac"])
+        env = {"DISPLAY": self._display}
+        code, _ = await run("setxkbmap", "-model", "pc105", "-layout", layout, "-variant", variant, env=env)
+        rate = KEY_REPEAT.get(kb.get("repeat"))
+        if kb.get("repeat") == "off":
+            await run("xset", "r", "off", env=env)
+        else:
+            await run("xset", "r", "on", env=env)
+            await run("xset", "r", "rate", *(rate or KEY_REPEAT["normal"]), env=env)
+        return code == 0
+
     async def power(self, action: str) -> dict:
         # « Éteindre » : sur le disque installé, l'accueil est gardé sur le disque (hibernation) pour
         # se rallumer vite ; l'iMac est vraiment éteint et la carte graphique repart comme au
@@ -322,6 +343,9 @@ class MockSystem(BaseSystem):
     async def set_display_mode(self, mode: str) -> dict:
         self.mode = mode
         return {"ok": True, "message": f"Résolution {mode} (simulation)"}
+
+    async def set_keyboard(self, kb: dict) -> bool:
+        return True
 
     async def power(self, action: str) -> dict:
         return {"ok": True, "message": f"Action « {action} » simulée", "simulated": True}

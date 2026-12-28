@@ -3,8 +3,8 @@ import { h } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { api, bus } from '../core/api.js';
 import { os } from '../core/os.js';
-import { spinner, toast, modal, toggleRow, choose, confirm, openKeyboard, powerMenu, button } from '../core/ui.js';
-import { focus } from '../core/nav.js';
+import { spinner, toast, modal, toggleRow, choose, confirm, openKeyboard, powerMenu, button, KEYBOARDS } from '../core/ui.js';
+import { focus, focused } from '../core/nav.js';
 import { WIDGETS, homeWidgets, homeApps } from '../home.js';
 
 const WALLPAPERS = [['aurore', 'Aurore', 'Vert et orange, l\'original'], ['prairie', 'Prairie', 'Verts tendres et soleil'], ['agrume', 'Agrume', 'Orange vitaminé'], ['lac', 'Lac', 'Bleu-vert du Léman'], ['brume', 'Brume', 'Discret et lumineux']];
@@ -118,8 +118,8 @@ os.register({
   tile: 'linear-gradient(140deg,#a7b6ad 0%,#7d8f85 50%,#56675e 100%)', shadow: 'rgba(70,90,80,.28)',
   create(ctx) {
     const sections = [
-      ['network', 'Réseau', 'wifi'], ['sound', 'Son', 'volume'], ['display', 'Affichage', 'display'],
-      ['look', 'Personnalisation', 'palette'], ['playback', 'Lecture', 'play'], ['region', 'Région & heure', 'globe'],
+      ['network', 'Réseau', 'wifi'], ['sound', 'Son', 'volume'], ['display', 'Affichage et lecture', 'display'],
+      ['look', 'Personnalisation', 'palette'], ['keyboard', 'Clavier', 'keyboard'], ['region', 'Région & heure', 'globe'],
       ['home', 'Accueil', 'home'], ['system', 'Système', 'chip'],
     ];
     let cur = 'network';
@@ -129,13 +129,15 @@ os.register({
     const renderNav = () => nav.replaceChildren(...sections.map(([id, label, ico]) => h('button.set-link.f' + (id === cur ? '.selected' : ''), { onclick: () => select(id, true) }, h('span', { html: icon(ico), style: { display: 'contents' } }), label)));
     let selTok = 0;
     const select = (id, moveFocus) => {
+      // même page relue après un réglage : on garde l'affichage et la ligne choisie
+      const row = id === cur && !moveFocus ? [...panel.querySelectorAll('.f')].indexOf(focused()) : -1;
       cur = id; renderNav();
-      panel.replaceChildren(spinner());
+      if (row < 0) panel.replaceChildren(spinner());
       const tok = ++selTok;           // une section plus lente (Réseau) ne doit pas écraser celle demandée ensuite
       Promise.resolve(builders[id]()).then((content) => {
         if (tok !== selTok) return;
         panel.replaceChildren(h('h2.set-title', { text: sections.find((s) => s[0] === id)[1] }), content);
-        if (moveFocus) { const f = panel.querySelector('.f'); f && focus(f); }
+        if (moveFocus || row >= 0) { const f = panel.querySelectorAll('.f')[Math.max(0, row)]; f && focus(f); }
       });
     };
     const save = (patch, msg) => os.saveConfig(patch).then(() => msg && toast(msg));
@@ -235,7 +237,7 @@ os.register({
         return col;
       },
       async display() {
-        const m = await api.get('/api/display/modes').catch(() => ({ modes: [], current: null }));
+        const [m, { set: key, local }] = await Promise.all([api.get('/api/display/modes').catch(() => ({ modes: [], current: null })), api.get('/api/browser/key').catch(() => ({}))]);
         const subs = h('div.list', { 'data-group': '' });
         const drawSubs = () => subs.replaceChildren(...Object.entries(SUBS).map(([key, [title, ico, opts]], i) => {
           const cur = os.config.subtitles?.[key];
@@ -246,7 +248,7 @@ os.register({
           });
         }));
         drawSubs();
-        return h('div', {}, h('div.list', {},
+        return h('div', {}, h('div.section', { text: 'Écran' }), h('div.list', {},
           item('display', 'Résolution', m.current || 'Inconnue', null, async () => {
             const pick = await choose('Résolution', m.modes.map((x) => ({ value: x, label: x.replace('x', ' × '), sub: x === '1920x1200' ? 'Native (iMac 24")' : x === '1680x1050' ? 'Native (iMac 20")' : '' })), { current: m.current });
             if (pick) { const r = await api.post('/api/display/mode', { mode: pick }); toast(r.message || 'Résolution modifiée'); select('display'); }
@@ -264,7 +266,35 @@ os.register({
             if (pick != null) { await save({ sleep_minutes: pick }); select('display'); }
           })),
           h('div.section', { text: 'Sous-titres' }),
-          h('div.sub-preview', {}, h('span', { text: 'Voici un exemple de sous-titre' })), subs);
+          h('div.sub-preview', {}, h('span', { text: 'Voici un exemple de sous-titre' })), subs,
+          h('div.section', { text: 'Lecture vidéo' }),
+          h('div.list', {},
+          item('hd', 'Qualité YouTube maximale', os.config.video_quality + 'p', null, async () => {
+            const pick = await choose('Qualité maximale', [360, 480, 720, 1080, 1440].map((q) => ({ value: q, label: q + 'p', sub: q === 720 ? 'Recommandé pour le Core 2 Duo' : q === 1080 ? 'Peut saccader sur l\'iMac 2007 (souvent 60 images/s)' : q === 1440 ? 'VP9 seulement : trop lourd pour l\'iMac 2007, pour un ordinateur plus récent' : '' })), { current: os.config.video_quality });
+            if (pick) { await save({ video_quality: pick }); select('display'); }
+          }),
+          item('external', 'Ouverture rapide de Netflix, Disney+…', os.config.browser_warm === false ? 'Désactivée : Google Chrome démarre à chaque ouverture'
+            : 'Google Chrome reste prêt en arrière-plan (environ 150 Mo de mémoire)', h('div.toggle' + (os.config.browser_warm === false ? '' : '.on')),
+            async () => { await save({ browser_warm: os.config.browser_warm === false }); select('display'); })),
+          h('div.section', { text: 'TV, radio et recherche' }),
+          h('div.list', {},
+          item('tv', 'Playlist TV (M3U)', os.config.iptv_playlist, null, () => {
+            const input = h('input', { value: os.config.iptv_playlist });
+            openKeyboard(input, { label: 'URL M3U', onSubmit: async (v) => { if (v) { await save({ iptv_playlist: v }, 'Playlist enregistrée'); select('display'); } } });
+          }),
+          item('search', 'Recherche web du Navigateur', `${local ? 'Moteur intégré SearXNG' : 'Moteur intégré absent'} · ${key ? 'secours Tavily actif' : 'secours facultatif : clé gratuite de tavily.com'}`, null, async () => {
+            if (key && !(await confirm('Remplacer la clé ?', 'La clé enregistrée sera remplacée par celle que vous saisissez.'))) return;
+            openKeyboard(h('input'), { label: 'Clé Tavily', onSubmit: async (v) => {
+              if (!v) return;
+              const r = await api.post('/api/browser/key', { key: v }).catch((e) => ({ message: e.message }));
+              toast(r.ok ? 'Clé enregistrée : la recherche web est active' : r.message, { ico: r.ok ? 'check' : 'info' });
+              if (r.ok) select('display');
+            } });
+          }),
+          item('radio', 'Pays des radios', os.config.radio_country, null, async () => {
+            const pick = await choose('Pays des radios', [['FR', 'France'], ['CH', 'Suisse'], ['BE', 'Belgique'], ['CA', 'Canada'], ['PT', 'Portugal'], ['GB', 'Royaume-Uni'], ['US', 'États-Unis']].map(([value, label]) => ({ value, label })), { current: os.config.radio_country });
+            if (pick) { await save({ radio_country: pick }); select('display'); }
+          })));
       },
       look() {
         return h('div', {},
@@ -275,33 +305,25 @@ os.register({
           h('div.list', {}, toggleRow({ title: 'Horloge 24 heures', ico: 'clock', value: os.config.clock_24h, onChange: (v) => save({ clock_24h: v }) }),
             toggleRow({ title: 'Navigation Apple Remote', sub: 'Dans les menus : + / − = ↑ ↓, ◀◀ ▶▶ = ← →, ▶‖ = OK, Menu = retour', ico: 'remote', value: os.config.apple_remote_nav ?? !os.state.dev, onChange: (v) => save({ apple_remote_nav: v }) })));
       },
-      async playback() {
-        const { set: key, local } = await api.get('/api/browser/key').catch(() => ({}));
-        return h('div.list', {},
-          item('external', 'Ouverture rapide de Netflix, Disney+…', os.config.browser_warm === false ? 'Désactivée : Google Chrome démarre à chaque ouverture'
-            : 'Google Chrome reste prêt en arrière-plan (environ 150 Mo de mémoire)', h('div.toggle' + (os.config.browser_warm === false ? '' : '.on')),
-            async () => { await save({ browser_warm: os.config.browser_warm === false }); select('playback'); }),
-          item('hd', 'Qualité YouTube maximale', os.config.video_quality + 'p', null, async () => {
-            const pick = await choose('Qualité maximale', [360, 480, 720, 1080, 1440].map((q) => ({ value: q, label: q + 'p', sub: q === 720 ? 'Recommandé pour le Core 2 Duo' : q === 1080 ? 'Peut saccader sur l\'iMac 2007 (souvent 60 images/s)' : q === 1440 ? 'VP9 seulement : trop lourd pour l\'iMac 2007, pour un ordinateur plus récent' : '' })), { current: os.config.video_quality });
-            if (pick) { await save({ video_quality: pick }); select('playback'); }
-          }),
-          item('tv', 'Playlist TV (M3U)', os.config.iptv_playlist, null, () => {
-            const input = h('input', { value: os.config.iptv_playlist });
-            openKeyboard(input, { label: 'URL M3U', onSubmit: async (v) => { if (v) { await save({ iptv_playlist: v }, 'Playlist enregistrée'); select('playback'); } } });
-          }),
-          item('search', 'Recherche web du Navigateur', `${local ? 'Moteur intégré SearXNG' : 'Moteur intégré absent'} · ${key ? 'secours Tavily actif' : 'secours facultatif : clé gratuite de tavily.com'}`, null, async () => {
-            if (key && !(await confirm('Remplacer la clé ?', 'La clé enregistrée sera remplacée par celle que vous saisissez.'))) return;
-            openKeyboard(h('input'), { label: 'Clé Tavily', onSubmit: async (v) => {
-              if (!v) return;
-              const r = await api.post('/api/browser/key', { key: v }).catch((e) => ({ message: e.message }));
-              toast(r.ok ? 'Clé enregistrée : la recherche web est active' : r.message, { ico: r.ok ? 'check' : 'info' });
-              if (r.ok) select('playback');
-            } });
-          }),
-          item('radio', 'Pays des radios', os.config.radio_country, null, async () => {
-            const pick = await choose('Pays des radios', [['FR', 'France'], ['CH', 'Suisse'], ['BE', 'Belgique'], ['CA', 'Canada'], ['PT', 'Portugal'], ['GB', 'Royaume-Uni'], ['US', 'États-Unis']].map(([value, label]) => ({ value, label })), { current: os.config.radio_country });
-            if (pick) { await save({ radio_country: pick }); select('playback'); }
-          }));
+      keyboard() {
+        const k = os.config.keyboard, name = KEYBOARDS[k.layout]?.[0];
+        const pick = async (title, field, opts) => {
+          const v = await choose(title, opts.map(([value, label, sub]) => ({ value, label, sub })), { current: k[field] });
+          if (v) { await save({ keyboard: { [field]: v } }); select('keyboard'); }
+        };
+        const label = (opts, v) => opts.find((o) => o[0] === v)?.[1];
+        const auto = { qwertz: 'QWERTZ', azerty: 'AZERTY', qwerty: 'QWERTY' }[KEYBOARDS[k.layout]?.[1]];
+        const screens = [['auto', 'Automatique', `Comme le clavier physique : ${auto}`], ['qwertz', 'QWERTZ', 'Suisse'], ['azerty', 'AZERTY', 'Français'], ['qwerty', 'QWERTY', 'International, avec ã et õ']];
+        const repeats = [['fast', 'Rapide'], ['normal', 'Normale'], ['slow', 'Lente', 'Laisse plus de temps avant de répéter'], ['off', 'Désactivée', 'Une touche maintenue ne compte qu\'une fois']];
+        return h('div', {},
+          h('div.section', { text: 'Clavier physique' }),
+          h('div.list', {},
+            item('keyboard', 'Disposition', name, null, () => pick('Disposition du clavier', 'layout', Object.entries(KEYBOARDS).map(([id, [n]]) => [id, n]))),
+            item('refresh', 'Répétition des touches', label(repeats, k.repeat), null, () => pick('Répétition des touches', 'repeat', repeats))),
+          h('div.section', { text: 'Clavier à l\'écran' }),
+          h('div.list', {},
+            item('tv', 'Disposition à l\'écran', k.screen === 'auto' ? `Automatique (${auto})` : label(screens, k.screen), null, () => pick('Clavier à l\'écran', 'screen', screens)),
+            item('check', 'Essayer', 'Tapez avec le clavier physique ou à l\'écran', null, () => openKeyboard(h('input'), { label: 'Essai' }))));
       },
       region() {
         return h('div.list', {},

@@ -97,27 +97,47 @@ export function choose(title, options, { current } = {}) {
 }
 
 // ------------------------------------------------------------------ clavier virtuel
-// Suisse romand (QWERTZ CH-FR) : è é à à leur place, ü ö ä en majuscules comme sur le clavier
+// clavier à l'écran : quatre rangées de 12 touches, en minuscules puis en majuscules
+const DIGITS = ['1234567890\'?', '+"*%&()=$!_:'];
 const ROWS = {
-  lower: ['1234567890\'?', 'qwertzuiopè@', 'asdfghjkléà.', 'yxcvbnm,-êç/'],
-  upper: ['+"*%&()=$!_:', 'QWERTZUIOPü#', 'ASDFGHJKLöä,', 'YXCVBNM;ÉÈÀ€'],
+  // suisse romand : è é à à leur place, ü ö ä en majuscules comme sur le clavier
+  qwertz: [['qwertzuiopè@', 'asdfghjkléà.', 'yxcvbnm,-êç/'], ['QWERTZUIOPü#', 'ASDFGHJKLöä,', 'YXCVBNM;ÉÈÀ€']],
+  azerty: [['azertyuiopè@', 'qsdfghjklmé.', 'wxcvbn,-àêç/'], ['AZERTYUIOPÈ#', 'QSDFGHJKLMÉ,', 'WXCVBN;ùîôÀ€']],
+  qwerty: [['qwertyuiopè@', 'asdfghjkléà.', 'zxcvbnm,-êç/'], ['QWERTYUIOPã#', 'ASDFGHJKLõá,', 'ZXCVBNM;ÉóÇ€']],
 };
-// touches mortes du clavier physique suisse romand (^ ` ¨ ´ puis la voyelle)
-const DEAD = {
-  '^': { a: 'â', e: 'ê', i: 'î', o: 'ô', u: 'û', A: 'Â', E: 'Ê', I: 'Î', O: 'Ô', U: 'Û' },
-  '`': { a: 'à', e: 'è', i: 'ì', o: 'ò', u: 'ù', A: 'À', E: 'È', I: 'Ì', O: 'Ò', U: 'Ù' },
-  '¨': { a: 'ä', e: 'ë', i: 'ï', o: 'ö', u: 'ü', y: 'ÿ', A: 'Ä', E: 'Ë', I: 'Ï', O: 'Ö', U: 'Ü' },
-  '´': { a: 'á', e: 'é', i: 'í', o: 'ó', u: 'ú', A: 'Á', E: 'É', I: 'Í', O: 'Ó', U: 'Ú' },
+// Claviers physiques : nom, clavier à l'écran correspondant, et touches mortes d'après leur position
+// (seule, avec Maj, avec Alt Gr, avec les deux), car « Dead » ne dit pas de quel accent il s'agit.
+const CH = { Minus: '  ´', Equal: '^`~', BracketRight: '¨', Semicolon: '  ´' };
+export const KEYBOARDS = {
+  'ch-fr-mac': ['Suisse romand (Mac)', 'qwertz', { Equal: '^`´', BracketRight: '¨', KeyN: '  ~' }],
+  'ch-fr': ['Suisse romand (PC)', 'qwertz', CH],
+  'ch-de': ['Suisse allemand', 'qwertz', CH],
+  'fr-mac': ['Français AZERTY (Mac)', 'azerty', { BracketLeft: '^¨', Backslash: '`', KeyN: '  ~', Digit1: '   ´' }],
+  fr: ['Français AZERTY (PC)', 'azerty', { BracketLeft: '^¨¨', Quote: '  ^', Backslash: '  `', KeyM: '  ´' }],
+  de: ['Allemand', 'qwertz', { Equal: '´`', BracketLeft: '  ¨', Quote: '  ^', Backquote: '^' }],
+  pt: ['Portugais', 'qwerty', { BracketLeft: '  ¨', BracketRight: '´`~', Semicolon: '  ´', Quote: '  ^', Backslash: '~^`' }],
+  es: ['Espagnol', 'qwerty', { BracketLeft: '`^', Semicolon: '  ~', Quote: '´¨' }],
+  it: ['Italien', 'qwerty', { Digit3: '   ~', Equal: '   ^', Backslash: '  `', Comma: '  ´', Period: '   ¨' }],
+  gb: ['Anglais (Royaume-Uni)', 'qwerty', { BracketLeft: '  ¨', BracketRight: '  ~', Semicolon: '  ´', Quote: '  ^', Backslash: '  `' }],
+  us: ['Anglais (États-Unis)', 'qwerty', {}],
 };
-function deadChar(e) {
-  // la touche morte ne dit pas laquelle : on la déduit de sa position (clavier CH)
-  if (e.code === 'Equal') return e.altKey || e.getModifierState?.('AltGraph') ? '´' : e.shiftKey ? '`' : '^';
-  if (e.code === 'BracketRight') return '¨';
-  return null;
+let kbd = {};
+export const setKeyboard = (k) => { kbd = k || {}; };
+const layout = () => KEYBOARDS[kbd.layout] || KEYBOARDS['ch-fr-mac'];
+const ACCENT = { '^': '\u0302', '`': '\u0300', '¨': '\u0308', '´': '\u0301', '~': '\u0303' };
+export function deadChar(e) {
+  const c = layout()[2][e.code]?.[(e.shiftKey ? 1 : 0) + (e.getModifierState?.('AltGraph') || e.altKey ? 2 : 0)];
+  return c && c !== ' ' ? c : null;
+}
+export function accented(dead, ch) {
+  if (ch === ' ') return dead;
+  const r = (ch + ACCENT[dead]).normalize('NFC');
+  return r.length === 1 ? r : dead + ch;
 }
 
 export function openKeyboard(input, { label, onSubmit, suggest } = {}) {
-  let mode = 'lower';
+  let upper = 0;
+  const rows = ROWS[kbd.screen] || ROWS[layout()[1]];
   const val = h('div.val', { text: input.value });
   const sugBox = h('div.suggest', { 'data-group': '' });
   const keys = h('div.keys', { 'data-group': '' });
@@ -134,9 +154,9 @@ export function openKeyboard(input, { label, onSubmit, suggest } = {}) {
   };
   const build = () => {
     keys.replaceChildren();
-    for (const row of ROWS[mode]) for (const ch of row) keys.append(h('button.key.f', { onclick: () => setVal(input.value + ch) }, ch));
+    for (const row of [DIGITS[upper], ...rows[upper]]) for (const ch of row) keys.append(h('button.key.f', { onclick: () => setVal(input.value + ch) }, ch));
     keys.append(
-      h('button.key.f.mod.w2', { onclick: () => { mode = mode === 'lower' ? 'upper' : 'lower'; build(); } , html: icon('shift') }),
+      h('button.key.f.mod.w2', { onclick: () => { upper = 1 - upper; build(); } , html: icon('shift') }),
       h('button.key.f.w4', { onclick: () => setVal(input.value + ' '), html: icon('space') }),
       h('button.key.f.mod.w2', { onclick: () => setVal(input.value.slice(0, -1)), html: icon('backspace') }),
       h('button.key.f.mod.w2', { onclick: () => setVal(''), text: 'Effacer' }),
@@ -166,7 +186,7 @@ export function openKeyboard(input, { label, onSubmit, suggest } = {}) {
     if (e.key === 'Dead') { dead = deadChar(e); e.preventDefault(); e.stopImmediatePropagation(); return; }
     if (e.key.length === 1) {
       ch = e.key;
-      if (dead) { ch = DEAD[dead]?.[ch] || (ch === ' ' ? dead : dead + ch); dead = null; }
+      if (dead) { ch = accented(dead, ch); dead = null; }
     } else if (e.key === 'Backspace' && input.value) {
       setVal(input.value.slice(0, -1));
     } else if (e.key === 'Delete') {

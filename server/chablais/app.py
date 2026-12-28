@@ -116,7 +116,12 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
             # Échap / Menu / clic droit pendant une recopie AirPlay : on la coupe
             await airplay.disconnect()
 
-    media_keys = MediaKeys(on_media_key, dev)
+    async def apply_keyboard(wait: float = 0):
+        await asyncio.sleep(wait)
+        await system.set_keyboard(cfg.data["keyboard"])
+
+    # un clavier branché plus tard prend la disposition par défaut de X : on remet celle choisie
+    media_keys = MediaKeys(on_media_key, dev, lambda: apply_keyboard(2))
 
     async def on_airplay(st):
         await hub.broadcast({"type": "cast", "airplay": st})
@@ -294,6 +299,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     async def api_shell_ready(req):
         first = not state["shell_ready"]
         state["shell_ready"] = time.time()
+        asyncio.create_task(apply_keyboard())
         if first and boot_times.pending:
             boot_times.shown()
         return J({"ok": True})
@@ -313,6 +319,8 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
             await hub.broadcast({"type": "remote_config", "config": {**cfg.data["remote"], **patch["remote"]}})
         data = cfg.update(patch)
         await hub.broadcast({"type": "config", "config": data})
+        if "keyboard" in patch:
+            await apply_keyboard()
         if "browser_warm" in patch:
             browser.keep_warm = bool(patch["browser_warm"])
             if patch["browser_warm"]:

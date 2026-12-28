@@ -21,6 +21,8 @@ DEFAULTS: dict = {
     # auto : auto (selon la vidéo) | off | code de langue ; size : small | normal | large | xl ;
     # color : white | yellow ; back : none | soft | solid
     "subtitles": {"auto": "off", "size": "large", "color": "white", "back": "none"},
+    # layout : voir KEYBOARDS (system.py) ; repeat : fast | normal | slow | off ; screen : auto | qwertz | azerty | qwerty
+    "keyboard": {"layout": "ch-fr-mac", "repeat": "normal", "screen": "auto"},
     "screensaver_minutes": 10,
     "airplay": True,                # récepteur AirPlay (recopie d'écran iPhone/iPad/Mac)
     "browser_warm": True,

@@ -63,8 +63,9 @@ def _media_devices() -> dict[str, bool]:
 
 
 class MediaKeys:
-    def __init__(self, on_key, dev: bool):
+    def __init__(self, on_key, dev: bool, on_new=None):
         self.on_key = on_key            # coroutine(nom) : volup, voldown, mute, back
+        self.on_new = on_new            # coroutine() : un périphérique vient d'être branché
         self.enabled = os.name == "posix" and not dev
         self.open: dict[str, int] = {}
         self.volume: dict[str, bool] = {}
@@ -93,6 +94,8 @@ class MediaKeys:
             except OSError:
                 now = frozenset()
             if now != seen:
+                if self.on_new and seen is not None and now - seen:
+                    asyncio.create_task(self.on_new())
                 seen = now
                 for path, volume in _media_devices().items():
                     self.volume[path] = volume

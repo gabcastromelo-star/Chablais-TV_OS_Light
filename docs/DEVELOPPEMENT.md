@@ -123,7 +123,7 @@ Il n'y a pas encore de suite de tests automatiques. Avant de proposer une modifi
 1. vérifiez la syntaxe (`pyflakes`, `node --check`, `bash -n`) ;
 2. testez en mode dev, **au clavier uniquement**, l'écran modifié et le retour à l'accueil ;
 3. testez la télécommande du téléphone si la modification la concerne ;
-4. passez en effets **Économie** (Paramètres › Affichage) pour vérifier le rendu de l'iMac ;
+4. passez en effets **Économie** (Paramètres › Affichage et lecture) pour vérifier le rendu de l'iMac ;
 5. pour ce qui touche le système (installateur, systemd, AirPlay), construisez l'ISO et testez dans
    VirtualBox (`build/vm/create-vm.ps1`) ou sur le matériel.
 

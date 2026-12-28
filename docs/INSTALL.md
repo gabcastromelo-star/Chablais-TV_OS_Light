@@ -61,7 +61,7 @@ double démarrage macOS / Chablais OS.
 | Élément | État | Remarque |
 |---|---|---|
 | Radeon HD 2600 Pro | ✔ pilote `radeon` (KMS) + Mesa r600 | `firmware-amd-graphics` indispensable, sinon écran noir ou 1024×768 |
-| Résolution native | ✔ 1680×1050 (20") / 1920×1200 (24") | forcer dans `/etc/chablais/kiosk.conf` (`MODE=`) ou Paramètres → Affichage |
+| Résolution native | ✔ 1680×1050 (20") / 1920×1200 (24") | forcer dans `/etc/chablais/kiosk.conf` (`MODE=`) ou Paramètres → Affichage et lecture |
 | Wi-Fi Atheros AR5418 | ✔ `ath9k` | réglage dans Paramètres → Réseau ou depuis la télécommande |
 | Son ALC885 | ✔ `snd-hda-intel` | si muet : `/etc/modprobe.d/chablais-imac.conf`, décommenter `model=imac24` |
 | Apple Remote | ✔ module `appleir` | dans les menus : + / − = ↑ ↓, ◀◀ ▶▶ = ← →, ▶‖ = OK, Menu = retour ; en lecture : volume, avance, pause (Paramètres → Personnalisation → Navigation Apple Remote) |
