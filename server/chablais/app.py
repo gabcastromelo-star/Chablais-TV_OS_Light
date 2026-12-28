@@ -1036,7 +1036,8 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     async def ws_handler(req):
         ws = web.WebSocketResponse(heartbeat=20)
         await ws.prepare(req)
-        role = req.query.get("role", "shell")
+        # seule la TV peut se présenter comme l'interface
+        role = req.query.get("role", "shell") if is_local(req) else "remote"
         name = req.query.get("name") or req.headers.get("User-Agent", "")[:40]
         hub.peers[ws] = {"role": role, "name": name, "since": time.time()}
         await hub.send(ws, {"type": "hello", "role": role, "config": cfg.data, "shell": state["shell"],
@@ -1123,6 +1124,11 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     async def phone_guard(req, handler):
         # page de la télécommande et appairage : libres ; tout le reste demande le code
         p = req.path
+        # l'interface de la TV ne s'ouvre que sur la TV : un autre appareil qui tape son adresse, même
+        # relié, arrive sur la télécommande
+        if not is_local(req) and (".." in p or not (
+                p.startswith(("/remote", "/api/", "/assets/")) or p in ("/ws", "/js/core/icons.js"))):
+            raise web.HTTPFound("/remote/")
         if (p.startswith(("/remote", "/api/pair", "/assets/")) or p == "/js/core/icons.js") and p != "/api/pair/reset" or paired(req):
             return await handler(req)
         if p == "/ws":

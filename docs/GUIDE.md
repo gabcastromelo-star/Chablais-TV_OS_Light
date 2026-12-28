@@ -155,6 +155,7 @@ Contenu (sections réordonnables, personnalisables depuis le téléphone avec le
 
 ### Code d'accès
 - Chaque téléphone saisit le code **une seule fois** ; il reçoit ensuite un jeton durable.
+- L'interface de la TV ne s'ouvre que sur la TV : un autre appareil qui tape son adresse arrive sur la télécommande.
 - **Recopie AirPlay**, comme sur une Apple TV : quand un nouvel iPhone, iPad ou Mac se connecte, la TV
   affiche en grand un **code à 4 chiffres tiré au hasard pour cet appareil**. Une fois saisi, l'appareil est
   mémorisé et n'a plus de code à taper. La liste des appareils autorisés n'est jamais affichée ;
