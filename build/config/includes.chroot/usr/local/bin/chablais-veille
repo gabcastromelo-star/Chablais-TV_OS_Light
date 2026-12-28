@@ -43,6 +43,25 @@ ethernet_on() {
   rm -f "$CARTES"
 }
 
+dpms() { timeout 5 su chablais -s /bin/sh -c "DISPLAY=:0 xset dpms force $1" 2>/dev/null || true; }
+
+# Les anciennes puces Radeon (iMac 2007 à 2011) peuvent revenir de veille avec des couleurs fausses
+# (image rouge). Passer par une console vide puis revenir, et éteindre puis rallumer la sortie
+# écran, oblige le pilote à tout reprogrammer, table des couleurs comprise.
+PILOTE_FAUTIF=radeon
+ecran_on() {
+  for d in /sys/class/drm/card*/device/driver; do
+    [ "$(basename "$(readlink -f "$d")")" = "$PILOTE_FAUTIF" ] || continue
+    vt=$(cat /sys/class/tty/tty0/active 2>/dev/null); vt=${vt#tty}
+    timeout 5 chvt 12 || true
+    timeout 5 chvt "${vt:-1}" || true
+    dpms off; sleep 0.3
+    echo "écran $PILOTE_FAUTIF reprogrammé après la veille (console ${vt:-1})"
+    break
+  done
+  dpms on
+}
+
 case "$1" in
   pre)
     for dev in $(awk '/^(EHC|UHC|XHC|USB)[0-9]*[[:space:]].*\*disabled/{print $1}' /proc/acpi/wakeup 2>/dev/null); do
@@ -51,7 +70,7 @@ case "$1" in
     ethernet_off
     ;;
   post)
-    su chablais -s /bin/sh -c 'DISPLAY=:0 xset dpms force on' 2>/dev/null || true
+    ecran_on
     ethernet_on
     ;;
 esac
