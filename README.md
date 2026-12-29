@@ -91,8 +91,7 @@ simulé (volume, Wi-Fi, alimentation, bibliothèque de démonstration, assistant
 
 1. Gravez l'ISO sur une clé USB (balenaEtcher, ou Rufus en mode DD).
 2. Démarrez l'iMac en maintenant **Alt (⌥)**, choisissez « EFI Boot ».
-3. Dans le menu Chablais, prenez **« Installer Chablais OS sur ce Mac »** : l'assistant se pilote à la
-   télécommande. Sur une installation existante, il propose de **mettre à jour sans rien effacer**.
+3. Dans le menu Chablais, prenez **« Installer Chablais OS sur ce Mac »**
 
 ## Architecture
 
