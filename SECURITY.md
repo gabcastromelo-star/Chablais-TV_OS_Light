@@ -1,11 +1,5 @@
 # Politique de sécurité
 
-## Versions suivies
-
-| Version | Corrections de sécurité |
-|---|---|
-| 1.0.x | ✔ |
-
 
 ## Modèle de menace
 
@@ -22,8 +16,7 @@ Hors périmètre : un attaquant ayant un accès physique à l'iMac, ou un résea
 
 ## Recommandations
 
-- Changez le mot de passe du compte `chablais` (par défaut `chablais`) avant d'activer SSH : `passwd`.
 - Gardez le code d'accès activé, et utilisez « Nouveau code » si un appareil ne doit plus piloter la TV.
-- Mettez Debian à jour régulièrement : `sudo apt update && sudo apt upgrade`.
+- Mettez le système régulièrement à jour.
 
 Les détails techniques sont dans [docs/DESIGN.md](docs/DESIGN.md#sécurité).

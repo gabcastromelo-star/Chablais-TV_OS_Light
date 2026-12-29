@@ -71,10 +71,9 @@ double démarrage macOS / Chablais OS.
 | Recopie AirPlay | ✔ UxPlay 1.71.1 | décodage H.264 logiciel (`-avdec`), sortie X11 simple ; code demandé aux iPhone |
 
 Le lecteur intégré lit YouTube jusqu'à la qualité choisie (720p par défaut, 1080p et 1440p possibles).
-Le 1080p H.264 est jouable mais peut saccader ; le VP9 (seul format du 1440p) et l'AV1 sont trop lourds pour un
-Core 2 Duo : jusqu'en 1080p, seul le H.264 (avc1) est utilisé.
+Le 1080p H.264 est jouable, facilement ; 1440p commence sévèrement à ralentir.
 
-## 8. Utilisation quotidienne
+## 6. Utilisation quotidienne
 
 Le mode d'emploi complet est dans [GUIDE.md](GUIDE.md). L'essentiel :
 
@@ -85,40 +84,11 @@ Le mode d'emploi complet est dans [GUIDE.md](GUIDE.md). L'essentiel :
 - **Netflix, Disney+, Sunrise TV, Spotify** : au premier lancement, se connecter avec le clavier du téléphone.
   La session est conservée dans `~/.local/share/chablais/browser`. La touche Accueil ferme la fenêtre.
 - **Médias locaux** : copier dans `/home/chablais/Vidéos`, `Musique`, `Images`, ou brancher une clé USB.
-- **Mises à jour** : yt-dlp se met à jour chaque jour (timer systemd). Chablais OS : clé USB de la nouvelle
-  version › « Installer Chablais OS » › **Mettre à jour**. Debian : `sudo apt update && sudo apt upgrade`.
-- **Accès SSH** (désactivé par défaut) : `sudo systemctl enable --now ssh`. Changez d'abord le mot de passe du
-  compte `chablais` (`passwd`), qui vaut `chablais` par défaut.
-
-## VirtualBox
-
-Pour tester avant de toucher à l'iMac :
-
-```powershell
-.\build\vm\create-vm.ps1            # crée et démarre la VM avec la dernière ISO
-.\build\vm\create-vm.ps1 -Force     # la recrée
-.\build\vm\create-vm.ps1 -CpuCap 35 # ajuste le bridage CPU
-```
-
-| iMac mid-2007 | VM |
-|---|---|
-| Core 2 Duo T7300, 2 × 2 GHz | 2 vCPU, `cpu-execution-cap` 25 % (un cœur d'i5-12450HX ≈ 4 à 4,5× un cœur Merom) |
-| 4 Go DDR2 | 4096 Mo |
-| EFI 32 bits | `--firmware efi32` : démarre par `BOOTIA32.EFI`, exactement comme l'iMac |
-| Radeon HD 2600 Pro 256 Mo | VMSVGA 128 Mo + 3D |
-| SATA 7200 tr/min | AHCI, groupe de bande passante limité à 60 Mo/s |
-| Écran 1680×1050 | indication de mode 1680×1050 |
-| Wi-Fi | carte réseau en pont : la télécommande du téléphone fonctionne comme sur l'iMac |
-
-Limites : VirtualBox ne sait pas brider la carte graphique, la 3D de la VM reste plus rapide que la HD 2600,
-et le décodage vidéo matériel (UVD) n'existe pas dans la VM, où il est remplacé par du logiciel. La fluidité
-de l'interface est donc un peu optimiste et la lecture vidéo un peu pessimiste. Le bridage CPU s'ajuste avec
-`-CpuCap`. Pour un PC plus lent que l'i5-12450HX, montez-le (35–45).
+- **Mises à jour** : yt-dlp se met à jour chaque jour (timer systemd). Chablais OS + Debian: via le bouton de mise à jour.
 
 ## Dépannage
 
 | Symptôme | Solution |
 |---|---|
-| La clé n'apparaît pas au sélecteur Alt | recréer la clé en mode DD, essayer un autre port USB, attendre 10 s au sélecteur |
 | Interface lente | Paramètres → Personnalisation → Effets « Économie » (désactive flous et animations coûteuses) |
-| YouTube « Lecture impossible » | Paramètres → Système → « Mettre à jour le moteur YouTube » ; vérifier `deno --version` |
+| YouTube « Lecture impossible » | Paramètres → Système → « Mettre à jour le moteur YouTube » |

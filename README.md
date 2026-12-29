@@ -83,7 +83,7 @@ en veille, relancer l'interface, redémarrer ou éteindre. Le bouton d'alimentat
 
 ## Démarrage rapide
 
-### Essayer sous Windows, sans iMac (mode développement)
+### Essayer sous Windows (mode développement)
 
 ```powershell
 pip install -r server/requirements.txt
@@ -103,18 +103,6 @@ simulé (volume, Wi-Fi, alimentation, bibliothèque de démonstration, assistant
 
 Il faut aussi un processeur 64 bits (Intel ou AMD), une clé USB de 8 Go et une connexion Internet pendant
 l'installation, de préférence par câble.
-
-### Installer sur l'iMac
-
-1. Téléchargez l'image ISO de la [**dernière version**](https://github.com/gabcastromelo-star/Chablais-TV_OS_Light/releases/latest) et gravez-la sur une clé USB (balenaEtcher, ou Rufus en mode DD).
-2. Démarrez l'iMac en maintenant **Alt (⌥)**, choisissez « EFI Boot ».
-3. Dans le menu Chablais, prenez **« Installer Chablais OS »**
-
-### Mettre à jour
-
-**Paramètres › Système › « Mettre à jour le système »** : la TV télécharge la nouvelle version, l'installe et
-redémarre. Si le noyau ou le démarrage change, elle propose la mise à jour complète (environ 800 Mo), toujours sans
-clé USB. Depuis une version antérieure à la 0.8, utilisez une fois la clé USB et choisissez « Mettre à jour ».
 
 ## Architecture
 
