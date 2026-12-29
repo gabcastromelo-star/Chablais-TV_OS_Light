@@ -104,7 +104,7 @@ simulé (volume, Wi-Fi, alimentation, bibliothèque de démonstration, assistant
 Il faut aussi un processeur 64 bits (Intel ou AMD), une clé USB de 8 Go et une connexion Internet pendant
 l'installation, de préférence par câble.
 
-### Installer sur l'iMac
+### Installer sur iMac
 
 1. Téléchargez l'image ISO de la [**dernière version**](https://github.com/gabcastromelo-star/Chablais-TV_OS_Light/releases/latest) et gravez-la sur une clé USB (balenaEtcher, ou Rufus en mode DD).
 2. Démarrez l'iMac en maintenant **Alt (⌥)**, choisissez « EFI Boot ».
