@@ -1,2 +1,2 @@
 """Chablais OS — embedded server."""
-__version__ = "0.8.7-beta"
+__version__ = "1.0.0"
