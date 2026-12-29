@@ -1,37 +1,45 @@
 # Guide d'utilisation de Chablais OS
 
-Ce guide décrit l'usage quotidien de la TV. Pour l'installation sur l'iMac, voir [INSTALL.md](INSTALL.md) ;
-pour l'architecture, [DESIGN.md](DESIGN.md).
+Ce guide décrit l'usage quotidien de la TV, pour la version 1.0.0. Il existe aussi [en PDF](GUIDE.pdf), à imprimer ou à
+garder sur le téléphone. Pour l'installation, voir [INSTALL.md](INSTALL.md) ; pour l'architecture, [DESIGN.md](DESIGN.md).
 
 ## 1. Piloter la TV
 
-Trois façons de piloter, utilisables en même temps :
+Plusieurs façons de piloter, utilisables en même temps :
 
 | | Naviguer | OK | Retour | Accueil | Lecture / pause |
 |---|---|---|---|---|---|
 | **Clavier** | flèches | Entrée | Échap | Origine ou F1 | Espace |
-| **Clavier/Souris** | souris + taper au clavier | Entrée | Échap | Origine ou F1 | Espace |
+| **Souris** | pointer, molette | clic | — | logo en haut à gauche | boutons du lecteur |
 | **Apple Remote** (dans les menus) | + / − = ↑ ↓, ◀◀ ▶▶ = ← → | ▶‖ | Menu | — | ▶‖ (pendant une lecture) |
 | **Téléphone** | croix ou pavé tactile | OK | ⟲ | ⌂ | ▶‖ |
 
-- La **souris** et le **pavé tactile du Mac** marchent aussi : pointer, cliquer, molette (une rangée horizontale
-  défile de gauche à droite quand le pointeur est dessus).
+- Le **pavé tactile** d'un ordinateur portable marche comme une souris. La molette fait défiler une rangée horizontale
+  de gauche à droite quand le pointeur est dessus.
+- La touche **Suppr** (⌫) sert seulement à effacer du texte : elle ne revient pas en arrière.
 - Les **touches de volume** du clavier (y compris celles du clavier Apple) règlent le son de la TV.
 - La navigation Apple Remote se désactive dans **Paramètres › Personnalisation › Navigation Apple Remote**.
 
 ## 2. Accueil
 
+![Écran d'accueil : heure, météo, reprise YouTube, applications et widgets](images/accueil3.png)
+
 - Salutation, heure, date et météo de votre ville.
 - **Reprendre sur YouTube** : la dernière vidéo, là où vous l'aviez laissée.
-- **Applications** : leur ordre se règle dans **Paramètres › Accueil**, en les glissant à la souris, ou à la
-  télécommande : OK pour prendre une application, les flèches pour la déplacer, OK pour la poser (Retour annule).
+- **Applications** : **Paramètres › Accueil** permet de les afficher, de les masquer et de les ranger avec les boutons
+  Monter et Descendre. **Ordre d'origine** remet tout comme au début.
 - **En direct** : les widgets RTS, RTP, Sport (résultats de football) et 20 minutes. Dans **Paramètres › Accueil**,
   chacun peut être affiché ou masqué, placé en haut ou tout en bas, et déplacé.
-- La barre du haut : retour à l'accueil (logo), lecture en cours, téléphones connectés, météo, réseau, horloge, **Éteindre** (demande quoi faire : écran, redémarrage ou extinction).
+- La barre du haut : retour à l'accueil (logo), lecture en cours, téléphones connectés, météo, réseau, horloge, **Éteindre** (ouvre le menu Alimentation, voir la section 8).
 
 ## 3. Applications
 
 ### YouTube
+
+Cinq onglets : **Accueil**, **Shorts**, **Rechercher**, **Abonnements** et **Historique**. Aucun compte Google n'est nécessaire :
+les abonnements et l'historique restent sur la TV.
+
+![Page d'une chaîne YouTube, onglet Shorts](images/youtube_shorts.png)
 
 **Chaînes** : une page par chaîne, avec ses onglets (Vidéos, Shorts, En direct, Sorties, Podcasts, Playlists : seulement ceux
 qu'elle possède). Une playlist s'ouvre sur ses vidéos ; **Tout lire** les enchaîne.
@@ -39,7 +47,6 @@ qu'elle possède). Une playlist s'ouvre sur ses vidéos ; **Tout lire** les ench
 **Shorts** : un onglet par thème, et un onglet sur la page de chaque chaîne. **▲ ▼** passent d'un Short à l'autre,
 le suivant démarre tout seul. Ils n'apparaissent pas dans l'historique.
 
-Accueil, recherche avec suggestions, chaînes, abonnements et historique (sans compte Google), reprise.
 Toutes les vidéos passent par le lecteur intégré de l'interface (pas de lecteur externe) : démarrage
 immédiat, à la qualité choisie ci-dessous, avec l'image et le son téléchargés séparément puis
 synchronisés (le flux simple 360p sert de secours).
@@ -48,6 +55,8 @@ synchronisés (le flux simple 360p sert de secours).
 1080p (peut saccader, souvent en 60 images/s) ou 1440p. La définition choisie est respectée ; à définition
 égale, la version à 30 images/s est préférée. Le 1440p n'existe chez YouTube qu'en VP9 : trop lourd pour un
 Core 2 Duo (et l'écran de l'iMac fait 1920×1200), il est prévu pour un ordinateur plus récent.
+
+![Lecteur vidéo : avance, pause, sous-titres et vitesse](images/lecteur.png)
 
 Pendant la lecture : pause, avance et recul, **langue du son** (vidéos YouTube doublées), **sous-titres** au
 choix, **vitesse** de lecture. Retour ou Échap ferme le lecteur. L'aspect des sous-titres et leur langue se règlent
@@ -68,9 +77,12 @@ Connectez-vous une fois (clavier du téléphone pratique) : la session est mémo
 
 - **Ouvrir** : la fenêtre apparaît en ≈ 0,1 s, car Chrome reste prêt en arrière-plan (≈ 150 Mo de mémoire ;
   désactivable dans **Paramètres › Affichage et lecture › Ouverture rapide**).
-- **Revenir à Chablais** : touche Accueil (téléphone, clavier ou Apple Remote), ou amener la souris tout en haut
-  à gauche puis « Quitter ».
-- Le gestionnaire de mots de passe de Chrome est désactivé : Chrome ne propose pas d'enregistrer vos mots de passe...
+- **Revenir à Chablais** : touche **Accueil** du téléphone, ou amener la souris dans le coin tout en haut
+  à gauche, puis « Quitter ».
+- Ouvrir une de ces applications coupe la radio.
+- Le gestionnaire de mots de passe de Chrome est désactivé : Chrome ne propose pas d'enregistrer vos mots de passe.
+
+![Quitter une application : la souris en haut à gauche](images/quitter_une_app_chrome.png)
 
 ### Médias
 Une app, quatre onglets :
@@ -80,6 +92,8 @@ Une app, quatre onglets :
 - **Photos** : toutes les photos ou par album, diaporama. Les photos envoyées depuis un téléphone sont dans
   l'album **Téléphone**.
 - **Fichiers** : dossiers personnels et clés USB (montées automatiquement).
+
+![Médias, onglet Musique](images/media.png)
 
 Changer d'onglet referme la sous-page ouverte (album, dossier). Copiez vos fichiers dans
 `/home/chablais/Musique`, `Vidéos` et `Images`, ou branchez une clé USB.
@@ -97,8 +111,10 @@ Chaînes IPTV d'une liste M3U (par défaut celle d'iptv-org pour la France), mod
 Deux onglets : **Projection** et **Télécommande** (voir les sections 4 et 5).
 
 ### Jeux
-Tous se jouent à la télécommande. Les sons se coupent avec le bouton sous la liste des jeux. Sauf pour Memory, la télécommande du téléphone affiche
-la croix même si elle est en mode pavé tactile.
+Tous se jouent à la télécommande. Les sons se coupent avec le bouton sous la liste des jeux. Sauf pour Memory, la
+télécommande du téléphone affiche la croix même si elle est en mode pavé tactile.
+
+![Solitaire](images/solitaire.png)
 
 | Jeu | Commandes |
 |---|---|
@@ -112,7 +128,8 @@ la croix même si elle est en mode pavé tactile.
 ### Météo, Horloge, Navigateur, Infos système
 - **Météo** : prévisions Open-Meteo, lever et coucher du soleil. La ville se change dans l'app ou dans
   **Paramètres › Région et clavier**.
-- **Horloge** : horloges du monde, alarmes, minuteur.
+- **Horloge** : horloges du monde, minuteur, chronomètre avec tours et réveil. La TV doit rester allumée pour que le
+  réveil sonne : ni éteinte, ni en veille.
 - **Navigateur** : résultats, articles et pages d'accueil des sites sont affichés par Chablais OS lui-même, en cartes et
   gros texte ; les liens se suivent à la télécommande. « Page d'origine » ouvre le vrai site en plein écran.
   La recherche passe par **SearXNG**, installé dans Chablais OS : il interroge DuckDuckGo, Yahoo et Google, puis
@@ -121,6 +138,8 @@ la croix même si elle est en mode pavé tactile.
 - **Infos système** : processeur, mémoire, carte graphique, réseau, versions.
 
 ## 4. Projection depuis un téléphone
+
+![Téléphone › Projection : recopie AirPlay et envoi de photos](images/telephone.png)
 
 ### Recopier l'écran d'un iPhone, iPad ou Mac (AirPlay)
 1. Même Wi-Fi que la TV.
@@ -142,6 +161,8 @@ aussitôt. Les fichiers restent dans **Médias › Photos › Téléphone**.
 
 ## 5. Télécommande du téléphone
 
+![La télécommande sur le téléphone](images/telecommande.png)
+
 1. Même Wi-Fi que la TV.
 2. Scannez le QR code de **Téléphone › Télécommande** (ou ouvrez `http://<nom-de-la-tv>.local:8080/remote`).
 3. Le code est inclus dans le QR code ; sinon, saisissez le code affiché sur la TV.
@@ -154,6 +175,8 @@ Contenu (sections réordonnables, personnalisables depuis le téléphone avec le
 - **Lecture** : précédent, lecture/pause, suivant. **Volume** : −, muet, +.
 - **Applications** : raccourcis vers vos apps. **Clavier** : le texte tapé sur le téléphone arrive dans le champ
   sélectionné de la TV.
+- **Projeter sur la TV** : envoyer des photos, une vidéo ou un lien (voir la section 4).
+- **Alimentation** : relancer l'interface, mettre en veille, redémarrer ou éteindre.
 - Couleurs, thème clair ou sombre, vibrations, pavé numérique en option.
 
 ### Code d'accès
@@ -169,25 +192,30 @@ Contenu (sections réordonnables, personnalisables depuis le téléphone avec le
 
 ## 6. Clavier à l'écran
 
-Disposition **suisse romande** (QWERTZ, é è à ç ü ö ä, majuscules et symboles). On peut aussi taper au vrai
-clavier pendant qu'il est ouvert, accents morts compris (^ ¨ ´ `), et au clavier du téléphone.
+Disposition **suisse romande** par défaut (QWERTZ, é è à ç ü ö ä, majuscules et symboles) ; AZERTY et QWERTY se choisissent
+dans **Paramètres › Région et clavier**. On peut aussi taper au vrai
+clavier pendant qu'il est ouvert, accents compris (circonflexe, tréma, aigu, grave), et au clavier du téléphone.
 
 ## 7. Paramètres
+
+![Paramètres › Réseau](images/parametres.png)
 
 | Section | Réglages |
 |---|---|
 | **Réseau** | état de la connexion et adresse IP, recopie AirPlay (activer / désactiver), réseaux Wi-Fi et connexion avec mot de passe |
 | **Son** | volume (plus fort, moins fort, muet) ; **sortie** (haut-parleurs, casque, HDMI, USB… selon l'ordinateur) ; **équilibre** gauche-droite et bouton *Centrer* ; **haut-parleurs** à activer ou désactiver un par un, avec un son d'essai de chaque côté. Les réglages sont retenus pour chaque sortie. Des haut-parleurs branchés sur le même canal (grave et aigu du côté gauche, par exemple) apparaissent comme un seul |
-| **Affichage et lecture** | **écran** : résolution, effets visuels (Automatiques, Équilibrés, Économie), économiseur d'écran, **extinction automatique** ; **lecture vidéo** : qualité YouTube maximale, ouverture rapide de Netflix/Disney+ ; **sous-titres** ; **TV, radio et recherche** : playlist TV, pays des radios, recherche web |
+| **Affichage et lecture** | **écran** : résolution, effets visuels (Automatiques, Équilibrés, Économie), économiseur d'écran, **extinction automatique**, bouton « Mise en veille » affiché ou masqué ; **lecture vidéo** : qualité YouTube maximale, ouverture rapide de Netflix/Disney+ ; **sous-titres** : affichage automatique, taille, couleur, fond ; **TV, radio et recherche** : playlist TV, pays des radios, recherche web |
 | **Personnalisation** | fond d'écran (Aurore, Prairie, Agrume, Lac, Brume), horloge 24 h, navigation Apple Remote |
-| **Région et clavier** | **région et heure** : ville de la météo, horloges du monde, nom de l'appareil ; **clavier** : disposition du clavier physique (suisse, français, allemand, portugais, anglais…, Mac ou PC), répétition des touches, disposition du clavier à l'écran (QWERTZ, AZERTY, QWERTY), essai |
+| **Région et clavier** | **région et heure** : ville de la météo, horloges du monde, nom de l'appareil ; **clavier** : disposition du clavier physique (suisse, français, allemand, portugais, espagnol, italien, anglais ; Mac ou PC pour le suisse romand et le français), répétition des touches, disposition du clavier à l'écran (QWERTZ, AZERTY, QWERTY), essai |
 | **Accueil** | applications (affichées, ordre), widgets (affichés, position, ordre) |
-| **Système** | installer sur le disque (depuis la clé), infos système, mettre à jour le moteur YouTube, réinitialiser la télécommande, **réinitialiser la TV** (vos fichiers et le Wi-Fi restent), alimentation |
+| **Système** | installer sur le disque (depuis la clé), infos système, **mettre à jour le système**, mettre à jour le moteur YouTube, tester la mise en veille (puces Radeon concernées), réinitialiser la télécommande, **réinitialiser la TV** (efface réglages, historique, scores, téléphones reliés et comptes connectés ; vos fichiers et le Wi-Fi restent), alimentation |
 
-**Effets « Automatique »** : « Économie » sur une machine à 2 cœurs ou moins (cas de l'iMac), ombres courtes
+**Effets « Automatiques »** : « Économie » sur une machine à 2 cœurs ou moins (cas de l'iMac), ombres courtes
 au lieu des grandes ombres floues, un seul contour orange autour de l'élément sélectionné.
 
 ## 8. Éteindre et rallumer
+
+Le menu **Alimentation** propose : éteindre l'écran, mise en veille, relancer l'interface, redémarrer, éteindre.
 
 - Le **bouton d'alimentation** de l'ordinateur affiche le **menu d'extinction** à l'écran, comme **Éteindre** (en haut à
   droite, accueil ou téléphone). Un appui de 5 secondes éteint directement.
@@ -215,3 +243,16 @@ au lieu des grandes ombres floues, un seul contour orange autour de l'élément 
   puis le disque où Chablais est installé : l'assistant propose **Mettre à jour**, qui conserve réglages,
   Wi-Fi, fichiers et préférences.
 - **Paquets Debian** : `sudo apt update && sudo apt upgrade` (accès console ou SSH).
+
+## 10. En cas de problème
+
+| Problème | Que faire |
+|---|---|
+| **Une vidéo YouTube ne démarre plus** | **Paramètres › Système › Mettre à jour le moteur YouTube**, puis relancer la vidéo |
+| **La vidéo saccade** | baisser la **qualité YouTube maximale** (720p ou 480p) et choisir les effets **Économie** |
+| **Aucun réseau Wi-Fi** | lire le message de **Paramètres › Réseau** : il dit si la carte n'est pas reconnue, pas encore installée ou coupée. Un câble Ethernet dépanne dans tous les cas |
+| **Pas de son** | vérifier que le son n'est pas coupé, puis choisir la bonne prise dans **Paramètres › Son › Sortie** |
+| **Le téléphone ne trouve pas la TV** | mettre les deux sur le même réseau, puis scanner de nouveau le QR code de **Téléphone** |
+| **Le code est refusé** | **Téléphone › Projection › Nouveau code**, puis le saisir sur chaque appareil |
+| **Image rouge au réveil** | **Paramètres › Système › Tester la mise en veille** ; en attendant, masquer le bouton de mise en veille |
+| **L'interface ne répond plus** | **Alimentation › Relancer l'interface** depuis le téléphone ; sinon, 5 secondes sur le bouton d'alimentation pour éteindre |
