@@ -111,7 +111,7 @@ l'installation, de préférence par câble.
 | [`shell/`](shell) | interface TV : modules ES sans framework, navigation spatiale, applications (`shell/js/apps/`) |
 | [`remote/`](remote) | télécommande du téléphone (PWA) |
 | [`server/`](server) | `chablais-server` : API REST et WebSocket (aiohttp), yt-dlp, RTS/RTP, Chrome, AirPlay, système |
-| [`build/`](build) | construction de l'ISO (live-build dans Docker), configuration Debian, systemd, Plymouth, installateur, VM |
+| [`build/`](build) | construction de l'ISO (live-build dans Docker), configuration Debian, systemd, Plymouth, installateur, |
 | [`docs/`](docs) | documentation |
 
 Pas de framework ni d'étape de compilation pour l'interface : le navigateur charge directement les modules.
