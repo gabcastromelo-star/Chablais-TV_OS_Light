@@ -19,7 +19,7 @@ less
 nano
 pciutils
 
-# Firmware iMac mid-2007 (Radeon HD 2600 Pro, Atheros AR5418 sans firmware, Broadcom BT) + microcode,
+# Firmware iMac mid-2007 (Radeon HD 2600 Pro, Wi-Fi Atheros sans firmware ou Broadcom, Broadcom BT) + microcode,
 # cartes graphiques, Wi-Fi, Bluetooth et son des PC courants. Liste volontairement choisie à la main :
 # build.sh désactive l'ajout automatique de tous les firmwares Debian (serveurs, Raspberry Pi, NVIDIA…)
 firmware-amd-graphics
@@ -75,6 +75,8 @@ alsa-utils
 
 # Réseau
 network-manager
+# Wi-Fi : sans lui, NetworkManager ne voit aucun réseau (seulement « recommandé » par Debian, donc à demander)
+wpasupplicant
 avahi-daemon
 # Projection AirPlay (recopie d'écran iPhone/iPad/Mac)
 uxplay

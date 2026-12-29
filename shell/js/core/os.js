@@ -342,7 +342,12 @@ function installGlobalActions() {
     if (m.action === 'reboot') toast('Redémarrage…', { ico: 'restart', ms: 8000 });
   });
   bus.on('ws:power_menu', () => { wakeFromSaver(); powerMenu(); });      // bouton d'alimentation de l'ordinateur
-  bus.on('ws:browser_opened', () => { os.externalOpen = true; });
+  bus.on('ws:browser_opened', () => {
+    os.externalOpen = true;
+    // Netflix, Spotify… par-dessus l'interface : ce qui jouait ici se tait (la radio s'arrête, la musique reste en pause)
+    bus.emit('player:close');
+    if (audio.current?.live) audio.stop(); else audio.pause();
+  });
   bus.on('ws:browser_closed', () => { os.externalOpen = false; idleSince = Date.now(); bus.emit('browser:closed'); });
   bus.on('audio:error', () => toast('Flux audio indisponible', { kind: 'warn' }));
 }

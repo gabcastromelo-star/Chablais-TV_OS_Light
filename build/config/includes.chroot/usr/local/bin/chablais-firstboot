@@ -1,16 +1,40 @@
 #!/bin/sh
-# Installe Google Chrome (Widevine, nécessaire à Netflix, Disney+, Sunrise TV et aux
-# contenus protégés de Play RTS) depuis le dépôt de Google, dès qu'il manque : première
-# installation, ou mise à jour par clé USB (elle remplace tout le système, Chrome compris).
+# Installe ce que l'image n'a pas le droit de contenir, dès qu'Internet est là : première installation, ou
+# mise à jour par clé USB (elle remplace tout le système).
+#   - Google Chrome (Widevine, nécessaire à Netflix, Disney+, Sunrise TV et aux contenus protégés de Play RTS)
+#   - le micrologiciel des puces Wi-Fi Broadcom pilotées par b43 (iMac et MacBook, entre autres)
 # Un échec (pas encore de réseau…) sort en erreur : systemd réessaie une minute plus tard.
 set -e
 export DEBIAN_FRONTEND=noninteractive
-[ -x /usr/bin/google-chrome-stable ] && exit 0
+
+chrome_manque() { [ ! -x /usr/bin/google-chrome-stable ]; }
+# le pilote b43 est chargé pour cette puce, mais aucun Wi-Fi n'apparaît et son micrologiciel est absent
+b43_manque() {
+  [ -d /sys/module/b43 ] || [ -d /sys/module/b43legacy ] || return 1
+  [ -z "$(ls -d /sys/class/net/*/phy80211 2>/dev/null)" ] || return 1
+  [ -z "$(ls /lib/firmware/b43 /lib/firmware/b43legacy 2>/dev/null)" ]
+}
+
+chrome_manque || b43_manque || exit 0
 # reprise d'une installation coupée (TV éteinte en plein milieu)
 dpkg --configure -a || true
 # toutes les listes : l'image n'en contient aucune, et Chrome dépend de paquets Debian
 apt-get -o DPkg::Lock::Timeout=300 update
-apt-get -o DPkg::Lock::Timeout=300 install -y google-chrome-stable
-[ -x /usr/bin/google-chrome-stable ]
-# le serveur cherche Chrome à son démarrage
-systemctl restart chablais-server.service || true
+# le Wi-Fi d'abord : plus petit. Son échec n'empêche pas Chrome
+wifi=0
+if b43_manque; then
+  if apt-get -o DPkg::Lock::Timeout=300 install -y firmware-b43-installer && [ -n "$(ls /lib/firmware/b43 2>/dev/null)" ]; then
+    modprobe -r b43 b43legacy || true
+    modprobe b43 || true
+    echo "micrologiciel Wi-Fi Broadcom installé"
+  else
+    wifi=1
+  fi
+fi
+if chrome_manque; then
+  apt-get -o DPkg::Lock::Timeout=300 install -y google-chrome-stable
+  chrome_manque && exit 1
+  # le serveur cherche Chrome à son démarrage
+  systemctl restart chablais-server.service || true
+fi
+exit $wifi

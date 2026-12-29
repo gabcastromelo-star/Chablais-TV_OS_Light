@@ -1,0 +1,21 @@
+#!/bin/sh
+# Droits réseau de l'interface, lancé en root avant chablais-server. Debian ne laisse enregistrer un réseau
+# Wi-Fi que depuis une session ouverte devant l'écran ; l'interface est un service, sans session.
+# Ici plutôt que dans l'image : la mise à jour sans clé ne remplace que les fichiers chablais-*.
+REGLE=/etc/polkit-1/rules.d/50-chablais-wifi.rules
+nouvelle=$(cat <<'R'
+// écrit par chablais-wifi
+polkit.addRule(function(action, subject) {
+    if (subject.user == "chablais" && [
+        "org.freedesktop.NetworkManager.network-control",
+        "org.freedesktop.NetworkManager.wifi.scan",
+        "org.freedesktop.NetworkManager.enable-disable-wifi",
+        "org.freedesktop.NetworkManager.settings.modify.system"].indexOf(action.id) >= 0) {
+        return polkit.Result.YES;
+    }
+});
+R
+)
+[ "$(cat "$REGLE" 2>/dev/null)" = "$nouvelle" ] && exit 0
+mkdir -p "${REGLE%/*}"
+printf '%s\n' "$nouvelle" > "$REGLE.tmp" && chmod 644 "$REGLE.tmp" && mv "$REGLE.tmp" "$REGLE"

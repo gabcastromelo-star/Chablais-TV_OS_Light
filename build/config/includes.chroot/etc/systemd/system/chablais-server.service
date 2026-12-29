@@ -12,6 +12,8 @@ Environment=CHABLAIS_DATA=/var/lib/chablais
 Environment=CHABLAIS_HOME=/home/chablais
 Environment=DISPLAY=:0
 Environment=PATH=/opt/chablais/venv/bin:/usr/local/bin:/usr/bin:/bin
+# droits Wi-Fi de l'interface (en root ; un échec n'empêche pas de démarrer)
+ExecStartPre=-+/usr/local/bin/chablais-wifi
 # la session utilisateur (linger) fournit PipeWire et /run/user/UID
 ExecStart=/bin/sh -c 'export XDG_RUNTIME_DIR=/run/user/$(id -u); exec /opt/chablais/venv/bin/python -m chablais --port 8080'
 Restart=always

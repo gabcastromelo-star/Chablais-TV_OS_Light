@@ -160,6 +160,16 @@ os.register({
         const scan = async () => {
           list.replaceChildren(spinner());
           const nets = await api.get('/api/network/wifi').catch(() => []);
+          if (!nets.length) {
+            const { wifi } = await api.get('/api/network/status').catch(() => ({}));
+            const [t, s] = {
+              none: ['Pas de carte Wi-Fi reconnue', 'Branchez un câble Ethernet, ou une clé USB Wi-Fi'],
+              firmware: ['Carte Wi-Fi à terminer d\'installer', 'Branchez un câble Ethernet et laissez la TV allumée quelques minutes, puis redémarrez'],
+              off: ['Wi-Fi coupé', 'Vérifiez l\'interrupteur ou la touche avion de l\'ordinateur, puis actualisez'],
+            }[wifi] || ['Aucun réseau trouvé', 'Vérifiez que la box est allumée, puis actualisez'];
+            list.replaceChildren(item('wifiOff', t, s, null, () => scan()));
+            return;
+          }
           list.replaceChildren(...nets.map((n) => item(n.secure ? 'lock' : 'wifi', n.ssid, `${n.signal} %${n.secure ? ' · sécurisé' : ' · ouvert'}`,
             n.active ? h('span.badge.green', { text: 'Connecté' }) : null, () => connect(n))));
         };

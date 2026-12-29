@@ -37,6 +37,11 @@ async def run(*cmd: str, timeout: float = 15, env: dict | None = None) -> tuple[
         return 127, str(exc)
 
 
+async def nmcli(*args: str, timeout: float = 15) -> tuple[int, str]:
+    """Réponses en anglais : elles sont relues par le programme."""
+    return await run("nmcli", *args, timeout=timeout, env={"LC_ALL": "C.UTF-8"})
+
+
 # clavier physique : disposition et variante de X
 KEYBOARDS = {"ch-fr-mac": ("ch", "fr_mac"), "ch-fr": ("ch", "fr"), "ch-de": ("ch", ""), "fr-mac": ("fr", "mac"),
              "fr": ("fr", ""), "de": ("de", ""), "pt": ("pt", ""), "es": ("es", ""), "it": ("it", ""),
@@ -190,7 +195,7 @@ class LinuxSystem(BaseSystem):
 
     # ---- network (NetworkManager)
     async def network_status(self) -> dict:
-        _, out = await run("nmcli", "-t", "-f", "TYPE,STATE,CONNECTION,DEVICE", "device")
+        _, out = await nmcli("-t", "-f", "TYPE,STATE,CONNECTION,DEVICE", "device")
         conns = []
         for line in out.splitlines():
             parts = line.split(":")
@@ -198,14 +203,27 @@ class LinuxSystem(BaseSystem):
                 conns.append({"type": parts[0], "name": parts[2], "device": parts[3]})
         signal = None
         if any(c["type"] == "wifi" for c in conns):
-            _, wl = await run("nmcli", "-t", "-f", "ACTIVE,SIGNAL", "dev", "wifi")
+            _, wl = await nmcli("-t", "-f", "ACTIVE,SIGNAL", "dev", "wifi")
             for line in wl.splitlines():
                 if line.startswith("yes:"):
                     signal = int(line.split(":")[1] or 0)
-        return {"connected": bool(conns), "connections": conns, "signal": signal, "ip": lan_ip()}
+        return {"connected": bool(conns), "connections": conns, "signal": signal, "ip": lan_ip(),
+                "wifi": self._wifi_state(out)}
+
+    @staticmethod
+    def _wifi_state(devices: str) -> str:
+        """ok ; none : pas de carte ; firmware : carte Broadcom sans son micrologiciel ; off : coupé ou inutilisable."""
+        states = [p[1] for p in (ln.split(":") for ln in devices.splitlines()) if len(p) > 1 and p[0] == "wifi"]
+        if not states:
+            return "firmware" if any(Path(f"/sys/module/{m}").exists() for m in ("b43", "b43legacy")) else "none"
+        return "off" if all(s in ("unavailable", "unmanaged") for s in states) else "ok"
 
     async def wifi_scan(self) -> list[dict]:
-        _, out = await run("nmcli", "-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi",
+        _, radio = await nmcli("radio", "wifi")
+        if radio.strip() == "disabled":              # coupé par un autre système ou une touche du portable
+            await nmcli("radio", "wifi", "on")
+            await asyncio.sleep(3)
+        _, out = await nmcli("-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi",
                            "list", "--rescan", "yes", timeout=25)
         seen, nets = set(), []
         for line in out.splitlines():
@@ -218,11 +236,18 @@ class LinuxSystem(BaseSystem):
         return sorted(nets, key=lambda n: (-n["active"], -n["signal"]))
 
     async def wifi_connect(self, ssid, password) -> dict:
-        cmd = ["nmcli", "dev", "wifi", "connect", ssid]
+        _, known = await nmcli("-t", "-f", "NAME", "connection")
+        cmd = ["--wait", "35", "dev", "wifi", "connect", ssid]
         if password:
             cmd += ["password", password]
-        code, out = await run(*cmd, timeout=45)
-        return {"ok": code == 0, "message": out.strip()}
+        code, out = await nmcli(*cmd, timeout=45)
+        if code == 0:
+            return {"ok": True, "message": f"Connecté à {ssid}"}
+        if ssid.replace(":", "\\:") not in known.splitlines():      # essai raté : ne pas le retenter tout seul ensuite
+            await nmcli("connection", "delete", "id", ssid)
+        if "No network with SSID" in out:
+            return {"ok": False, "message": "réseau hors de portée"}
+        return {"ok": False, "message": "mot de passe refusé, ou signal trop faible" if password else out.strip() or "pas de réponse"}
 
     # ---- display (xrandr)
     async def display_modes(self) -> dict:

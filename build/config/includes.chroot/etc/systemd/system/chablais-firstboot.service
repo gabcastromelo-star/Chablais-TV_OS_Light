@@ -1,9 +1,7 @@
 [Unit]
-Description=Chablais OS — installation de Google Chrome s'il manque (DRM)
+Description=Chablais OS — Google Chrome et micrologiciel Wi-Fi Broadcom, s'ils manquent
 After=network-online.target
 Wants=network-online.target
-# Chrome lui-même, pas une marque : une mise à jour par clé USB garde les marques, pas Chrome
-ConditionPathExists=!/usr/bin/google-chrome-stable
 # pas pendant la mise à jour sans clé : téléchargé en mémoire pour rien, et le serveur serait relancé en plein travail
 ConditionKernelCommandLine=!chablais.maj=1
 
