@@ -84,20 +84,7 @@ Le mode d'emploi complet est dans [GUIDE.md](GUIDE.md). L'essentiel :
 - **Netflix, Disney+, Sunrise TV, Spotify** : au premier lancement, se connecter avec le clavier du téléphone.
   La session est conservée dans `~/.local/share/chablais/browser`. La touche Accueil ferme la fenêtre.
 - **Médias locaux** : copier dans `/home/chablais/Vidéos`, `Musique`, `Images`, ou brancher une clé USB.
-- **Mises à jour** : yt-dlp se met à jour chaque jour (timer systemd). Chablais OS : clé USB de la nouvelle
-  version › « Installer Chablais OS » › **Mettre à jour**. Debian : `sudo apt update && sudo apt upgrade`.
-- **Accès SSH** (désactivé par défaut) : `sudo systemctl enable --now ssh`. Changez d'abord le mot de passe du
-  compte `chablais` (`passwd`), qui vaut `chablais` par défaut.
-
-## VirtualBox
-
-Pour tester avant de toucher à l'iMac :
-
-```powershell
-.\build\vm\create-vm.ps1            # crée et démarre la VM avec la dernière ISO
-.\build\vm\create-vm.ps1 -Force     # la recrée
-.\build\vm\create-vm.ps1 -CpuCap 35 # ajuste le bridage CPU
-```
+- **Mises à jour** : yt-dlp se met à jour chaque jour (timer systemd). Chablais OS + Debian: via le bouton de mise à jour.
 
 | iMac mid-2007 | VM |
 |---|---|
