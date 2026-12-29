@@ -71,10 +71,9 @@ double démarrage macOS / Chablais OS.
 | Recopie AirPlay | ✔ UxPlay 1.71.1 | décodage H.264 logiciel (`-avdec`), sortie X11 simple ; code demandé aux iPhone |
 
 Le lecteur intégré lit YouTube jusqu'à la qualité choisie (720p par défaut, 1080p et 1440p possibles).
-Le 1080p H.264 est jouable mais peut saccader ; le VP9 (seul format du 1440p) et l'AV1 sont trop lourds pour un
-Core 2 Duo : jusqu'en 1080p, seul le H.264 (avc1) est utilisé.
+Le 1080p H.264 est jouable, facilement ; 1440p commence sévèrement à ralentir.
 
-## 8. Utilisation quotidienne
+## 6. Utilisation quotidienne
 
 Le mode d'emploi complet est dans [GUIDE.md](GUIDE.md). L'essentiel :
 
