@@ -89,8 +89,9 @@ directement en touches. `cog --platform=drm` reste sélectionnable dans
 
 ### Vidéo
 - **Lecteur intégré (HTML5)** : lecteur maison dans le thème, pour la TV, RTS, RTP et les fichiers.
-- **YouTube** : lecteur officiel (API IFrame, `shell/js/core/ytplayer.js`) sous le même habillage, avec les annonces
-  de YouTube. Le serveur ne demande ni ne relaie aucun flux YouTube. YouTube choisit la qualité d'après la
+- **YouTube** : lecteur officiel (API IFrame, `shell/js/core/ytplayer.js`) avec l'interface et les annonces de YouTube :
+  rien ne la recouvre. Notre barre (Fermer, Vidéos proposées, Sous-titres, Vitesse, Suivant) s'ouvre au-dessus de la vidéo, qui se décale.
+  L'iframe est en `sandbox` sans `allow-popups` : aucun lien n'ouvre de page hors de la TV. Le serveur ne demande ni ne relaie aucun flux YouTube. YouTube choisit la qualité d'après la
   taille du lecteur : il est affiché à la hauteur réglée (720p par défaut), puis agrandi à l'écran.
 - Pas de lecteur externe (mpv retiré pour alléger l'ISO) : un fichier que Chromium ne sait pas lire
   affiche « Ce format n'est pas pris en charge par le lecteur ».

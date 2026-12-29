@@ -109,6 +109,7 @@ En mode `--dev`, le système est simulé (`MockSystem`) : les routes système r�
 | GET | `/api/yt/channel/tab` | `id` (`UC…`), `tab` : `videos`, `shorts`, `streams`, `releases`, `podcasts`, `playlists` | contenu d'un onglet : vidéos ou listes de lecture |
 | GET | `/api/yt/playlist` | `id` | vidéos d'une liste de lecture (100 max.) |
 | GET | `/api/yt/video` | `id` | fiche d'une vidéo : titre, description, chaîne, vues, date (aucun flux : la lecture passe par le lecteur officiel) |
+| GET | `/api/yt/related` | `id` | vidéos proposées par YouTube à côté d'une vidéo |
 | POST | `/api/yt/history` | objet vidéo (`id`, `title`, `position`…) | historique et reprise |
 | POST | `/api/yt/subscribe` | `{id, subscribe}` | abonnements locaux, sans compte |
 | GET | `/api/sub` | `u` | relais de sous-titres WebVTT (même origine) |

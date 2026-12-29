@@ -170,6 +170,49 @@ def _french_title(video_id: str) -> str | None:
         return None
 
 
+def _related(video_id: str) -> list[dict]:
+    """Vidéos proposées par YouTube à côté d'une vidéo."""
+    out, seen = [], {video_id}
+
+    def add(vid, title, channel, badge):
+        if vid and title and vid not in seen:
+            seen.add(vid)
+            secs = 0
+            if badge and re.fullmatch(r"[\d:]+", badge):
+                for part in badge.split(":"):
+                    secs = secs * 60 + int(part or 0)
+            out.append({"id": vid, "title": title, "channel": channel or "", "duration": secs or None, "thumb": _thumb(vid)})
+
+    def first(x, key):
+        """Premier texte rangé sous cette clé."""
+        if isinstance(x, dict):
+            if isinstance(x.get(key), str):
+                return x[key]
+            x = list(x.values())
+        if isinstance(x, list):
+            return next((r for v in x if (r := first(v, key))), None)
+        return None
+
+    def walk(x):
+        if isinstance(x, list):
+            for v in x:
+                walk(v)
+        elif isinstance(x, dict):
+            if (p := x.get("lockupViewModel")):
+                if p.get("contentType") == "LOCKUP_CONTENT_TYPE_VIDEO":
+                    meta = p.get("metadata", {}).get("lockupMetadataViewModel", {})
+                    badge = next((m for m in re.findall(r'"text": "([\d:]+)"', json.dumps(p.get("contentImage"))) if ":" in m), None)
+                    add(p.get("contentId"), first(meta.get("title"), "content"),
+                        first(meta.get("metadata", {}).get("contentMetadataViewModel", {}).get("metadataRows"), "content"), badge)
+            elif (p := x.get("compactVideoRenderer")):
+                add(p.get("videoId"), first(p.get("title"), "simpleText"), first(p.get("longBylineText"), "text"),
+                    first(p.get("lengthText"), "simpleText"))
+            else:
+                walk(list(x.values()))
+    walk(_innertube("next", videoId=video_id)["contents"]["twoColumnWatchNextResults"].get("secondaryResults"))
+    return out[:20]
+
+
 def _best_thumb(thumbs, fallback=""):
     if not thumbs:
         return fallback
@@ -383,6 +426,19 @@ class YouTube:
         info = await self._extract(url, extract_flat="in_playlist", playlistend=limit)
         items = [v for v in (_short_entry(e) for e in info.get("entries") or []) if v]
         return self.cache.put(key, {"title": title, "items": items})
+
+    async def related(self, video_id: str) -> dict:
+        """Vidéos proposées à côté d'une vidéo."""
+        if not re.fullmatch(r"[\w-]{11}", video_id):
+            return {"items": []}
+        key = ("rel", video_id)
+        if (hit := self.cache.get(key, 1800)) is not None:
+            return hit
+        try:
+            items = await asyncio.to_thread(_related, video_id)
+        except Exception:
+            return {"items": []}
+        return self.cache.put(key, {"items": items})
 
     async def video(self, video_id: str) -> dict:
         """Fiche d'une vidéo (titre, description, chaîne…) ; la lecture se fait dans le lecteur de YouTube."""

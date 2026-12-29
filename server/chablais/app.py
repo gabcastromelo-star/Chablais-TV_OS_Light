@@ -745,6 +745,10 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     async def yt_video(req):
         return J(await yt.video(req.query.get("id", "")))
 
+    @routes.get("/api/yt/related")
+    async def yt_related(req):
+        return J(await yt.related(req.query.get("id", "")))
+
     PROXY_HOSTS = (".akamaized.net", ".rtp.pt", ".srgssr.ch")
     BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 

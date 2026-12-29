@@ -24,7 +24,9 @@ export function playYouTube(v, extra = {}) {
   return playEmbed({
     id: v.id, title: v.title, subtitle: v.channel, untitled: v.untitled,
     start: v.position && v.duration && v.position < v.duration - 20 ? v.position : 0,
-    onProgress: save, ...extra,
+    onProgress: save,
+    related: async (open) => (await api.get(`/api/yt/related?id=${encodeURIComponent(v.id)}`)).items.map((x) => videoCard(x, () => open(() => playYouTube(x)))),
+    ...extra,
   });
 }
 
