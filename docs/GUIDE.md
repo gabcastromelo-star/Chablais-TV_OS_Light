@@ -211,7 +211,7 @@ au lieu des grandes ombres floues, un seul contour orange autour de l'élément 
   une version change aussi le noyau ou le démarrage, la TV propose la **mise à jour complète** : elle télécharge
   l'image (environ 800 Mo, 2,5 Go libres nécessaires), redémarre et s'installe toute seule, sans clé USB. Après une
   coupure de courant, elle reprend au rallumage. Une version bêta reçoit aussi les bêtas suivantes.
-- **Avec une clé USB** : démarrez sur une clé USB de la nouvelle version, choisissez « Installer Chablais OS sur ce
-  Mac », puis le disque où Chablais est installé : l'assistant propose **Mettre à jour**, qui conserve réglages,
+- **Avec une clé USB** : démarrez sur une clé USB de la nouvelle version, choisissez « Installer Chablais OS »,
+  puis le disque où Chablais est installé : l'assistant propose **Mettre à jour**, qui conserve réglages,
   Wi-Fi, fichiers et préférences.
 - **Paquets Debian** : `sudo apt update && sudo apt upgrade` (accès console ou SSH).
