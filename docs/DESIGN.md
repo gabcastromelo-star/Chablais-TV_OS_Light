@@ -5,10 +5,38 @@ Un « OS TV »  : on allume, on tombe sur une interface claire,
 vert/orange, pilotable à la télécommande (Apple Remote IR, clavier, souris ou téléphone).
 Aucun environnement de bureau : le **shell HTML/CSS/JS rendu en plein écran EST l'interface**.
 
+Cette page décrit la version **1.0.0**.
+
+## Identité visuelle
+Clair, doux, vert et orange. Tout est défini par des variables CSS en tête de `shell/css/theme.css` :
+une nouvelle app les utilise au lieu d'écrire ses propres couleurs.
+
+### Couleurs
+| Rôle | Variable | Valeur |
+|---|---|---|
+| Vert principal (clair → foncé) | `--green-ll`, `--green-l`, `--green`, `--green-d`, `--green-dd` | `#e9f8ef`, `#c6f0d8`, `#2fb36b`, `#1d9152`, `#136b3b` |
+| Orange : focus et accents (clair → foncé) | `--orange-ll`, `--orange-l`, `--orange`, `--orange-d` | `#fff1e6`, `#ffd8bb`, `#ff8a3d`, `#ec6b1c` |
+| Textes, du plus fort au plus discret | `--ink`, `--ink-2`, `--ink-3`, `--ink-4` | `#18261e`, `#44574b`, `#7b8c82`, `#a9b6ae` |
+| Cartes | `--glass-a` → `--glass-b` | `#ffffff` → `#f5f9f4` |
+| Danger | `--danger` | `#e5484d` |
+| Dégradés | `--grad-green`, `--grad-orange`, `--grad-mix` | vert, orange, vert → orange |
+
+### Formes, texte et mouvement
+- **Police** : Inter (paquet `fonts-inter`), émojis Noto.
+- **Échelle** : tout est en `rem`, calculé sur la largeur de l'écran (`100vw / 120`) : 16 px à 1920 de large,
+  14 px à 1680. La mise en page est donc la même partout ; sur un écran 4:3, le calcul se fait sur la hauteur.
+- **Arrondis** : `--r-sm` .7, `--r-md` 1.1, `--r-lg` 1.6, `--r-xl` 2.2 rem ; boutons et pastilles entièrement ronds.
+- **Focus** : liseré blanc puis contour **orange**, toujours visible depuis le canapé. Halo et léger
+  agrandissement en Équilibrés, contour seul en Économie.
+- **Durées** : `--t-fast` .16 s, `--t-med` .28 s ; courbes `--ease` et `--ease-spring`.
+- **Fonds d'écran** : Aurore (défaut), Prairie, Agrume, Lac, Brume. Ce sont des dégradés CSS, sans image.
+- **Pointeur** : visible quand la souris bouge, masqué à la télécommande, au clavier et après 3 s.
+- **Télécommande du téléphone** : mêmes couleurs par défaut, thème clair ou sombre et couleurs au choix.
+
 ## Architecture
 
 ```
-┌──────────────── iMac 2007 (Debian 12 minimale, amd64, boot EFI32) ────────────────┐
+┌────────── Ordinateur 64 bits (Debian 12 minimale, noyau 6.12, EFI ou BIOS) ────────┐
 │ systemd ─┬─ chablais-server.service  (Python aiohttp, :8080, utilisateur chablais) │
 │          │     ├─ /            → shell/   (l'interface TV)                         │
 │          │     ├─ /remote      → remote/  (télécommande téléphone, PWA)            │
@@ -18,10 +46,17 @@ Aucun environnement de bureau : le **shell HTML/CSS/JS rendu en plein écran EST
 │          │                       météo, Chrome (CDP), lecture, AirPlay, install.   │
 │          │     lance à la demande : Google Chrome · UxPlay · chablais-corner       │
 │          ├─ chablais-kiosk.service  (xinit → Chromium --kiosk, sans WM ni bureau)  │
-│          ├─ chablais-firstboot      (installe Google Chrome s'il manque)           │
+│          ├─ chablais-firstboot (Google Chrome, micrologiciel Wi-Fi Broadcom)       │
 │          └─ chablais-ytdlp-update.timer (yt-dlp à jour chaque jour)                │
 └────────────────────────────────────────────────────────────────────────────────────┘
 ```
+
+- `chablais-server.socket` ouvre le port 8080 dès le début du démarrage : l'interface se lance en même temps
+  que le serveur, et sa première demande patiente au lieu d'échouer.
+- `chablais-prelecture` relit d'un bloc, au démarrage, les fichiers utiles à l'accueil (disques lents).
+- `chablais-session` relance Chromium si l'accueil ne s'affiche pas, puis passe en rendu logiciel si cela se répète.
+- Mémoire : `zram` (mémoire compressée) et `earlyoom`, qui sacrifie d'abord le navigateur plutôt que de figer la TV.
+- Le noyau vient de `bookworm-backports`, pour les cartes Wi-Fi récentes.
 
 ### Moteur de rendu : Chromium kiosk sur Xorg nu (choix justifié)
 | Critère | Chromium (retenu) | WPE WebKit / cog |
@@ -42,13 +77,14 @@ directement en touches. `cog --platform=drm` reste sélectionnable dans
 ### Performance sur Radeon HD 2600
 - Cartes, menus et dialogues **opaques** (blanc, léger dégradé, liseré spéculaire) :
   lisibles sur n'importe quel fond et sans flou d'arrière-plan à calculer. Le flou
-  (`backdrop-filter`) reste réservé à quelques éléments `.blur`, en effets Équilibrés.
-- **Effets** (Paramètres › Affichage et lecture) : Équilibrés, **Économie** (choisi
-  automatiquement sur ≤ 2 cœurs). En Économie : aucun flou, animations minimales et
-  ombres courtes (mesuré sans GPU sur 1 cœur : 615 ms de rendu au lieu de 1 100 ms
-  avec les grandes ombres floues), un seul contour de focus.
+  (`backdrop-filter`) reste réservé, en effets Équilibrés, au voile derrière les dialogues
+  et aux éléments `.blur` qui ne sont pas des cartes.
+- **Effets** (Paramètres › Affichage et lecture) : Automatiques (défaut), Équilibrés,
+  **Économie** (choisie automatiquement avec 2 cœurs ou moins, ou 4 Go de mémoire ou moins).
+  En Économie : aucun flou, aucune animation (sauf les indicateurs d'activité), fond
+  peint une seule fois et ombres courtes (mesuré sans GPU sur 1 cœur : 615 ms de rendu au lieu de 1 100 ms
+  avec les grandes ombres floues).
 - Animations limitées à `transform`/`opacity` (composition GPU, pas de reflow).
-- Échelle en `rem` calculée sur la largeur : 1920×1200 comme 1680×1050.
 - Ordre des feuilles de style : `theme.css` → `shell.css` → `components.css` → `apps.css`.
 
 ### Vidéo
@@ -61,7 +97,7 @@ directement en touches. `cog --platform=drm` reste sélectionnable dans
   affiche « Ce format n'est pas pris en charge par le lecteur ».
 - Choix du format (serveur, via `format-sort` de yt-dlp) : la définition demandée
   d'abord, sans la dépasser ; puis H.264 ; puis 30 images/s à définition égale. Jamais d'AV1.
-- Sous-titres et vitesse de lecture.
+- Sous-titres (taille, couleur et fond réglables), piste audio des vidéos doublées, chapitres et vitesse de lecture.
 
 ### Services avec DRM (Netflix, Disney+, Sunrise TV, Spotify, Play RTS protégé)
 - Ouverts dans **Google Chrome** (module Widevine ; Chromium ne l'a pas), en fenêtre
@@ -79,12 +115,33 @@ directement en touches. `cog --platform=drm` reste sélectionnable dans
 
 ### Projection
 - **AirPlay** : UxPlay 1.71.1 toujours à l'écoute (≈ 0 % de CPU au repos), relancé
-  automatiquement en cas de plantage. Code demandé aux iPhone (`-pin`, appareils
-  mémorisés avec `-reg`). Pas de `-fs` : au début d'une recopie, le shell ouvre
+  automatiquement en cas de plantage. Chaque nouvel appareil reçoit son propre code à 4 chiffres,
+  tiré au hasard et affiché sur la TV (`-pin`) ; il est ensuite mémorisé (`-reg`). Pas de `-fs` : au début d'une recopie, le shell ouvre
   Téléphone › Projection et envoie la position du cadre (`POST /api/cast/layout`) ;
   le serveur y place la fenêtre UxPlay avec `xdotool`, ou sur tout l'écran.
 - **Envoi depuis le téléphone** : `POST /api/cast/upload` (multipart en flux, 2 Go par
   fichier, enregistré dans Photos › Téléphone) et `POST /api/cast/link`.
+
+### Recherche du Navigateur
+SearXNG est fourni dans l'image et n'écoute que sur la TV (127.0.0.1:8888). Il démarre à l'ouverture du
+Navigateur et s'arrête après 15 minutes sans recherche. Sans lui : Tavily (si une clé est enregistrée),
+puis DuckDuckGo, puis les articles de Wikipédia. Les pages sont remises en forme par le serveur
+(texte, images, liens) et affichées dans le thème.
+
+### Alimentation et mise en veille
+- Le bouton d'alimentation de l'ordinateur ouvre le menu Alimentation : éteindre l'écran, mise en veille
+  (masquable dans les Paramètres), relancer l'interface, redémarrer, éteindre. Un appui de 5 s éteint
+  proprement même si l'interface ne répond plus.
+- `chablais-veille` recharge le pilote Ethernet au réveil. `chablais-ecran` corrige l'image rouge des anciennes
+  puces Radeon ; « Tester la mise en veille » essaie les corrections une à une et garde la bonne.
+
+### Mises à jour
+`chablais-update` compare la version installée à celle publiée sur GitHub.
+
+| Mise à jour | Ce qu'elle change | Quand |
+|---|---|---|
+| **Normale** | paquets Debian et application (`server`, `shell`, `remote`) ; l'ancienne version revient si la nouvelle ne démarre pas | par défaut |
+| **Complète** | tout le système, noyau et menu de démarrage compris : l'image ISO est téléchargée sur le disque, puis installée au redémarrage, sans clé USB et sans effacer les réglages | quand le numéro de `/etc/chablais/systeme` augmente |
 
 ## Navigation
 Moteur de navigation spatiale maison : éléments `.f` focusables, recherche du plus
@@ -92,7 +149,8 @@ proche voisin dans la direction (distance pondérée), mémoire de focus par ran
 pile de calques (modale › lecteur › app › accueil). Actions unifiées :
 `up/down/left/right/ok/back/home/playpause/prev/next/volup/voldown/mute`, issues du
 clavier, de l'Apple Remote, des touches multimédia (lues par le serveur dans evdev) ou
-du téléphone (WebSocket). Chaque app reçoit d'abord la touche (`onKey`), puis la
+du téléphone (WebSocket). Le `+` et le `−` de l'Apple Remote servent à monter et descendre.
+Chaque app reçoit d'abord la touche (`onKey`), puis la
 navigation s'applique.
 
 ## Applications
@@ -102,31 +160,36 @@ Registre dans `shell/js/core/os.js` : `os.register(def)`, `os.launch(id, args)`,
 
 | App | Contenu |
 |---|---|
-| YouTube | natif (yt-dlp côté serveur) |
+| YouTube | natif (yt-dlp côté serveur) : accueil, recherche, Shorts, chaînes par onglets, listes de lecture, abonnements locaux |
 | Play RTS, RTP Play | natifs (API SRG, API RTP) |
 | Sunrise TV, Netflix, Disney+, Spotify | Google Chrome |
 | **Médias** | onglets Musique, Vidéos, Photos, Fichiers (apps `parent: 'media'`) |
 | **Radio** | onglets Populaires, Favoris, Genres, Rechercher, Podcasts |
+| 20 Minutes | actualités de 20min.ch |
 | TV | IPTV M3U |
 | **Téléphone** | onglets Projection et Télécommande |
 | Jeux | Serpent, Blocs, Memory, Solitaire, Bouquetin, Étincelle |
 | Météo, Horloge, Navigateur, Paramètres, Infos système | |
 
-Accueil : widgets RTS, RTP, Sport, 20 minutes (configurables) ; économiseur d'écran.
-Clavier virtuel suisse romand (QWERTZ), frappe au vrai clavier en parallèle.
+Accueil : widgets RTS, RTP, Sport, 20 Minutes (ordre et affichage réglables) ; économiseur d'écran.
+Paramètres : Réseau, Son, Affichage et lecture, Personnalisation, Région et clavier, Accueil, Système.
+Clavier à l'écran QWERTZ, AZERTY ou QWERTY, choisi d'après le clavier physique ; frappe au vrai clavier en parallèle.
+Sons des jeux fabriqués à la volée (Web Audio), sans fichier à charger.
 
 ## Sécurité
 
 | Risque | Protection |
 |---|---|
+| Un autre appareil ouvre l'interface de la TV | elle ne s'ouvre que sur la TV (127.0.0.1) ; tout autre appareil, même appairé, est redirigé vers `/remote/` |
 | Un appareil du Wi-Fi pilote la TV | code à 4 chiffres (middleware `phone_guard`) : tout sauf la page `/remote` et l'appairage demande un jeton (cookie httponly, 10 ans) obtenu avec le code ; 5 essais par minute et par IP, comparaison à temps constant. La TV elle-même (127.0.0.1) est toujours autorisée |
-| Un iPhone inconnu recopie son écran | code AirPlay (le même), appareils autorisés mémorisés |
+| Un iPhone inconnu recopie son écran | code AirPlay au hasard, différent pour chaque appareil, affiché sur la TV ; appareils autorisés mémorisés |
 | Une page web ouverte sur la TV pilote le serveur (elle parle depuis 127.0.0.1) | middleware `origin_guard` : POST et WebSocket refusés si l'en-tête Origin n'est pas l'adresse de la TV |
 | DNS rebinding (un site se fait passer pour la TV) | nom d'hôte limité à `localhost`, une adresse IP ou un nom `.local` |
 | Lecture de fichiers arbitraires | le navigateur de fichiers n'accepte que les dossiers prévus (`Media.resolve`) |
 | Effacement de disque | l'installation ne se lance que depuis la clé USB (session live), disque validé |
+| Un téléphone appairé réinitialise ou met à jour la TV | routes réservées à la TV (403), voir [API.md](API.md) |
 | Pilotage de Chrome | CDP limité à 127.0.0.1 |
-| Accès administrateur | `sudo` sans mot de passe limité à : extinction, redémarrage, relance du kiosque, `chablais-install` |
+| Accès administrateur | `sudo` sans mot de passe limité à : extinction, redémarrage, mise en veille, relance de l'interface, `chablais-install`, `chablais-update --apply` |
 | Accès à distance | SSH désactivé par défaut ; compte `chablais` / `chablais` à changer avant de l'activer |
 
 « Nouveau code » régénère le code, révoque tous les jetons, efface les appareils AirPlay
@@ -141,4 +204,6 @@ les services s'ouvrent dans un nouvel onglet.
 ## Livrable
 `build/` : live-build dans Docker (image `chablais-builder`), ISO hybride
 BIOS(CSM)/EFI x64/**EFI ia32**, Plymouth aux couleurs de l'OS, autologin kiosque,
-script `chablais-install` (partitionnement GPT, GRUB i386-efi `--removable`, mise à jour sans effacement, option rEFInd). Voir `docs/INSTALL.md`.
+script `chablais-install` (partitionnement GPT, GRUB en EFI 32 bits, EFI 64 bits et BIOS, mise à jour sans
+effacement, option rEFInd). Menu de la clé : démarrer, installer, mode sans échec, autre système.
+Google Chrome n'est pas dans l'image : il est installé au premier démarrage avec Internet. Voir [INSTALL.md](INSTALL.md).
