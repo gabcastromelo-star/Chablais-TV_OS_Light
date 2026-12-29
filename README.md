@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Un système TV complet pour redonner vie à d'anciens appareils qui ont toujours un bon écran.</b><br>
-  Debian 12 · interface web plein écran · téléphone, clavier ou télécommande Apple
+  Debian 12 · interface web plein écran · télécommande Apple, clavier ou téléphone
 </p>
 
 <p align="center">
@@ -18,7 +18,8 @@
   <img src="docs/images/installation2.png" width="880" alt="Menu d'installation">
 </p>
 
-Chablais OS transforme un **ancien ordinateur, PC ou Mac**, en télévision connectée (testé sur un iMac de 2007). Aucun bureau, aucun gestionnaire de fenêtres : Debian démarre directement sur une
+Chablais OS transforme un **iMac mi-2007** par exemple,
+en télévision connectée. Aucun bureau, aucun gestionnaire de fenêtres : Debian démarre directement sur une
 interface plein écran claire, vert et orange, conçue pour être pilotée à distance.
 
 - **YouTube, Play RTS, RTP Play** intégrés nativement, **Netflix, Disney+, Sunrise TV, Spotify** dans Google Chrome discret
@@ -110,7 +111,7 @@ l'installation, de préférence par câble.
 | [`shell/`](shell) | interface TV : modules ES sans framework, navigation spatiale, applications (`shell/js/apps/`) |
 | [`remote/`](remote) | télécommande du téléphone (PWA) |
 | [`server/`](server) | `chablais-server` : API REST et WebSocket (aiohttp), yt-dlp, RTS/RTP, Chrome, AirPlay, système |
-| [`build/`](build) | construction de l'ISO (live-build dans Docker), configuration Debian, systemd, Plymouth, installateur |
+| [`build/`](build) | construction de l'ISO (live-build dans Docker), configuration Debian, systemd, Plymouth, installateur, VM |
 | [`docs/`](docs) | documentation |
 
 Pas de framework ni d'étape de compilation pour l'interface : le navigateur charge directement les modules.
@@ -120,10 +121,10 @@ Pas de framework ni d'étape de compilation pour l'interface : le navigateur cha
 | Document | Pour qui | Contenu |
 |---|---|---|
 | [**GUIDE.md**](docs/GUIDE.md) | utilisateurs | mode d'emploi : télécommandes, chaque application, projection, réglages, extinction |
-| [**INSTALL.md**](docs/INSTALL.md) | installateurs | clé USB, démarrage sur PC et Mac, installation, matériel testé, dépannage |
-| [**DESIGN.md**](docs/DESIGN.md) | développeurs | identité visuelle, architecture, choix techniques, performances, sécurité |
+| [**INSTALL.md**](docs/INSTALL.md) | installateurs | clé USB, démarrage sur iMac et PC, matériel de l'iMac, installation, VirtualBox, dépannage |
+| [**DESIGN.md**](docs/DESIGN.md) | développeurs | architecture, choix techniques, performances, sécurité |
 | [**API.md**](docs/API.md) | développeurs | API REST et messages WebSocket du serveur |
-| [**DEVELOPPEMENT.md**](docs/DEVELOPPEMENT.md) | développeurs | environnement de développement, organisation du code, ajouter une application, construire l'image, publier une version |
+| [**DEVELOPPEMENT.md**](docs/DEVELOPPEMENT.md) | développeurs | environnement de développement, organisation du code, ajouter une application |
 
 ## Sécurité
 
