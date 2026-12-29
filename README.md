@@ -71,6 +71,7 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 | **TV** | chaînes IPTV (liste M3U, iptv-org par défaut) |
 | **Téléphone** | **Projection** (recopie AirPlay dans un cadre ou en plein écran, envoi de médias) et **Télécommande** (appairage par QR code) |
 | **Jeux** | Serpent, Blocs, Memory, Solitaire, Bouquetin, Étincelle — à la télécommande, au clavier ou à la souris |
+| **20 Minutes** | actualités de 20min.ch, articles lus directement sur la TV |
 | **Météo, Horloge, Navigateur** | Open-Meteo, horloges du monde, réveil et minuteur, navigateur avec mode lecture |
 | **Paramètres, Infos système** | réseau, son, affichage et lecture, personnalisation, région et **clavier**, widgets d'accueil, système (mises à jour, test de la mise en veille, **réinitialiser la TV**) |
 
@@ -93,9 +94,19 @@ Ouvrez <http://localhost:8080/> (la TV) et <http://localhost:8080/remote/> (le t
 simulé (volume, Wi-Fi, alimentation, bibliothèque de démonstration, assistant d'installation sur
 <http://localhost:8080/?install>) ; YouTube, radio, météo et podcasts sont réels si le PC a Internet.
 
+### Matériel nécessaire
+
+| | Minimum | Recommandé |
+|---|---|---|
+| **Mémoire (RAM)** | 2 Go | 4 Go |
+| **Stockage** | 16 Go | 64 Go |
+
+Il faut aussi un processeur 64 bits (Intel ou AMD), une clé USB de 8 Go et une connexion Internet pendant
+l'installation, de préférence par câble.
+
 ### Installer sur l'iMac
 
-1. Gravez l'ISO sur une clé USB (balenaEtcher, ou Rufus en mode DD).
+1. Téléchargez l'image ISO de la [**dernière version**](https://github.com/gabcastromelo-star/Chablais-TV_OS_Light/releases/latest) et gravez-la sur une clé USB (balenaEtcher, ou Rufus en mode DD).
 2. Démarrez l'iMac en maintenant **Alt (⌥)**, choisissez « EFI Boot ».
 3. Dans le menu Chablais, prenez **« Installer Chablais OS »**
 
@@ -122,7 +133,7 @@ Pas de framework ni d'étape de compilation pour l'interface : le navigateur cha
 | Document | Pour qui | Contenu |
 |---|---|---|
 | [**GUIDE.md**](docs/GUIDE.md) | utilisateurs | mode d'emploi : télécommandes, chaque application, projection, réglages, extinction |
-| [**INSTALL.md**](docs/INSTALL.md) | installateurs | construire l'ISO, firmware de l'iMac, installation, VirtualBox, dépannage |
+| [**INSTALL.md**](docs/INSTALL.md) | installateurs | clé USB, démarrage sur iMac et PC, matériel de l'iMac, installation, VirtualBox, dépannage |
 | [**DESIGN.md**](docs/DESIGN.md) | développeurs | architecture, choix techniques, performances, sécurité |
 | [**API.md**](docs/API.md) | développeurs | API REST et messages WebSocket du serveur |
 | [**DEVELOPPEMENT.md**](docs/DEVELOPPEMENT.md) | développeurs | environnement de développement, organisation du code, ajouter une application |
