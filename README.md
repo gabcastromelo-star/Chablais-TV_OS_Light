@@ -42,7 +42,7 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 
 | | |
 |---|---|
-| <img src="docs/images/accueil2.png" alt="Accueil"> | <img src="docs/images/lecteur.png" alt="Lecteur"> |
+| <img src="docs/images/accueil3.png" alt="Accueil"> | <img src="docs/images/lecteur.png" alt="Lecteur"> |
 | **Aperçu** : La page d'accueil | **Lecteur** : pour regarder une vidéo |
 | <img src="docs/images/media.png" alt="Médias"> | <img src="docs/images/parametres.png" alt="Paramètres"> |
 | **Médias** : musique, vidéos, photos et fichiers | **Paramètres** : réseau, son, affichage, lecture… |
