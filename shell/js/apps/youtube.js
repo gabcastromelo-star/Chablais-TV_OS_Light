@@ -1,13 +1,13 @@
-// YouTube natif : interface 100 % maison au-dessus de yt-dlp (serveur).
+// YouTube : listes et recherche dans notre interface (yt-dlp, côté serveur), vidéos dans le lecteur officiel.
 // Accueil (rangées thématiques), recherche avec suggestions, chaînes,
-// abonnements locaux, historique avec reprise, fiche vidéo, lecteur intégré.
+// abonnements locaux, historique avec reprise, fiche vidéo.
 import { h, imgEl, fmtDuration, fmtCount, debounce } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { api } from '../core/api.js';
 import { os } from '../core/os.js';
 import { focus, focused } from '../core/nav.js';
 import { tabs, spinner, empty, toast, button, openKeyboard } from '../core/ui.js';
-import { playVideo } from '../core/player.js';
+import { playEmbed } from '../core/ytplayer.js';
 
 const store = { subs: [], history: [] };
 
@@ -21,29 +21,10 @@ export function playYouTube(v, extra = {}) {
     store.history = [entry, ...store.history.filter((x) => x.id !== v.id)];
     api.post('/api/yt/history', entry).catch(() => {});
   };
-  const common = {
-    title: v.title, subtitle: v.channel, poster: v.thumb_hq || `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`,
+  return playEmbed({
+    id: v.id, title: v.title, subtitle: v.channel, untitled: v.untitled,
     start: v.position && v.duration && v.position < v.duration - 20 ? v.position : 0,
     onProgress: save, ...extra,
-  };
-  return playVideo({
-    ...common,
-    resolve: async () => {
-      const info = await api.get('/api/yt/video', { id: v.id });
-      extra.ready?.();
-      // le flux passe par le serveur : même IP que l'extraction, en-têtes maîtrisés
-      // MP4 « tout-en-un » d'abord : les segments HLS de YouTube exigent désormais un jeton (403) ;
-      // le HLS ne sert que de secours (directs).
-      const px = (u) => `/api/hlsproxy?u=${encodeURIComponent(u)}`;
-      // qualité choisie dans Paramètres › Lecture (le serveur choisit le flux) : au-delà de 360p,
-      // vidéo et son séparés, lus ensemble ; le MP4 « tout-en-un » (360p) en secours
-      const hd = !info.live && info.video_hd && info.audio_hd && (info.hd_height || 0) > (info.stream_height || 0);
-      return { src: hd ? px(info.video_hd) : info.live || !info.stream ? null : px(info.stream),
-        audioSrc: hd ? px(info.audio_hd) : null, videoOnly: info.video_hd ? px(info.video_hd) : null,
-        audioTracks: info.live ? [] : (info.audio_tracks || []).map((t) => ({ ...t, src: px(t.url) })), fallbackSrc: hd && info.stream ? px(info.stream) : null,
-        hls: info.hls ? `/api/yt/hls?id=${v.id}` : null,
-        maxHeight: os.config.video_quality || 720, live: info.live, chapters: info.chapters, title: info.title, subtitle: info.channel, subtitles: info.subtitles || [] };
-    },
   });
 }
 
@@ -54,9 +35,7 @@ function playShort(cards, i) {
   if (!v) return;
   focus(cards[i]);                      // au retour, la carte du dernier Short vu est choisie
   const go = (n) => (cards[n] ? () => playShort(cards, n) : null);
-  playYouTube(v, { vertical: true, onProgress: null, start: 0, next: go(i + 1), prev: go(i - 1),
-    // liens du suivant demandés d'avance : le passage n'attend pas
-    ready: () => { const n = cards[i + 1]?._short; n && api.get('/api/yt/video', { id: n.id }).catch(() => {}); } });
+  playYouTube(v, { vertical: true, onProgress: null, start: 0, next: go(i + 1), prev: go(i - 1) });
 }
 
 // ------------------------------------------------------------------ cartes
@@ -315,8 +294,7 @@ os.register({
         meta.replaceChildren(h('span.badge.green', { text: info.channel }),
           info.views != null ? h('span', { text: fmtCount(info.views) }) : null,
           info.likes ? h('span', { text: fmtCount(info.likes, 'j\'aime') }) : null,
-          info.upload_date ? h('span', { text: new Date(info.upload_date.replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3')).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) }) : null,
-          h('span.badge', { text: `jusqu'à ${os.config.video_quality || 720}p` }));
+          info.upload_date ? h('span', { text: new Date(info.upload_date.replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3')).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) }) : null);
         desc.textContent = info.description || '';
         if (info.channel_id) {
           api.get('/api/yt/channel', { id: info.channel_id }).then((ch) => {

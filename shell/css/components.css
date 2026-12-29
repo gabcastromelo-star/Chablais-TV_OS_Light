@@ -188,6 +188,12 @@
 .player .chapters i { position: absolute; top: 0; bottom: 0; width: .18rem; background: rgba(255,255,255,.9); }
 
 /* mini lecteur audio (barre du haut) */
+/* YouTube : lecteur officiel sous notre habillage */
+.yt-stage { position: absolute; inset: 0; overflow: hidden; }
+.yt-box { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.yt-box iframe { display: block; width: 100%; height: 100%; border: 0; }
+.player.yt .ui { pointer-events: none; }
+.player.yt .bottom { pointer-events: auto; }
 .player.failed .bottom, .player.failed .spin-center { display: none; }
 .img-fallback { width: 100%; height: 100%; display: grid; place-items: center; font-weight: 800; font-size: 2.2rem; letter-spacing: .02em;
   color: var(--green-dd); background: linear-gradient(140deg, var(--green-ll), #fff4ea); border-radius: inherit; }

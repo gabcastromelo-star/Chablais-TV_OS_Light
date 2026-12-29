@@ -281,7 +281,7 @@ os.register({
           h('div.section', { text: 'Lecture vidéo' }),
           h('div.list', {},
           item('hd', 'Qualité YouTube maximale', os.config.video_quality + 'p', null, async () => {
-            const pick = await choose('Qualité maximale', [360, 480, 720, 1080, 1440].map((q) => ({ value: q, label: q + 'p', sub: q === 720 ? 'Recommandé pour le Core 2 Duo' : q === 1080 ? 'Peut saccader sur l\'iMac 2007 (souvent 60 images/s)' : q === 1440 ? 'VP9 seulement : trop lourd pour l\'iMac 2007, pour un ordinateur plus récent' : '' })), { current: os.config.video_quality });
+            const pick = await choose('Qualité maximale', [360, 480, 720, 1080, 1440].map((q) => ({ value: q, label: q + 'p', sub: q <= 480 ? 'Plus léger, si les vidéos saccadent' : q === 720 ? 'Recommandé pour le Core 2 Duo' : 'Pour un ordinateur plus récent que l\'iMac 2007' })), { current: os.config.video_quality });
             if (pick) { await save({ video_quality: pick }); select('display'); }
           }),
           item('external', 'Ouverture rapide de Netflix, Disney+…', os.config.browser_warm === false ? 'Désactivée : Google Chrome démarre à chaque ouverture'
@@ -400,7 +400,7 @@ os.register({
           os.state.live && !os.state.dev ? null : item('restart', 'Mettre à jour le système', 'Chablais OS et logiciels Debian', null, () => updateSystem()),
           // version bêta : essayer la mise à jour sans clé même quand tout est déjà à jour
           /-beta/.test(os.state.version) && (!os.state.live || os.state.dev) ? item('download', 'Refaire la mise à jour complète', 'Version bêta : télécharge et réinstalle cette version sans clé USB, réglages conservés', null, () => updateSystem(true)) : null,
-          item('download', 'Mettre à jour le moteur YouTube', 'yt-dlp — à faire si les vidéos ne se lancent plus', null, async () => {
+          item('download', 'Mettre à jour la recherche YouTube', 'yt-dlp — à faire si la recherche ou les listes restent vides', null, async () => {
             toast('Mise à jour de yt-dlp…', { ico: 'download' });
             const r = await api.post('/api/system/update-ytdlp');
             toast(r.ok ? 'yt-dlp à jour' : 'Échec : ' + r.message, { kind: r.ok ? 'ok' : 'warn' });

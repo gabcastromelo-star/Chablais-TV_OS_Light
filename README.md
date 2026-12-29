@@ -62,7 +62,7 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 
 | Application | Contenu |
 |---|---|
-| **YouTube** (natif) | accueil par thèmes, recherche avec suggestions, **Shorts**, chaînes par onglets (vidéos, Shorts, directs, playlists…), **playlists** avec « Tout lire », abonnements et historique sans compte, reprise de lecture ; qualité réglable de 360p à 1440p |
+| **YouTube** (lecteur officiel) | accueil par thèmes, recherche avec suggestions, **Shorts**, chaînes par onglets (vidéos, Shorts, directs, playlists…), **playlists** avec « Tout lire », abonnements et historique sans compte, reprise de lecture ; vidéos lues par le lecteur intégré de YouTube, avec ses annonces |
 | **Play RTS** (natif) | directs RTS Info et Couleur 3, à la une, plus vus, émissions A–Z, thèmes, recherche ; contenus protégés ouverts dans Play RTS |
 | **RTP Play** (natif) | TV et radios en direct, programmes et épisodes |
 | **Sunrise TV, Netflix, Disney+, Spotify** | sites officiels en plein écran dans Google Chrome (DRM Widevine), connexion mémorisée, ouverture en ≈ 0,1 s |
@@ -163,10 +163,9 @@ Composants tiers :
 | Polices Inter, Noto Color Emoji, DejaVu, Liberation | OFL-1.1, OFL-1.1, licence Bitstream Vera, GPL-2.0 avec exception pour les polices | installées à la construction |
 | Microprogrammes AMD, Intel, Realtek, Atheros, Broadcom, Marvell et autres ; microcodes Intel et AMD | **non libres**, redistribuables, licences des fabricants | installés à la construction (carte graphique, Wi-Fi, Bluetooth, son, processeur) |
 | Microprogramme des puces Wi-Fi Broadcom `b43` | **non libre**, non redistribuable | absent de l'image : téléchargé au premier démarrage si la puce en a besoin |
-| yt-dlp, yt-dlp-ejs | Unlicense ; Unlicense, MIT et ISC | installés à la construction, mis à jour chaque jour |
+| yt-dlp | Unlicense | installé à la construction, mis à jour chaque jour (recherche et listes YouTube) |
 | [SearXNG](https://github.com/searxng/searxng) | AGPL-3.0 | installé sans modification à la construction (recherche du Navigateur) |
 | [UxPlay 1.71.1](https://github.com/FDH2/UxPlay/tree/v1.71.1) | GPL-3.0 | compilé depuis les sources à la construction |
-| deno | MIT | installé à la construction (signatures YouTube) |
 | Google Chrome | conditions d'utilisation de Google | intégré avec `-Chrome` pour un usage personnel, sinon téléchargé au premier démarrage |
 
 Sur un système installé, la licence de chaque paquet Debian se trouve dans `/usr/share/doc/<paquet>/copyright`
@@ -183,8 +182,7 @@ Sur un système installé, la licence de chaque paquet Debian se trouve dans `/u
   [deb.debian.org](https://deb.debian.org/debian/) propose les versions actuelles.
 - **UxPlay** : [version 1.71.1](https://github.com/FDH2/UxPlay/tree/v1.71.1), sans modification.
 - **SearXNG** : [dépôt officiel](https://github.com/searxng/searxng), sans modification, à la version indiquée dans la liste.
-- **yt-dlp, deno, hls.js** : [yt-dlp](https://github.com/yt-dlp/yt-dlp), [yt-dlp-ejs](https://github.com/yt-dlp/ejs),
-  [deno](https://github.com/denoland/deno), [hls.js](https://github.com/video-dev/hls.js).
+- **yt-dlp et hls.js** : [yt-dlp](https://github.com/yt-dlp/yt-dlp), [hls.js](https://github.com/video-dev/hls.js).
 - **Autres modules Python** : [pypi.org](https://pypi.org/), au nom et à la version de la liste.
 
 Données et contenus en ligne :

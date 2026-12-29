@@ -1,4 +1,6 @@
-"""YouTube backend built on yt-dlp: search, shelves, channels, streams.
+"""YouTube lists built on yt-dlp: search, shelves, channels, video details.
+
+No stream is extracted: videos play in YouTube's own embedded player (shell/js/core/ytplayer.js).
 
 Everything blocking runs in a thread pool.  Results are cached briefly so the
 TV interface feels instant when navigating back and forth.
@@ -180,37 +182,6 @@ def _best_thumb(thumbs, fallback=""):
     return "https:" + url if url.startswith("//") else url
 
 
-SUB_LANGS = {"fr": "Français", "en": "English", "pt": "Português", "de": "Deutsch", "it": "Italiano", "es": "Español"}
-
-
-def _subtitles(info: dict) -> list[dict]:
-    """Sous-titres WebVTT : ceux de l'auteur, puis l'automatique dans la langue parlée,
-    puis ses traductions par YouTube (souvent refusées : erreur 429)."""
-    out, seen = [], set()
-
-    def add(code, tracks, auto, translated=False):
-        base = code.split("-")[0]
-        vtt = next((t for t in tracks if t.get("ext") == "vtt" and t.get("url")), None)
-        if not vtt or base in seen or ("tlang=" in vtt["url"]) != translated:
-            return
-        # la langue parlée est toujours proposée ; pour le reste, les langues de SUB_LANGS
-        if base not in SUB_LANGS and (translated or "kind=asr" not in vtt["url"]):
-            return
-        seen.add(base)
-        # langue hors liste : le shell la nomme en français d'après son code
-        out.append({"lang": base, "label": SUB_LANGS.get(base, "") + (" (traduction auto)" if translated else " (auto)" if auto else ""),
-                    "url": vtt["url"], "auto": auto, "translated": translated})
-
-    for code, tracks in (info.get("subtitles") or {}).items():
-        add(code, tracks, False)
-    autos = info.get("automatic_captions") or {}
-    for translated in (False, True):
-        for code, tracks in autos.items():
-            add(code, tracks, True, translated)
-    order = list(SUB_LANGS)
-    return sorted(out, key=lambda t: (t["auto"], t["translated"], order.index(t["lang"]) if t["lang"] in order else 99))
-
-
 _VTT_TIME = re.compile(r"((?:\d+:)?\d+:\d+\.\d+)\s+-->\s+((?:\d+:)?\d+:\d+\.\d+)")
 
 
@@ -222,8 +193,8 @@ def _vtt_seconds(t: str) -> float:
 
 
 def clean_vtt(text: str) -> str:
-    """Sous-titres lisibles : texte centré en bas, sans doublon. Les fichiers YouTube portent des
-    positions, des couleurs et des lignes répétées (effets de contour) prévues pour son seul lecteur."""
+    """Sous-titres lisibles : texte centré en bas, sans doublon. Certains fichiers portent des
+    positions, des couleurs et des lignes répétées."""
     out, seen, shift = ["WEBVTT"], set(), None
     # séparateur : ligne vraiment vide (les automatiques contiennent des lignes d'une seule espace)
     for block in re.split(r"\n{2,}", text.replace("\r\n", "\n")):
@@ -246,19 +217,6 @@ def clean_vtt(text: str) -> str:
             start, end = (re.sub(r"^\d+", lambda m: f"{max(0, int(m[0]) - 1):02d}", t) for t in (start, end))
         out.append(f"{start} --> {end}\n" + "\n".join(body))
     return "\n\n".join(out) + "\n"
-
-
-def _audio_tracks(auds: list[dict]) -> list[dict]:
-    """Une piste par langue pour les vidéos doublées, l'originale en tête (`auds` : la meilleure en dernier)."""
-    best = {f.get("language") or "": f for f in auds}
-    tracks = [{"lang": lang, "url": f["url"], "original": (f.get("language_preference") or -1) > 0}
-              for lang, f in best.items()]
-    return sorted(tracks, key=lambda t: not t["original"]) if len(tracks) > 1 else []
-
-
-def _size(f: dict) -> int:
-    """Définition d'un format : 720 pour 1280×720 comme pour un Short en 720×1280."""
-    return min(f.get("height") or 0, f.get("width") or 10 ** 6)
 
 
 def _short_entry(e: dict) -> dict | None:
@@ -290,28 +248,26 @@ class YouTube:
     def __init__(self):
         self.cache = _Cache()
         self.available = HAS_YT_DLP
-        self.http_headers = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
-                             "(KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36"}
 
     def _ydl(self, **opts):
         base = {"quiet": True, "no_warnings": True, "skip_download": True,
                 "socket_timeout": 15,
-                # moteur JavaScript pour les signatures YouTube : deno (ISO) ou node (poste de dev)
-                "js_runtimes": {"deno": {}, "node": {}},
+                # aucune adresse de vidéo n'est demandée : pas de moteur JavaScript ni de signature à calculer
+                "js_runtimes": {},
                 # titres des listes en français quand la chaîne les a traduits
                 "extractor_args": {"youtube": {"lang": ["fr"]}, "youtubetab": {"lang": ["fr"]}}}
         base.update(opts)
         return _lib().YoutubeDL(base)
 
     async def preload(self):
-        """Chargé en arrière-plan une fois l'accueil affiché : la première vidéo n'attend pas."""
+        """Chargé en arrière-plan une fois l'accueil affiché : la première recherche n'attend pas."""
         if self.available:
             await asyncio.get_running_loop().run_in_executor(None, _lib)
 
-    async def _extract(self, url: str, **opts) -> dict:
+    async def _extract(self, url: str, process=True, **opts) -> dict:
         def work():
             with self._ydl(**opts) as ydl:
-                return ydl.extract_info(url, download=False)
+                return ydl.extract_info(url, download=False, process=process)
         return await asyncio.get_running_loop().run_in_executor(None, work)
 
     async def _flat(self, url: str, limit: int) -> list[dict]:
@@ -428,51 +384,16 @@ class YouTube:
         items = [v for v in (_short_entry(e) for e in info.get("entries") or []) if v]
         return self.cache.put(key, {"title": title, "items": items})
 
-    async def video(self, video_id: str, max_height: int = 720) -> dict:
-        key = ("v", video_id, max_height)
+    async def video(self, video_id: str) -> dict:
+        """Fiche d'une vidéo (titre, description, chaîne…) ; la lecture se fait dans le lecteur de YouTube."""
+        key = ("v", video_id)
         if (hit := self.cache.get(key, 3 * 3600)) is not None:
             return hit
-        # « android_vr » fournit encore un MP4 progressif lisible sans jeton PO
         title, info = await asyncio.gather(
             asyncio.to_thread(_french_title, video_id),
-            self._extract(f"https://www.youtube.com/watch?v={video_id}",
-                          extractor_args={"youtube": {"player_client": ["default", "android_vr"]}}))
-        formats = info.get("formats") or []
-        # progressive (audio+video in one file) streams playable by a <video> tag
-        prog = [f for f in formats if f.get("vcodec") not in (None, "none")
-                and f.get("acodec") not in (None, "none") and f.get("url")
-                and f.get("protocol", "https").startswith("http")
-                and (f.get("ext") in ("mp4", "webm"))]
-        prog.sort(key=_size)
-        within = [f for f in prog if _size(f) <= max_height] or prog
-        hls = [f for f in formats if "m3u8" in (f.get("protocol") or "")]
-        best = within[-1] if within else None
-        # HD pour le lecteur intégré : vidéo seule (H.264, MP4) + son seul (AAC, M4A), lus
-        # ensemble et synchronisés par le shell. YouTube ne fournit plus de fichier
-        # « tout-en-un » au-delà de 360p (et celui-ci est parfois refusé).
-        def http_ok(f):
-            return f.get("url") and (f.get("protocol") or "https").startswith("http")
-        vids = [f for f in formats if http_ok(f) and f.get("ext") == "mp4"
-                and str(f.get("vcodec") or "").startswith("avc1") and f.get("acodec") in (None, "none")
-                and 0 < _size(f) <= max_height]
-        # au-delà de 1080p, YouTube ne fournit que du VP9 / AV1 : VP9 (WebM) si demandé
-        # (très lourd à décoder pour un Core 2 Duo, mais c'est un choix explicite)
-        if max_height > 1080:
-            vids += [f for f in formats if http_ok(f) and f.get("ext") == "webm"
-                     and str(f.get("vcodec") or "").startswith("vp") and f.get("acodec") in (None, "none")
-                     and 1080 < _size(f) <= max_height]
-        # la définition choisie d'abord ; à définition égale, 30 images/s (décodage processeur)
-        vids.sort(key=lambda f: (_size(f), (f.get("fps") or 30) <= 31, f.get("tbr") or 0))
-        auds = [f for f in formats if http_ok(f) and f.get("ext") == "m4a"
-                and str(f.get("acodec") or "").startswith("mp4a") and f.get("vcodec") in (None, "none")
-                and "drc" not in str(f.get("format_id"))]
-        # vidéos doublées : la langue d'origine d'abord, sinon la piste retenue serait celle d'un doublage quelconque
-        auds.sort(key=lambda f: (f.get("language_preference") or -1, f.get("abr") or f.get("tbr") or 0))
-        hd_v = vids[-1] if vids else None
-        hd_a = auds[-1] if auds else None
-        if hls and hls[0].get("http_headers"):
-            self.http_headers = dict(hls[0]["http_headers"])
-        res = {
+            self._extract(f"https://www.youtube.com/watch?v={video_id}", process=False, ignore_no_formats_error=True,
+                          extractor_args={"youtube": {"player_client": ["web"], "player_skip": ["js"]}}))
+        return self.cache.put(key, {
             "id": video_id,
             "title": title or info.get("title"),
             "description": (info.get("description") or "")[:3000],
@@ -483,23 +404,11 @@ class YouTube:
             "views": info.get("view_count"),
             "likes": info.get("like_count"),
             "upload_date": info.get("upload_date"),
-            "live": bool(info.get("is_live")),
+            "live": info.get("live_status") == "is_live",
             "thumb": _thumb(video_id, "maxresdefault"),
             "thumb_hq": _thumb(video_id, "hqdefault"),
-            "stream": best["url"] if best else None,
-            "stream_height": _size(best) if best else None,
-            "video_hd": hd_v["url"] if hd_v and hd_a else None,
-            "audio_hd": hd_a["url"] if hd_v and hd_a else None,
-            "hd_height": _size(hd_v) if hd_v and hd_a else None,
-            "audio_tracks": _audio_tracks(auds) if hd_v else [],
-            "hls": next((f.get("manifest_url") for f in hls if f.get("manifest_url")), None)
-            or (hls[-1]["url"] if hls else None),
             "watch_url": f"https://www.youtube.com/watch?v={video_id}",
-            "chapters": [{"title": c.get("title"), "start": c.get("start_time")}
-                         for c in info.get("chapters") or []],
-            "subtitles": _subtitles(info),
-        }
-        return self.cache.put(key, res)
+        })
 
     async def suggest(self, session, q: str) -> list[str]:
         url = ("https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&hl=fr&q="

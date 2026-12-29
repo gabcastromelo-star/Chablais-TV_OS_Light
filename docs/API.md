@@ -96,7 +96,7 @@ En mode `--dev`, le système est simulé (`MockSystem`) : les routes système r�
 | GET | `/api/media/library` | `kind` : `videos` (défaut), `music`, `photos` | bibliothèque indexée |
 | GET | `/api/media/cover` | `path` | pochette d'un fichier audio |
 
-## YouTube (yt-dlp)
+## YouTube (listes et recherche : yt-dlp)
 
 | Méthode | Route | Paramètres | Rôle |
 |---|---|---|---|
@@ -108,12 +108,11 @@ En mode `--dev`, le système est simulé (`MockSystem`) : les routes système r�
 | GET | `/api/yt/channel` | `id` (`UC…` ou `@nom`) | page d'une chaîne : infos, dernières vidéos, `tabs` (onglets disponibles) |
 | GET | `/api/yt/channel/tab` | `id` (`UC…`), `tab` : `videos`, `shorts`, `streams`, `releases`, `podcasts`, `playlists` | contenu d'un onglet : vidéos ou listes de lecture |
 | GET | `/api/yt/playlist` | `id` | vidéos d'une liste de lecture (100 max.) |
-| GET | `/api/yt/video` | `id`, `q` (hauteur max., défaut : réglage `video_quality`) | infos et flux : `stream` (360p tout-en-un), `video_hd` + `audio_hd` (pistes séparées), `hls`, sous-titres, `audio_tracks` (vidéos doublées), chapitres |
-| GET | `/api/yt/hls` | `id`, `q` | liste HLS limitée à la hauteur max. (directs) |
+| GET | `/api/yt/video` | `id` | fiche d'une vidéo : titre, description, chaîne, vues, date (aucun flux : la lecture passe par le lecteur officiel) |
 | POST | `/api/yt/history` | objet vidéo (`id`, `title`, `position`…) | historique et reprise |
 | POST | `/api/yt/subscribe` | `{id, subscribe}` | abonnements locaux, sans compte |
 | GET | `/api/sub` | `u` | relais de sous-titres WebVTT (même origine) |
-| GET | `/api/hlsproxy` | `u` | relais de flux (hôtes YouTube, SRG, RTP autorisés seulement) |
+| GET | `/api/hlsproxy` | `u` | relais de flux (hôtes SRG et RTP autorisés seulement) |
 
 ## RTS et RTP
 

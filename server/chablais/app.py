@@ -728,7 +728,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         """Sous-titres WebVTT relayés (même origine : la balise <track> l'exige)."""
         url = req.query.get("u", "")
         host = (urlsplit(url).hostname or "") if url.startswith("https://") else ""
-        if not host.endswith(YT_HOSTS + (".rtp.pt",)):
+        if not host.endswith(".rtp.pt"):
             return web.Response(status=400)
         try:
             async with http().get(url, headers={"User-Agent": BROWSER_UA}, timeout=ClientTimeout(total=15)) as r:
@@ -743,11 +743,9 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     @routes.get("/api/yt/video")
     @yt_guard
     async def yt_video(req):
-        q = int(req.query.get("q", cfg.data.get("video_quality", 720)))
-        return J(await yt.video(req.query.get("id", ""), q))
+        return J(await yt.video(req.query.get("id", "")))
 
-    YT_HOSTS = (".googlevideo.com", ".youtube.com", ".ytimg.com")
-    PROXY_HOSTS = YT_HOSTS + (".akamaized.net", ".rtp.pt", ".srgssr.ch")
+    PROXY_HOSTS = (".akamaized.net", ".rtp.pt", ".srgssr.ch")
     BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 
     def proxify(line: str, base: str = "") -> str:
@@ -763,64 +761,10 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         return re.sub(r'URI="([^"]+)"', lambda m: 'URI="' + wrap(m.group(1)) + '"', line)
 
     def proxy_headers(host: str) -> dict:
-        if any(host.endswith(h) for h in YT_HOSTS):
-            return {"User-Agent": yt.http_headers.get("User-Agent", ""),
-                    "Accept-Language": yt.http_headers.get("Accept-Language", "en-us,en;q=0.5")}
         hdrs = {"User-Agent": BROWSER_UA}
         if host.endswith(".rtp.pt"):
             hdrs.update({"Referer": "https://www.rtp.pt/", "Origin": "https://www.rtp.pt"})
         return hdrs
-
-    CHUNK = 4 * 1024 * 1024
-
-    async def chunked_media(req, url, headers, rng):
-        """googlevideo refuses open-ended ranges: fetch bounded 4 MiB chunks and
-        stitch them into one continuous response for the <video> element."""
-        m = re.match(r"bytes=(\d+)-(\d*)", rng or "bytes=0-")
-        start = int(m.group(1)) if m else 0
-        want_end = int(m.group(2)) if m and m.group(2) else None
-        async def fetch(a, b):
-            return await http().get(url, headers={**headers, "Range": f"bytes={a}-{b}"}, timeout=None)
-        first_end = start + CHUNK - 1 if want_end is None else min(want_end, start + CHUNK - 1)
-        r = await fetch(start, first_end)
-        # adresse toute neuve : YouTube répond 403 pendant les premières secondes, puis l'accepte
-        for _ in range(5):
-            if r.status != 403:
-                break
-            r.release()
-            await asyncio.sleep(1)
-            r = await fetch(start, first_end)
-        if r.status not in (200, 206):
-            r.release()
-            raise web.HTTPBadGateway(text=f"upstream {r.status}")
-        total = None
-        cr = r.headers.get("Content-Range", "")
-        if "/" in cr and cr.rsplit("/", 1)[1].isdigit():
-            total = int(cr.rsplit("/", 1)[1])
-        end = (total - 1 if total else first_end) if want_end is None else min(want_end, (total or want_end + 1) - 1)
-        hdrs = {"Content-Type": r.headers.get("Content-Type", "video/mp4"), "Accept-Ranges": "bytes",
-                "Content-Length": str(end - start + 1)}
-        if total:
-            hdrs["Content-Range"] = f"bytes {start}-{end}/{total}"
-        resp = web.StreamResponse(status=206 if (rng or total) else 200, headers=hdrs)
-        await resp.prepare(req)
-        pos = start
-        try:
-            while True:
-                async for chunk in r.content.iter_chunked(64 * 1024):
-                    await resp.write(chunk)
-                    pos += len(chunk)
-                r.release()
-                if pos > end:
-                    break
-                r = await fetch(pos, min(end, pos + CHUNK - 1))
-                if r.status not in (200, 206):
-                    r.release()
-                    break
-        except (ConnectionResetError, asyncio.CancelledError):
-            r.release()
-            raise
-        return resp
 
     @routes.get("/api/hlsproxy")
     async def hls_proxy(req):
@@ -831,10 +775,6 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
             raise web.HTTPForbidden()
         headers = proxy_headers(host)
         rng = req.headers.get("Range")
-        # MP4 progressif (videoplayback?…) : découpé en plages de 4 Mo ; les segments HLS
-        # (videoplayback/…/sq/n) se demandent tels quels, sans en-tête Range (sinon 403)
-        if "/videoplayback?" in url and not host.startswith("manifest."):
-            return await chunked_media(req, url, headers, rng)
         if rng:
             headers["Range"] = rng
         async with http().get(url, headers=headers, timeout=None) as r:
@@ -859,49 +799,6 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
                 await resp.write(chunk)
             await resp.write_eof()
             return resp
-
-    @routes.get("/api/yt/hls")
-    async def yt_hls(req):
-        """Master HLS playlist restricted to the configured maximum height."""
-        q = int(req.query.get("q", cfg.data.get("video_quality", 720)))
-        try:
-            info = await yt.video(req.query.get("id", ""), q)
-        except Exception as exc:
-            return J({"error": str(exc)[:200]}, status=502)
-        if not info.get("hls"):
-            raise web.HTTPNotFound()
-        async with http().get(info["hls"], timeout=15) as r:
-            text = await r.text()
-        lines = text.splitlines()
-        variants = []          # (height, is_avc, inf_line, uri)
-        head = []
-        i = 0
-        while i < len(lines):
-            line = lines[i]
-            if line.startswith("#EXT-X-STREAM-INF"):
-                m = re.search(r"RESOLUTION=\d+x(\d+)", line)
-                uri = lines[i + 1] if i + 1 < len(lines) else ""
-                variants.append((int(m.group(1)) if m else 0, "avc1" in line, line, uri))
-                i += 2
-                continue
-            if line.strip():
-                head.append(line)
-            i += 1
-        pool = [v for v in variants if v[1]] or variants      # H.264 : le plus léger à décoder
-        chosen = [v for v in pool if v[0] <= q] or sorted(pool)[:1]
-        # à hauteur égale, garder la variante la moins fluide (30 i/s plutôt que 60 : moitié moins de CPU)
-        def fps(v):
-            m = re.search(r"FRAME-RATE=([\d.]+)", v[2])
-            return float(m.group(1)) if m else 30.0
-        best = {}
-        for v in chosen:
-            if v[0] not in best or fps(v) < fps(best[v[0]]):
-                best[v[0]] = v
-        chosen = [v for v in chosen if best[v[0]] is v]
-        out = head + [x for v in chosen for x in (v[2], v[3])]
-        out = [proxify(l) for l in out]
-        return web.Response(text="\n".join(out) + "\n", content_type="application/vnd.apple.mpegurl",
-                            headers={"Cache-Control": "no-cache"})
 
     @routes.post("/api/yt/history")
     async def yt_history(req):

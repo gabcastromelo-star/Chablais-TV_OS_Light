@@ -332,7 +332,7 @@ function installGlobalActions() {
     const yt = m.url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/);
     if (yt) {
       const { playYouTube } = await import('../apps/youtube.js');
-      playYouTube({ id: yt[1], title: 'Vidéo YouTube', channel: 'Envoyée depuis le téléphone' });
+      playYouTube({ id: yt[1], title: 'Vidéo YouTube', untitled: true, channel: 'Envoyée depuis le téléphone' });
       return;
     }
     os.launch('browser', { url: m.url });

@@ -88,16 +88,13 @@ directement en touches. `cog --platform=drm` reste sélectionnable dans
 - Ordre des feuilles de style : `theme.css` → `shell.css` → `components.css` → `apps.css`.
 
 ### Vidéo
-- **Lecteur intégré (HTML5)** : lecteur maison dans le thème. YouTube jusqu'à la qualité
-  maximale choisie (720p par défaut) : piste vidéo avc1 (VP9 au-delà de 1080p, seul format
-  proposé) et piste audio m4a téléchargées séparément, un `<audio>` caché suit
-  la vidéo (lecture, pause, saut, vitesse) et se recale si l'écart dépasse 0,3 s
-  (correction douce de ±3 % sinon). En cas d'erreur, retour au flux simple 360p.
+- **Lecteur intégré (HTML5)** : lecteur maison dans le thème, pour la TV, RTS, RTP et les fichiers.
+- **YouTube** : lecteur officiel (API IFrame, `shell/js/core/ytplayer.js`) sous le même habillage, avec les annonces
+  de YouTube. Le serveur ne demande ni ne relaie aucun flux YouTube. YouTube choisit la qualité d'après la
+  taille du lecteur : il est affiché à la hauteur réglée (720p par défaut), puis agrandi à l'écran.
 - Pas de lecteur externe (mpv retiré pour alléger l'ISO) : un fichier que Chromium ne sait pas lire
   affiche « Ce format n'est pas pris en charge par le lecteur ».
-- Choix du format (serveur, via `format-sort` de yt-dlp) : la définition demandée
-  d'abord, sans la dépasser ; puis H.264 ; puis 30 images/s à définition égale. Jamais d'AV1.
-- Sous-titres (taille, couleur et fond réglables), piste audio des vidéos doublées, chapitres et vitesse de lecture.
+- Sous-titres (taille, couleur et fond réglables), piste audio (flux HLS) et vitesse de lecture.
 
 ### Services avec DRM (Netflix, Disney+, Sunrise TV, Spotify, Play RTS protégé)
 - Ouverts dans **Google Chrome** (module Widevine ; Chromium ne l'a pas), en fenêtre
@@ -160,7 +157,7 @@ Registre dans `shell/js/core/os.js` : `os.register(def)`, `os.launch(id, args)`,
 
 | App | Contenu |
 |---|---|
-| YouTube | natif (yt-dlp côté serveur) : accueil, recherche, Shorts, chaînes par onglets, listes de lecture, abonnements locaux |
+| YouTube | listes via yt-dlp côté serveur, vidéos dans le lecteur officiel : accueil, recherche, Shorts, chaînes par onglets, listes de lecture, abonnements locaux |
 | Play RTS, RTP Play | natifs (API SRG, API RTP) |
 | Sunrise TV, Netflix, Disney+, Spotify | Google Chrome |
 | **Médias** | onglets Musique, Vidéos, Photos, Fichiers (apps `parent: 'media'`) |

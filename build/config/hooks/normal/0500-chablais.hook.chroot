@@ -30,20 +30,12 @@ KBD
 
 # --- venv Python : modules Debian + yt-dlp à jour (YouTube change souvent)
 python3 -m venv --system-site-packages /opt/chablais/venv
-# [default] ajoute yt-dlp-ejs : scripts de déchiffrement YouTube exécutés par deno (sans eux, plus de vidéo)
-/opt/chablais/venv/bin/pip install --no-cache-dir -U "yt-dlp[default]"
+# recherche et listes seulement : les vidéos passent par le lecteur officiel, donc ni yt-dlp-ejs ni deno
+/opt/chablais/venv/bin/pip install --no-cache-dir -U yt-dlp
 chown -R chablais:chablais /opt/chablais/venv
 
 # --- SearXNG : moteur de recherche du Navigateur (démarré à la demande par le serveur)
 /usr/local/bin/chablais-searxng || echo "[chablais] SearXNG indisponible : le serveur l'installera au premier démarrage avec Internet"
-
-# --- deno : moteur JavaScript utilisé par yt-dlp pour les signatures YouTube
-DENO_URL="https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip"
-if curl -fsSL "$DENO_URL" -o /tmp/deno.zip; then
-  unzip -o -q /tmp/deno.zip -d /usr/local/bin && chmod 755 /usr/local/bin/deno && rm /tmp/deno.zip
-else
-  echo "[chablais] deno indisponible : yt-dlp fonctionnera en mode dégradé"
-fi
 
 # --- UxPlay 1.71 (code AirPlay) : compilé par build.sh dans /usr/local/bin ; le paquet
 # Debian (1.62) reste installé pour ses bibliothèques et greffons GStreamer.
@@ -127,7 +119,6 @@ mkdir -p /usr/share/doc/chablais
   find /opt/chablais/venv /opt/chablais/searxng -maxdepth 6 -type d -name '*.dist-info' -printf '%f\n' 2>/dev/null | sed 's/\.dist-info$//' | sort -u
   echo; echo "# Autres"
   [ ! -s /opt/chablais/searxng/.version ] || echo "SearXNG $(cat /opt/chablais/searxng/.version)"
-  ! command -v deno >/dev/null || deno --version | head -1
   [ ! -x /usr/local/bin/uxplay ] || echo "UxPlay 1.71.1"
 } > /usr/share/doc/chablais/paquets.txt
 echo "[chablais] terminé"

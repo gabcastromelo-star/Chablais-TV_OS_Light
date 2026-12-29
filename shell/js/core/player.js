@@ -1,4 +1,4 @@
-// Lecteur vidéo plein écran intégré au thème (HTML5) : YouTube, TV et fichiers passent tous par lui.
+// Lecteur vidéo plein écran intégré au thème (HTML5) : TV, RTS, RTP et fichiers. YouTube a le sien (ytplayer.js).
 import { h, $, fmtDuration } from './dom.js';
 import { icon } from './icons.js';
 import { pushLayer, popLayer, focus } from './nav.js';
@@ -9,6 +9,13 @@ import { os } from './os.js';
 import { loadHls, hlsPossible } from './hls.js';
 
 let active = null;
+/** Un seul lecteur à la fois : le nouveau ferme l'ancien et arrête la radio. */
+export function claimPlayer(p) {
+  if (active && active !== p) active.close(true);
+  audio.pause();
+  active = p;
+}
+export function releasePlayer(p) { if (active === p) active = null; }
 
 /**
  * play({ src, hls, title, subtitle, poster, kind, live, chapters, start,
@@ -32,7 +39,7 @@ function playHtml5(opts) {
   const hint = h('div.seek-hint.glass.glass-strong');
   // sous-titres (pistes fournies par l'app ou intégrées au flux HLS ; bouton caché s'il n'y en a pas) et vitesse de lecture
   const subBtn = h('button.btn.f.lg.hidden', { onclick: () => pickSubs() }, h('span', { html: icon('subtitles'), style: { display: 'contents' } }), h('span.lbl', { text: 'Sous-titres' }));
-  // langue du son : vidéos YouTube doublées, ou pistes audio du flux HLS (bouton caché s'il n'y a pas le choix)
+  // langue du son : pistes audio du flux HLS (bouton caché s'il n'y a pas le choix)
   const audBtn = h('button.btn.f.lg.hidden', { onclick: () => pickAudio() }, h('span', { html: icon('volume'), style: { display: 'contents' } }), h('span.lbl', { text: 'Audio' }));
   const speedBtn = h('button.btn.f.lg', { onclick: () => pickSpeed() }, h('span.lbl', { text: 'Vitesse 1×' }));
   const ctrls = h('div.controls', { 'data-group': '' },
@@ -96,8 +103,6 @@ function playHtml5(opts) {
   video.addEventListener('waiting', () => spin.classList.remove('hidden'));
   video.addEventListener('ended', () => { report(); if (opts.next) { close(); opts.next(); } else close(); opts.onEnd && opts.onEnd(); });
   video.addEventListener('error', () => {
-    // 720p (vidéo + son séparés) refusé : on retente avec le MP4 « tout-en-un »
-    if (opts.audioSrc && opts.fallbackSrc) { useFallback(); return; }
     if (video.getAttribute('src') || opts.hls) fail();
   });
   root.addEventListener('mousemove', wake);
@@ -147,13 +152,13 @@ function playHtml5(opts) {
   /** Affiche la piste i (-1 : aucune) ; quiet : ne rien dire si elle est refusée. */
   async function showSub(i, quiet) {
     const list = tracks();
-    // on vérifie que le fichier arrive avant de l'activer : YouTube refuse souvent les traductions automatiques
+    // on vérifie que le fichier arrive avant de l'activer
     const el = i >= 0 && [...video.querySelectorAll('track')].find((e) => e.track === list[i]);
     if (el && el.readyState !== 2) {
       const ok = await fetch(el.src).then((r) => r.ok, () => false);
       if (closed) return;
       if (!ok) {
-        if (!quiet) showHint(/traduction/.test(el.label) ? 'YouTube refuse cette traduction pour l\'instant' : 'Sous-titres indisponibles pour l\'instant', 3500);
+        if (!quiet) showHint('Sous-titres indisponibles pour l\'instant', 3500);
         return;
       }
     }
@@ -194,46 +199,27 @@ function playHtml5(opts) {
   video.textTracks.addEventListener('change', syncSubs);
   video.textTracks.addEventListener('addtrack', syncSubs);
   // ---- langue du son
-  let audCur = 0;
   const langName = (code) => {
     const c = String(code || '').replace(/-desc$/, '');
     let n = c;
     try { n = new Intl.DisplayNames(['fr'], { type: 'language' }).of(c) || c; } catch { /* code inconnu */ }
     return (n ? n[0].toUpperCase() + n.slice(1) : 'Piste') + (/-desc$/.test(code) ? ' (audiodescription)' : '');
   };
-  const audioList = () => (hlsjs
-    ? hlsjs.audioTracks.map((t, i) => ({ value: i, lang: t.lang, label: t.name || langName(t.lang) }))
-    : (opts.audioTracks || []).map((t, i) => ({ value: i, lang: t.lang, label: langName(t.lang) + (t.original ? ' (original)' : ''), original: t.original })));
+  const audioList = () => (hlsjs ? hlsjs.audioTracks.map((t, i) => ({ value: i, lang: t.lang, label: t.name || langName(t.lang) })) : []);
   function syncAudio() {
-    const list = audioList(), cur = list[hlsjs ? hlsjs.audioTrack : audCur];
+    const list = audioList(), cur = list[hlsjs?.audioTrack];
     audBtn.classList.toggle('hidden', list.length < 2);
     audBtn.querySelector('.lbl').textContent = cur?.lang ? `Audio · ${cur.lang.split('-')[0]}` : 'Audio';
   }
   async function pickAudio() {
-    // l'originale, puis le français, puis l'ordre alphabétique
-    const rank = (t) => (t.original ? 0 : /^fr/.test(t.lang || '') ? 1 : 2);
+    // le français, puis l'ordre alphabétique
+    const rank = (t) => (/^fr/.test(t.lang || '') ? 0 : 1);
     const list = audioList().sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label, 'fr'));
-    const cur = hlsjs ? hlsjs.audioTrack : audCur;
+    const cur = hlsjs?.audioTrack;
     const v = await choose('Langue du son', list.map((t) => ({ value: t.value, label: t.label, icon: 'volume' })), { current: cur });
     focus(audBtn);
-    if (v == null || v === cur || closed) return;
-    if (hlsjs) hlsjs.audioTrack = v;
-    else {
-      audCur = v;
-      const src = opts.audioTracks[v].src;
-      if (snd) {
-        // la vidéo continue ; le son repart au même endroit dans la nouvelle langue
-        snd.src = src;
-        snd.currentTime = video.currentTime;
-        snd.playbackRate = video.playbackRate;
-        if (!video.paused) snd.play().catch(() => {});
-      } else {
-        // lecture en MP4 « tout-en-un » : on passe à la vidéo seule + la piste choisie
-        opts.fallbackSrc = opts.src; opts.start = video.currentTime;
-        opts.src = opts.videoOnly; opts.audioSrc = src;
-        setSource();
-      }
-    }
+    if (v == null || v === cur || closed || !hlsjs) return;
+    hlsjs.audioTrack = v;
     syncAudio();
   }
   // ---- vitesse
@@ -290,7 +276,6 @@ function playHtml5(opts) {
     if (closed) return;
     closed = true;
     try { video.pause(); } catch { /* */ }
-    detachAudio();
     opts.onProgress && opts.onProgress(video.currentTime, video.duration, true);
     if (hlsjs) hlsjs.destroy();
     video.removeAttribute('src');
@@ -301,61 +286,19 @@ function playHtml5(opts) {
     send({ type: 'shell_state', merge: true, state: { playing: null } });
   }
 
-  // Son séparé (YouTube 720p) : un <audio> suit la vidéo, qui donne le tempo.
-  // Lecture, pause, saut et vitesse sont recopiés ; l'écart est corrigé en douceur
-  // (vitesse ±3 %) ou d'un coup au-delà de 0,3 s ; si le son manque, la vidéo attend.
-  let snd = null, syncT = null, waitSnd = false, selfPause = false;
-  function attachAudio(src) {
-    snd = h('audio', { preload: 'auto' });
-    snd.src = src;
-    root.append(snd);
-    // recaler le son seulement s'il s'est écarté : un recalage inutile le remet en attente
-    const realign = () => { if (snd && isFinite(video.currentTime) && Math.abs(snd.currentTime - video.currentTime) > 0.3) snd.currentTime = video.currentTime; };
-    video.addEventListener('play', () => { snd && snd.play().catch(() => {}); });
-    // pause demandée par l'utilisateur (et non par nous, le temps que le son arrive)
-    video.addEventListener('pause', () => { if (selfPause) { selfPause = false; return; } waitSnd = false; snd && snd.pause(); });
-    video.addEventListener('waiting', () => snd && snd.pause());
-    video.addEventListener('playing', () => { if (snd) { realign(); snd.play().catch(() => {}); } });
-    video.addEventListener('seeking', realign);
-    video.addEventListener('ratechange', () => { if (snd) snd.playbackRate = video.playbackRate; });
-    snd.addEventListener('waiting', () => { if (!video.paused) { waitSnd = true; selfPause = true; video.pause(); spin.classList.remove('hidden'); } });
-    const resume = () => { if (waitSnd && snd && snd.readyState >= 3) { waitSnd = false; video.play().catch(() => {}); } };
-    snd.addEventListener('canplay', resume);
-    snd.addEventListener('seeked', resume);
-    snd.addEventListener('error', () => {
-      if (closed || !opts.fallbackSrc) return;
-      useFallback();
-    });
-    syncT = setInterval(() => {
-      resume();
-      if (!snd || video.paused || video.seeking || snd.seeking) return;
-      const drift = snd.currentTime - video.currentTime;
-      const base = video.playbackRate;
-      if (Math.abs(drift) > 0.3) { realign(); snd.playbackRate = base; }
-      else if (Math.abs(drift) > 0.04) snd.playbackRate = base * (drift > 0 ? 0.97 : 1.03);
-      else snd.playbackRate = base;
-    }, 500);
-  }
-  // MP4 « tout-en-un » de secours, repris au même endroit (son d'origine)
+  // adresse de secours, reprise au même endroit
   function useFallback() {
     opts.start = video.currentTime || opts.start;
-    detachAudio();
     if (hlsjs) { hlsjs.destroy(); hlsjs = null; }
-    opts.src = opts.fallbackSrc; opts.audioSrc = opts.fallbackSrc = null;
-    if (audCur) { audCur = 0; showHint('Cette langue est indisponible pour l\'instant', 3500); }
+    opts.src = opts.fallbackSrc; opts.fallbackSrc = null;
     syncAudio();
     setSource();
   }
-  function detachAudio() {
-    clearInterval(syncT); syncT = null;
-    if (snd) { snd.pause(); snd.removeAttribute('src'); snd.load(); snd.remove(); snd = null; }
-  }
-
-  // source : progressive (+ son séparé) > HLS natif > hls.js
+  // source : progressive > HLS natif > hls.js
   function setSource() {
-    if (opts.src) { video.src = opts.src; if (opts.audioSrc && !snd) attachAudio(opts.audioSrc); }
+    if (opts.src) video.src = opts.src;
     else if (opts.hls && hlsPossible()) {
-      // hls.js d'abord : gère les pistes audio séparées (YouTube) que le HLS natif refuse
+      // hls.js d'abord : gère les pistes audio séparées que le HLS natif refuse
       loadHls().then((Hls) => {
         if (!root.isConnected) return;                 // lecteur fermé pendant le chargement
         // backBufferLength 60 : avec 15 s, hls.js purgeait le tampon à chaque segment (~6 s), d'où un à-coup régulier ;

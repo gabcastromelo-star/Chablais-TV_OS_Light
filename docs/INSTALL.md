@@ -70,8 +70,8 @@ double démarrage macOS / Chablais OS.
 | Éteindre / rallumer | ✔ extinction et démarrage complets | rallumage par le bouton d'alimentation. Extinction automatique dans Paramètres › Affichage |
 | Recopie AirPlay | ✔ UxPlay 1.71.1 | décodage H.264 logiciel (`-avdec`), sortie X11 simple ; code demandé aux iPhone |
 
-Le lecteur intégré lit YouTube jusqu'à la qualité choisie (720p par défaut, 1080p et 1440p possibles).
-Le 1080p H.264 est jouable, facilement ; 1440p commence sévèrement à ralentir.
+YouTube passe par son lecteur officiel, affiché en 720p par défaut (Paramètres › Affichage et lecture).
+Si les vidéos saccadent sur un ordinateur ancien, choisissez 480p.
 
 ## 6. Utilisation quotidienne
 
@@ -91,4 +91,4 @@ Le mode d'emploi complet est dans [GUIDE.pdf](GUIDE.pdf). L'essentiel :
 | Symptôme | Solution |
 |---|---|
 | Interface lente | Paramètres → Affichage et lecture → Effets visuels « Économie » (désactive flous et animations coûteuses) |
-| YouTube « Lecture impossible » | Paramètres → Système → « Mettre à jour le moteur YouTube » |
+| YouTube : recherche ou listes vides | Paramètres → Système → « Mettre à jour la recherche YouTube » |
