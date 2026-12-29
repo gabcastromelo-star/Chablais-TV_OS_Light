@@ -90,5 +90,5 @@ Le mode d'emploi complet est dans [GUIDE.pdf](GUIDE.pdf). L'essentiel :
 
 | Symptôme | Solution |
 |---|---|
-| Interface lente | Paramètres → Personnalisation → Effets « Économie » (désactive flous et animations coûteuses) |
+| Interface lente | Paramètres → Affichage et lecture → Effets visuels « Économie » (désactive flous et animations coûteuses) |
 | YouTube « Lecture impossible » | Paramètres → Système → « Mettre à jour le moteur YouTube » |
