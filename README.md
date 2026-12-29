@@ -68,7 +68,7 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 | **Sunrise TV, Netflix, Disney+, Spotify** | sites officiels en plein écran dans Google Chrome (DRM Widevine), connexion mémorisée, ouverture en ≈ 0,1 s |
 | **Médias** | onglets Musique, Vidéos, Photos et Fichiers ; clés USB montées automatiquement ; diaporama |
 | **Radio** | stations populaires, favoris, genres, recherche (Radio Browser) et onglet **Podcasts** |
-| **TV** | chaînes IPTV (liste M3U, iptv-org par défaut) |
+| **TV** | chaînes IPTV d'une liste M3U que vous ajoutez vous-même (aucune n'est fournie) |
 | **Téléphone** | **Projection** (recopie AirPlay dans un cadre ou en plein écran, envoi de médias) et **Télécommande** (appairage par QR code) |
 | **Jeux** | Serpent, Blocs, Memory, Solitaire, Bouquetin, Étincelle — à la télécommande, au clavier ou à la souris |
 | **20 Minutes** | actualités de 20min.ch, articles lus directement sur la TV |
@@ -170,8 +170,22 @@ Composants tiers :
 | Google Chrome | conditions d'utilisation de Google | intégré avec `-Chrome` pour un usage personnel, sinon téléchargé au premier démarrage |
 
 Sur un système installé, la licence de chaque paquet Debian se trouve dans `/usr/share/doc/<paquet>/copyright`
-(ou dans le dossier du paquet principal dont il dépend). Le code source des paquets est disponible sur
-[deb.debian.org](https://deb.debian.org/debian/) et [snapshot.debian.org](https://snapshot.debian.org/).
+(ou dans le dossier du paquet principal dont il dépend).
+
+### Code source des composants
+
+- **Chablais OS** : ce dépôt ; chaque version a aussi son archive « Source code » dans les
+  [versions publiées](https://github.com/gabcastromelo-star/Chablais-TV_OS_Light/releases).
+- **Liste exacte des logiciels de l'ISO** : fichier `chablais-os-<version>-paquets.txt`, publié avec l'ISO et présent dans
+  le système (`/usr/share/doc/chablais/paquets.txt`). Elle donne chaque paquet, sa version et son paquet source.
+- **Paquets Debian** : cherchez le nom et la version du paquet source sur
+  [snapshot.debian.org](https://snapshot.debian.org/), qui garde les anciennes versions ;
+  [deb.debian.org](https://deb.debian.org/debian/) propose les versions actuelles.
+- **UxPlay** : [version 1.71.1](https://github.com/FDH2/UxPlay/tree/v1.71.1), sans modification.
+- **SearXNG** : [dépôt officiel](https://github.com/searxng/searxng), sans modification, à la version indiquée dans la liste.
+- **yt-dlp, deno, hls.js** : [yt-dlp](https://github.com/yt-dlp/yt-dlp), [yt-dlp-ejs](https://github.com/yt-dlp/ejs),
+  [deno](https://github.com/denoland/deno), [hls.js](https://github.com/video-dev/hls.js).
+- **Autres modules Python** : [pypi.org](https://pypi.org/), au nom et à la version de la liste.
 
 Données et contenus en ligne :
 
@@ -179,7 +193,6 @@ Données et contenus en ligne :
 |---|---|---|
 | [Open-Meteo](https://open-meteo.com/) | météo | données sous CC BY 4.0, usage non commercial |
 | [Radio Browser](https://www.radio-browser.info/) | annuaire des radios | domaine public |
-| [iptv-org](https://github.com/iptv-org/iptv) | liste de chaînes TV par défaut | Unlicense (la liste, pas les chaînes) |
 | [Wikipédia](https://fr.wikipedia.org/) | résultats de recherche | textes sous CC BY-SA 4.0 |
 | DuckDuckGo, Yahoo, Google, Tavily, Wikipédia, ESPN, 20 minutes, Apple Podcasts, Radio France, RTS, RTP, YouTube | recherche, sport, actualités, podcasts, radios, vidéos | conditions de chaque service |
 

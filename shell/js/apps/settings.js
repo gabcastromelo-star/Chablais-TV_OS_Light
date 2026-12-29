@@ -289,9 +289,9 @@ os.register({
             async () => { await save({ browser_warm: os.config.browser_warm === false }); select('display'); })),
           h('div.section', { text: 'TV, radio et recherche' }),
           h('div.list', {},
-          item('tv', 'Playlist TV (M3U)', os.config.iptv_playlist, null, () => {
+          item('tv', 'Liste de chaînes TV (M3U)', os.config.iptv_playlist || 'Aucune : ajoutez l\'adresse de votre liste', null, () => {
             const input = h('input', { value: os.config.iptv_playlist });
-            openKeyboard(input, { label: 'URL M3U', onSubmit: async (v) => { if (v) { await save({ iptv_playlist: v }, 'Playlist enregistrée'); select('display'); } } });
+            openKeyboard(input, { label: 'Adresse de la liste M3U', onSubmit: async (v) => { await save({ iptv_playlist: v.trim() }, v.trim() ? 'Liste enregistrée' : 'Liste retirée'); select('display'); } });
           }),
           item('search', 'Recherche web du Navigateur', `${local ? 'Moteur intégré SearXNG' : 'Moteur intégré absent'} · ${key ? 'secours Tavily actif' : 'secours facultatif : clé gratuite de tavily.com'}`, null, async () => {
             if (key && !(await confirm('Remplacer la clé ?', 'La clé enregistrée sera remplacée par celle que vous saisissez.'))) return;

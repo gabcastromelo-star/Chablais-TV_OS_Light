@@ -54,10 +54,24 @@ os.register({
       cats.replaceChildren(mk('★', 'Favoris', 'star'), mk('∗', 'Toutes', 'grid'), ...groups.map((g) => mk(g, g)));
     }
     function renderGrid() {
+      if (!os.config.iptv_playlist) {
+        ctx.setSub('Aucune liste de chaînes');
+        grid.replaceChildren(h('div', { style: { gridColumn: '1 / -1' } }, empty('tv', 'Ajoutez votre liste de chaînes',
+          'Aucune liste n\'est fournie. Indiquez l\'adresse d\'une liste M3U que vous avez le droit d\'utiliser, par exemple celle de votre opérateur.',
+          button('Ajouter une liste', { ico: 'plus', cls: 'primary', onClick: addList }))));
+        return;
+      }
       const list = visible();
       ctx.setSub(`${list.length} chaîne${list.length > 1 ? 's' : ''} · ▶❚❚ sur une chaîne : favori`);
       grid.replaceChildren(...(list.length ? list.slice(0, 300).map(chanCard)
-        : [h('div', { style: { gridColumn: '1 / -1' } }, empty('star', group === '★' ? 'Pas encore de favoris' : 'Aucune chaîne', group === '★' ? 'Sur une chaîne, appuyez sur Lecture/Pause pour l\'ajouter aux favoris.' : 'Modifiez la playlist M3U dans Paramètres › Lecture.'))]));
+        : [h('div', { style: { gridColumn: '1 / -1' } }, empty('star', group === '★' ? 'Pas encore de favoris' : 'Aucune chaîne', group === '★' ? 'Sur une chaîne, appuyez sur Lecture/Pause pour l\'ajouter aux favoris.' : 'Vérifiez la liste M3U dans Paramètres › Affichage et lecture.'))]));
+    }
+    function addList() {
+      openKeyboard(h('input'), { label: 'Adresse de la liste M3U', onSubmit: async (v) => {
+        if (!v.trim()) return;
+        await os.saveConfig({ iptv_playlist: v.trim() });
+        load();
+      } });
     }
     async function load() {
       grid.replaceChildren(spinner());

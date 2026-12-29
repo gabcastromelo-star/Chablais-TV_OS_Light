@@ -9,6 +9,8 @@ from pathlib import Path
 
 # réglages des anciennes versions, retirés au chargement (mpv n'est plus embarqué)
 OBSOLETE = ("player_backend", "html5_hd")
+# liste de chaînes proposée par défaut jusqu'à la première 1.0.0 : retirée une seule fois, on peut la remettre soi-même
+OLD_IPTV = "https://iptv-org.github.io/iptv/countries/fr.m3u"
 
 DEFAULTS: dict = {
     "device_name": "Chablais TV",
@@ -34,7 +36,8 @@ DEFAULTS: dict = {
     "hidden_apps": [],        # applications masquées sur l'accueil
     "radio_favorites": [],
     "radio_country": "FR",
-    "iptv_playlist": "https://iptv-org.github.io/iptv/countries/fr.m3u",
+    "iptv_playlist": "",            # adresse d'une liste M3U, ajoutée par l'utilisateur : aucune n'est fournie
+    "iptv_own": True,               # absent des anciens réglages : l'ancienne liste par défaut y est retirée
     "iptv_favorites": [],
     "podcast_subscriptions": [],
     "bookmarks": [
@@ -73,7 +76,10 @@ class JsonStore:
         self.data = copy.deepcopy(defaults or {})
         if path.exists():
             try:
-                _merge(self.data, json.loads(path.read_text("utf-8")))
+                saved = json.loads(path.read_text("utf-8"))
+                if "iptv_own" not in saved and saved.get("iptv_playlist") == OLD_IPTV:
+                    saved["iptv_playlist"] = ""
+                _merge(self.data, saved)
             except (OSError, ValueError):
                 pass
         for old in OBSOLETE:

@@ -132,6 +132,10 @@ for try in 1 2 3 4 5; do
 done
 ( cd "$OUT" && sha256sum "$(basename "$DEST")" > "$(basename "$DEST").sha256" )
 
+# liste des logiciels de l'image, à publier avec l'ISO
+cp "$WORK/chroot/usr/share/doc/chablais/paquets.txt" "$OUT/chablais-os-$VERSION-paquets.txt" \
+  || echo "ATTENTION : liste des paquets introuvable" >&2
+
 # contrôle : le chargeur EFI 32 bits doit être présent pour l'iMac
 if xorriso -indev "$DEST" -find /EFI/boot -name 'bootia32.efi' 2>/dev/null | grep -qi bootia32; then
   log "EFI ia32 présent ✔"

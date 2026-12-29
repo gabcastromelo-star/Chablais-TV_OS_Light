@@ -203,20 +203,14 @@ def parse_m3u(text: str) -> list[dict]:
     return chans
 
 
-DEMO_CHANNELS = [
-    {"name": "Big Buck Bunny (démo)", "group": "Démo", "logo": "", "id": "bbb",
-     "url": "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"},
-    {"name": "Tears of Steel (démo)", "group": "Démo", "logo": "", "id": "tos",
-     "url": "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8"},
-]
-
-
 async def iptv(session, url):
+    if not url:
+        return []
     try:
         chans = parse_m3u(await get_text(session, url, ttl=3600))
     except Exception:
         chans = []
-    return chans + DEMO_CHANNELS
+    return chans
 
 
 # ---------------------------------------------------------------- podcasts

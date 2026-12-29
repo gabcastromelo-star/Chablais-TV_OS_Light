@@ -118,4 +118,16 @@ ln -sfn /usr/local/bin/chablais-veille /usr/lib/systemd/system-sleep/chablais
 # jamais de mémoire écrite sur le disque
 systemctl mask hibernate.target hybrid-sleep.target suspend-then-hibernate.target
 chmod 755 /usr/local/bin/chablais-* /etc/initramfs-tools/hooks/chablais /etc/grub.d/41_chablais_heure /etc/grub.d/42_chablais_sans_echec
+# --- liste exacte des logiciels de l'image (publiée avec l'ISO : elle permet de retrouver leur code source)
+mkdir -p /usr/share/doc/chablais
+{
+  echo "# Paquets Debian : paquet, version, paquet source, version source"
+  dpkg-query -W -f '${Package}\t${Version}\t${source:Package}\t${source:Version}\n'
+  echo; echo "# Modules Python : nom et version"
+  find /opt/chablais/venv /opt/chablais/searxng -maxdepth 6 -type d -name '*.dist-info' -printf '%f\n' 2>/dev/null | sed 's/\.dist-info$//' | sort -u
+  echo; echo "# Autres"
+  [ ! -s /opt/chablais/searxng/.version ] || echo "SearXNG $(cat /opt/chablais/searxng/.version)"
+  ! command -v deno >/dev/null || deno --version | head -1
+  [ ! -x /usr/local/bin/uxplay ] || echo "UxPlay 1.71.1"
+} > /usr/share/doc/chablais/paquets.txt
 echo "[chablais] terminé"
