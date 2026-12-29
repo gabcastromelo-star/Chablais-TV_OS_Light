@@ -61,7 +61,7 @@ export function playEmbed(opts) {
   const root = h('div.player.yt', {}, stage, ui, hint);
   $('#overlays').append(root);
 
-  let yt = null, ready = false, closed = false, live = false, idleT, hintT, poll, waitT, refocusT, sub = -1, subsSet = false, running = false, introT = 0;
+  let yt = null, ready = false, closed = false, live = false, idleT, hintT, poll, waitT, refocusT, sub = -1, want = null, wantUntil = 0, mouseAt = 0, last = -1, introT = 0, aim = 0, aimAt = 0;
   const pref = os.config.subtitles?.auto || 'auto';
   const state = () => (ready ? yt.getPlayerState() : -1);
   const paused = () => state() === 2;
@@ -79,7 +79,7 @@ export function playEmbed(opts) {
   sizer.observe(stage);
   fit();
 
-  // À chaque départ de lecture, YouTube montre environ 3 s son titre et son logo : nos commandes
+  // À chaque départ ou rechargement (avance, recul), YouTube montre environ 3 s son titre et son logo : nos commandes
   // s'effacent pendant ce temps, pour que les deux habillages ne se superposent jamais.
   const intro = () => {
     clearTimeout(introT);
@@ -98,17 +98,22 @@ export function playEmbed(opts) {
     hint.textContent = txt;
     hint.classList.add('show');
     clearTimeout(hintT);
-    hintT = setTimeout(() => hint.classList.remove('show'), 900);
+    hintT = setTimeout(() => hint.classList.remove('show'), 1400);
   };
   const toggle = () => { if (ready) paused() || state() === 5 ? yt.playVideo() : yt.pauseVideo(); wake(); };
   const seek = (d) => {
     if (!ready || live || !length()) return;
-    yt.seekTo(Math.max(0, Math.min(length() - 1, now() + d)), true);
-    showHint((d > 0 ? '+' : '−') + Math.abs(d) + ' s');
+    // appuis rapprochés : ils s'additionnent, sans attendre que YouTube annonce sa nouvelle position
+    const from = Date.now() - aimAt < 1200 ? aim : now();
+    aim = Math.max(0, Math.min(length() - 1, from + d));
+    aimAt = Date.now();
+    yt.seekTo(aim, true);
+    showHint(`${d > 0 ? '+' : '−'}${Math.abs(d)} s · ${fmtDuration(aim)} / ${fmtDuration(length())}`);
     wake();
   };
   function update() {
     if (!ready) return;
+    if (Date.now() < wantUntil) syncSubs();
     const t = now(), d = length();
     opts.onProgress && d && !live && opts.onProgress(t, d);
     if (root.classList.contains('idle')) return;
@@ -135,23 +140,29 @@ export function playEmbed(opts) {
     const rank = (t) => { const i = LANGS.indexOf(t.languageCode.split('-')[0]); return i < 0 ? 99 : i; };
     return [...list].sort((a, b) => rank(a) - rank(b));
   };
-  const subLabel = (t) => { subBtn.querySelector('.lbl').textContent = t ? `Sous-titres · ${t.languageCode.split('-')[0]}` : 'Sous-titres'; };
+  const subLabel = (t) => {
+    // sous-titres affichés : l'image monte de la hauteur de la barre quand celle-ci est visible (sinon elle les cache)
+    root.classList.toggle('subs', !!t);
+    box.style.setProperty('--lift', `-${ui.querySelector('.bottom').offsetHeight * 1.2}px`);
+    subBtn.querySelector('.lbl').textContent = t ? `Sous-titres · ${t.languageCode.split('-')[0]}` : 'Sous-titres'; };
   function syncSubs() {
     const list = subTracks();
     subBtn.classList.toggle('hidden', !list.length);
     if (!list.length) return;
-    // YouTube active parfois seul des sous-titres : c'est le réglage de la TV qui décide (une fois, au départ)
-    if (!subsSet) {
-      subsSet = true;
-      sub = list.findIndex((t) => t.languageCode.split('-')[0] === pref);
-      yt.setOption('captions', 'track', sub < 0 ? {} : { languageCode: list[sub].languageCode });
-      subLabel(list[sub]);
-      return;
+    // YouTube remet parfois de lui-même les sous-titres de la vidéo précédente : au départ, c'est le
+    // réglage de la TV qui décide ; ensuite, le choix fait dans la liste
+    if (want === null) {
+      want = list.find((t) => t.languageCode.split('-')[0] === pref)?.languageCode || '';
+      wantUntil = Date.now() + 8000;
     }
-    let cur = null;
-    try { cur = yt.getOption('captions', 'track'); } catch { /* aucun */ }
-    sub = list.findIndex((t) => t.languageCode === cur?.languageCode);
-    subLabel(list[sub]);
+    let cur = '';
+    try { cur = yt.getOption('captions', 'track')?.languageCode || ''; } catch { /* aucun */ }
+    if (cur !== want && Date.now() < wantUntil) {
+      yt.setOption('captions', 'track', want ? { languageCode: want } : {});
+      cur = want;
+    }
+    const i = list.findIndex((t) => t.languageCode === cur);
+    if (i !== sub || !subBtn.dataset.ok) { sub = i; subBtn.dataset.ok = '1'; subLabel(list[sub]); }
   }
   async function pickSub() {
     const list = subTracks();
@@ -162,8 +173,11 @@ export function playEmbed(opts) {
     focus(subBtn);
     if (v == null) return;
     sub = v;
+    want = v < 0 ? '' : list[v].languageCode;
+    wantUntil = Date.now() + 3000;
     yt.setOption('captions', 'track', sub < 0 ? {} : { languageCode: list[sub].languageCode });
     subLabel(list[sub]);
+    intro();                              // YouTube affiche le nom de la langue choisie en haut à gauche
   }
 
   function fail(reason, web) {
@@ -214,8 +228,8 @@ export function playEmbed(opts) {
     wake();
   });
   root.addEventListener('mousemove', wake);
-  // un clic dans la vidéo (« Passer l'annonce ») donne le clavier à YouTube : la télécommande le reprend ensuite
-  const onBlur = () => { wake(); clearTimeout(refocusT); refocusT = setTimeout(() => { if (!closed && stage.contains(document.activeElement)) { document.activeElement.blur(); window.focus(); } }, 1500); };
+  // un clic dans la vidéo (« Passer l'annonce ») montre l'habillage de YouTube, pas le nôtre, et donne le clavier à YouTube : la télécommande le reprend ensuite
+  const onBlur = () => { mouseAt = Date.now(); intro(); clearTimeout(refocusT); refocusT = setTimeout(() => { if (!closed && stage.contains(document.activeElement)) { document.activeElement.blur(); window.focus(); } }, 1500); };
   window.addEventListener('blur', onBlur);
 
   function go(fn) { close(); fn(); }
@@ -247,17 +261,19 @@ export function playEmbed(opts) {
           if (closed) return;
           clearTimeout(waitT);
           ready = true;
-          spin.remove();
           yt.playVideo();
           poll = setInterval(update, 500);
+          setTimeout(() => spin.remove(), 5000);      // une annonce peut jouer sans que l'état change
           wake();
         },
         onStateChange: ({ data }) => {
           if (closed) return;
           if (data === 0) { if (opts.next) go(opts.next); else close(); return; }
-          if ((data === 1 || data === 3) && !running) { running = true; intro(); }
-          if (data === 2) { running = false; clearTimeout(introT); introT = 0; }
+          if (data === 3 || (data === 1 && last !== 1)) intro();
+          if (data === 2 && Date.now() - mouseAt > 1500) { clearTimeout(introT); introT = 0; }
+          last = data;
           if (data === 1) {
+            spin.remove();
             const d = yt.getVideoData?.() || {};
             live = !!d.isLive;
             if (d.title && (!opts.title || opts.untitled)) { opts.title = d.title; title.textContent = d.title; by.textContent = d.author || ''; }
