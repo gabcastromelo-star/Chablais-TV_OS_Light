@@ -86,25 +86,9 @@ Le mode d'emploi complet est dans [GUIDE.md](GUIDE.md). L'essentiel :
 - **Médias locaux** : copier dans `/home/chablais/Vidéos`, `Musique`, `Images`, ou brancher une clé USB.
 - **Mises à jour** : yt-dlp se met à jour chaque jour (timer systemd). Chablais OS + Debian: via le bouton de mise à jour.
 
-| iMac mid-2007 | VM |
-|---|---|
-| Core 2 Duo T7300, 2 × 2 GHz | 2 vCPU, `cpu-execution-cap` 25 % (un cœur d'i5-12450HX ≈ 4 à 4,5× un cœur Merom) |
-| 4 Go DDR2 | 4096 Mo |
-| EFI 32 bits | `--firmware efi32` : démarre par `BOOTIA32.EFI`, exactement comme l'iMac |
-| Radeon HD 2600 Pro 256 Mo | VMSVGA 128 Mo + 3D |
-| SATA 7200 tr/min | AHCI, groupe de bande passante limité à 60 Mo/s |
-| Écran 1680×1050 | indication de mode 1680×1050 |
-| Wi-Fi | carte réseau en pont : la télécommande du téléphone fonctionne comme sur l'iMac |
-
-Limites : VirtualBox ne sait pas brider la carte graphique, la 3D de la VM reste plus rapide que la HD 2600,
-et le décodage vidéo matériel (UVD) n'existe pas dans la VM, où il est remplacé par du logiciel. La fluidité
-de l'interface est donc un peu optimiste et la lecture vidéo un peu pessimiste. Le bridage CPU s'ajuste avec
-`-CpuCap`. Pour un PC plus lent que l'i5-12450HX, montez-le (35–45).
-
 ## Dépannage
 
 | Symptôme | Solution |
 |---|---|
-| La clé n'apparaît pas au sélecteur Alt | recréer la clé en mode DD, essayer un autre port USB, attendre 10 s au sélecteur |
 | Interface lente | Paramètres → Personnalisation → Effets « Économie » (désactive flous et animations coûteuses) |
-| YouTube « Lecture impossible » | Paramètres → Système → « Mettre à jour le moteur YouTube » ; vérifier `deno --version` |
+| YouTube « Lecture impossible » | Paramètres → Système → « Mettre à jour le moteur YouTube » |
