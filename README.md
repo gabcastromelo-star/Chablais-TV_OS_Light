@@ -5,7 +5,7 @@
 <h1 align="center">Chablais OS Light</h1>
 
 <p align="center">
-  <b>Un système TV complet pour redonner vie à d'ancien appareil qui ont toujours un bonne écran.</b><br>
+  <b>Un système TV complet pour redonner vie à d'anciens appareils qui ont toujours un bon écran.</b><br>
   Debian 12 · interface web plein écran · télécommande Apple, clavier ou téléphone
 </p>
 
@@ -26,7 +26,9 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 - **Radio et podcasts**, **IPTV**, **médias locaux** (musique, vidéos, photos, clés USB)
 - **Recopie AirPlay** d'un iPhone et envoi de photos, vidéos et liens depuis n'importe quel téléphone
 - **Télécommande sur le téléphone** (page web, sans application), protégée par un code
-- Jeux, météo, horloge et réveil, navigateur, extinction et démarrage rapides, installation et mises à jour à la télécommande
+- **Mises à jour depuis la TV**, sans clé USB : réglages et fichiers sont conservés
+- **Mise en veille** et extinction depuis la TV, le téléphone ou le bouton d'alimentation de l'ordinateur
+- Jeux, météo, horloge et réveil, navigateur, installation à la télécommande
 
 ## Sommaire
 
@@ -47,19 +49,20 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 | <img src="docs/images/media.png" alt="Médias"> | <img src="docs/images/parametres.png" alt="Paramètres"> |
 | **Médias** : musique, vidéos, photos et fichiers | **Paramètres** : réseau, son, affichage, lecture… |
 | <img src="docs/images/quitter_une_app_chrome.png" alt="Quitter une application tournant sur Chrome"> | <img src="docs/images/info_sytème.png" alt="Info Système"> |
-| **Application Chrome** : Quitter l'application en faisant apparaître un popup| **Application** : les infos sysètme |
+| **Application Chrome** : Quitter l'application en faisant apparaître un popup| **Application** : les infos système |
 | <img src="docs/images/telephone.png" alt="Application Téléphone"> | <img src="docs/images/telecommande.png" alt="Télécommande du téléphone" height="420"> |
 | **Application téléphone** : Pour gérer ses connexions | **Télécommande** : La télécommande sur le téléphone. |
-| <img src="docs/images/solitaire.png" alt="Solitaire"> | <img src="docs/images/media.png" alt="Télécommande du téléphone" height="420"> |
-| **Jeux** : Serpent, Blocs, Memory, Solitaire, Bouquetin, Étincelle | **Média app** : Pour vos fichiers |
+| <img src="docs/images/solitaire.png" alt="Solitaire"> | <img src="docs/images/youtube_shorts.png" alt="Shorts d'une chaîne YouTube"> |
+| **Jeux** : Serpent, Blocs, Memory, Solitaire, Bouquetin, Étincelle | **YouTube** : Shorts, vidéos, directs et playlists d'une chaîne |
 
-*Captures prises en mode développement, avec des données de démonstration.*
+*Captures prises en mode développement, avec des données de démonstration. Lecteur : « Big Buck Bunny »,
+© Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).*
 
 ## Applications
 
 | Application | Contenu |
 |---|---|
-| **YouTube** (natif) | accueil par thèmes, recherche avec suggestions, chaînes, abonnements et historique sans compte, reprise de lecture ; qualité réglable de 360p à 1440p |
+| **YouTube** (natif) | accueil par thèmes, recherche avec suggestions, **Shorts**, chaînes par onglets (vidéos, Shorts, directs, playlists…), **playlists** avec « Tout lire », abonnements et historique sans compte, reprise de lecture ; qualité réglable de 360p à 1440p |
 | **Play RTS** (natif) | directs RTS Info et Couleur 3, à la une, plus vus, émissions A–Z, thèmes, recherche ; contenus protégés ouverts dans Play RTS |
 | **RTP Play** (natif) | TV et radios en direct, programmes et épisodes |
 | **Sunrise TV, Netflix, Disney+, Spotify** | sites officiels en plein écran dans Google Chrome (DRM Widevine), connexion mémorisée, ouverture en ≈ 0,1 s |
@@ -69,10 +72,13 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 | **Téléphone** | **Projection** (recopie AirPlay dans un cadre ou en plein écran, envoi de médias) et **Télécommande** (appairage par QR code) |
 | **Jeux** | Serpent, Blocs, Memory, Solitaire, Bouquetin, Étincelle — à la télécommande, au clavier ou à la souris |
 | **Météo, Horloge, Navigateur** | Open-Meteo, horloges du monde, réveil et minuteur, navigateur avec mode lecture |
-| **Paramètres, Infos système** | réseau, son, affichage et effets, extinction automatique, lecture, région, widgets d'accueil, système |
+| **Paramètres, Infos système** | réseau, son, affichage et lecture, personnalisation, région et **clavier**, widgets d'accueil, système (mises à jour, test de la mise en veille, **réinitialiser la TV**) |
 
 L'accueil affiche l'heure, la météo, la reprise de la dernière vidéo, les applications et des widgets
 (RTS, RTP, Sport, 20 minutes) réordonnables.
+
+Le bouton **Éteindre**, en haut à droite de toutes les pages, ouvre le menu Alimentation : éteindre l'écran, mettre
+en veille, relancer l'interface, redémarrer ou éteindre. Le bouton d'alimentation de l'ordinateur ouvre le même menu.
 
 ## Démarrage rapide
 
@@ -91,7 +97,13 @@ simulé (volume, Wi-Fi, alimentation, bibliothèque de démonstration, assistant
 
 1. Gravez l'ISO sur une clé USB (balenaEtcher, ou Rufus en mode DD).
 2. Démarrez l'iMac en maintenant **Alt (⌥)**, choisissez « EFI Boot ».
-3. Dans le menu Chablais, prenez **« Installer Chablais OS sur ce Mac »**
+3. Dans le menu Chablais, prenez **« Installer Chablais OS »**
+
+### Mettre à jour
+
+**Paramètres › Système › « Mettre à jour le système »** : la TV télécharge la nouvelle version, l'installe et
+redémarre. Si le noyau ou le démarrage change, elle propose la mise à jour complète (environ 800 Mo), toujours sans
+clé USB. Depuis une version antérieure à la 0.8, utilisez une fois la clé USB et choisissez « Mettre à jour ».
 
 ## Architecture
 
@@ -141,19 +153,26 @@ Composants tiers :
 
 | Composant | Licence | Inclusion |
 |---|---|---|
-| hls.js | Apache-2.0 | dans le dépôt (`shell/vendor/`, licence jointe) |
-| Debian, noyau Linux, Chromium, GStreamer | licences libres respectives | installés à la construction de l'ISO |
+| hls.js 1.7.5 | Apache-2.0 | dans le dépôt (`shell/vendor/`, licence jointe) |
+| Noyau Linux 6.12 | GPL-2.0 | installé à la construction de l'ISO (rétroportages Debian) |
+| Debian, Chromium, GStreamer, FFmpeg | licences libres respectives (GPL, LGPL, BSD, MIT…) | installés à la construction |
+| GRUB, systemd, Plymouth | GPL-3.0+, LGPL-2.1+, GPL-2.0+ | installés à la construction (démarrage) |
+| NetworkManager, wpa_supplicant, Avahi | GPL-2.0+ et LGPL-2.1+, BSD-3-Clause, LGPL-2.0+ | installés à la construction (réseau et Wi-Fi) |
 | PipeWire, WirePlumber | MIT (certaines parties de PipeWire : LGPL-2.1+, GPL-2.0) | installés à la construction (son) |
 | PulseAudio (`pactl`) | LGPL-2.1+ | installé à la construction (réglages du son) |
-| aiohttp, qrcode, Mutagen | Apache-2.0, BSD-3-Clause, GPL-2.0+ | installés à la construction (serveur) |
-| Polices Inter, Noto Color Emoji, DejaVu | OFL-1.1, OFL-1.1, licence Bitstream Vera | installées à la construction |
-| Microprogrammes AMD, Realtek, Atheros, Broadcom et microcode Intel | **non libres**, redistribuables, licences des fabricants | installés à la construction (carte graphique, Wi-Fi, processeur) |
-| yt-dlp | Unlicense | installé à la construction, mis à jour chaque jour |
-| UxPlay 1.71.1 | GPL-3.0 | compilé depuis les sources à la construction |
+| aiohttp, qrcode, Mutagen | Apache-2.0 et MIT, BSD-3-Clause, GPL-2.0+ | installés à la construction (serveur) |
+| Polices Inter, Noto Color Emoji, DejaVu, Liberation | OFL-1.1, OFL-1.1, licence Bitstream Vera, GPL-2.0 avec exception pour les polices | installées à la construction |
+| Microprogrammes AMD, Intel, Realtek, Atheros, Broadcom, Marvell et autres ; microcodes Intel et AMD | **non libres**, redistribuables, licences des fabricants | installés à la construction (carte graphique, Wi-Fi, Bluetooth, son, processeur) |
+| Microprogramme des puces Wi-Fi Broadcom `b43` | **non libre**, non redistribuable | absent de l'image : téléchargé au premier démarrage si la puce en a besoin |
+| yt-dlp, yt-dlp-ejs | Unlicense ; Unlicense, MIT et ISC | installés à la construction, mis à jour chaque jour |
+| [SearXNG](https://github.com/searxng/searxng) | AGPL-3.0 | installé sans modification à la construction (recherche du Navigateur) |
+| [UxPlay 1.71.1](https://github.com/FDH2/UxPlay/tree/v1.71.1) | GPL-3.0 | compilé depuis les sources à la construction |
 | deno | MIT | installé à la construction (signatures YouTube) |
 | Google Chrome | conditions d'utilisation de Google | intégré avec `-Chrome` pour un usage personnel, sinon téléchargé au premier démarrage |
 
-Sur un système installé, la licence de chaque paquet Debian se trouve dans `/usr/share/doc/<paquet>/copyright`.
+Sur un système installé, la licence de chaque paquet Debian se trouve dans `/usr/share/doc/<paquet>/copyright`
+(ou dans le dossier du paquet principal dont il dépend). Le code source des paquets est disponible sur
+[deb.debian.org](https://deb.debian.org/debian/) et [snapshot.debian.org](https://snapshot.debian.org/).
 
 Données et contenus en ligne :
 
@@ -163,7 +182,6 @@ Données et contenus en ligne :
 | [Radio Browser](https://www.radio-browser.info/) | annuaire des radios | domaine public |
 | [iptv-org](https://github.com/iptv-org/iptv) | liste de chaînes TV par défaut | Unlicense (la liste, pas les chaînes) |
 | [Wikipédia](https://fr.wikipedia.org/) | résultats de recherche | textes sous CC BY-SA 4.0 |
-| SearXNG (AGPL-3.0, installé sans modification depuis [son dépôt](https://github.com/searxng/searxng)) | moteur de recherche du Navigateur | AGPL-3.0 |
 | DuckDuckGo, Yahoo, Google, Tavily, Wikipédia, ESPN, 20 minutes, Apple Podcasts, Radio France, RTS, RTP, YouTube | recherche, sport, actualités, podcasts, radios, vidéos | conditions de chaque service |
 
 Chablais OS n'est affilié à aucun des services cités (YouTube, RTS, RTP, Netflix, Disney+, Sunrise, Spotify,

@@ -86,7 +86,7 @@ Le mode d'emploi complet est dans [GUIDE.md](GUIDE.md). L'essentiel :
   La session est conservée dans `~/.local/share/chablais/browser`. La touche Accueil ferme la fenêtre.
 - **Médias locaux** : copier dans `/home/chablais/Vidéos`, `Musique`, `Images`, ou brancher une clé USB.
 - **Mises à jour** : yt-dlp se met à jour chaque jour (timer systemd). Chablais OS : clé USB de la nouvelle
-  version › « Installer Chablais OS sur ce Mac » › **Mettre à jour**. Debian : `sudo apt update && sudo apt upgrade`.
+  version › « Installer Chablais OS » › **Mettre à jour**. Debian : `sudo apt update && sudo apt upgrade`.
 - **Accès SSH** (désactivé par défaut) : `sudo systemctl enable --now ssh`. Changez d'abord le mot de passe du
   compte `chablais` (`passwd`), qui vaut `chablais` par défaut.
 
