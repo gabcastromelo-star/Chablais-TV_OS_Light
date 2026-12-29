@@ -45,7 +45,7 @@ mkdir -p "$WORK" "$OUT"
 find "$WORK" -mindepth 1 -maxdepth 1 ! -name cache -exec rm -rf {} +
 cp -a "$HERE/config" "$WORK/config"
 # fins de ligne Unix et droits d'exécution (dépôt cloné sous Windows)
-find "$WORK/config" -type f \( -name "*.chroot" -o -name "*.binary" -o -path "*/bin/*" -o -name "*.service" -o -name "*.conf" -o -name "*.rules" -o -name "*.list.chroot" -o -name "*.script" -o -name "*.plymouth" -o -name "*.timer" -o -path "*/etc/dpkg/*" -o -path "*/etc/initramfs-tools/*" -o -path "*/rootfs/*" \) -exec sed -i "s/\r$//" {} +
+find "$WORK/config" -type f \( -name "*.chroot" -o -name "*.binary" -o -path "*/bin/*" -o -name "*.service" -o -name "*.conf" -o -name "*.rules" -o -name "*.list.chroot" -o -path "*/archives/*" -o -name "*.script" -o -name "*.plymouth" -o -name "*.timer" -o -path "*/etc/dpkg/*" -o -path "*/etc/initramfs-tools/*" -o -path "*/rootfs/*" \) -exec sed -i "s/\r$//" {} +
 chmod 755 "$WORK"/config/hooks/*/*.chroot "$WORK"/config/hooks/*/*.binary "$WORK"/config/includes.chroot/usr/local/bin/*
 
 # --- application : /opt/chablais (shell, serveur, télécommande)

@@ -1,0 +1,5 @@
+Explanation: noyau 6.12 et micrologiciels Wi-Fi des rétroportages Debian. Le noyau 6.1 de Debian 12 ne connaît
+Explanation: pas les cartes Wi-Fi récentes (Realtek RTL8852BE…). Tout le reste vient de Debian 12.
+Package: linux-image-amd64 linux-image-6.* linux-base firmware-realtek firmware-iwlwifi firmware-atheros firmware-brcm80211
+Pin: release n=bookworm-backports
+Pin-Priority: 990
