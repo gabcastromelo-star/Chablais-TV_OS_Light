@@ -1,12 +1,13 @@
 # Développer Chablais OS
 
 Ce guide explique comment travailler sur le projet sans iMac, comment il est organisé et quelles règles
-le code respecte.
+le code respecte. Il décrit la version **1.0.0**.
 
 ## Le principe à garder en tête
 
-Chablais OS vise un **iMac mid-2007** : Core 2 Duo 2 GHz, 4 Go de RAM, Radeon HD 2600 sans décodage vidéo
-utilisable, EFI 32 bits. Tout doit rester **fluide sur ce matériel** et **pilotable avec six touches**
+Chablais OS fonctionne sur les PC et les Mac 64 bits. La machine de référence est la plus lente : un
+**iMac mid-2007** (Core 2 Duo 2 GHz, 4 Go de RAM, Radeon HD 2600 sans décodage vidéo utilisable, EFI 32 bits).
+Tout doit rester **fluide sur ce matériel** et **pilotable avec six touches**
 (flèches, OK, retour) depuis le canapé. Une fonction qui demande une souris ou qui fait ramer l'interface
 ne sera pas acceptée telle quelle.
 
@@ -23,15 +24,20 @@ pip install -r server/requirements.txt
 |---|---|
 | <http://localhost:8080/> | l'interface TV |
 | <http://localhost:8080/remote/> | la télécommande du téléphone (à ouvrir dans un autre onglet ou sur un téléphone du même réseau) |
+| <http://localhost:8080/?app=youtube> | l'interface, ouverte directement sur une application |
 | <http://localhost:8080/?install> | l'assistant d'installation (simulé) |
 
+Depuis un autre appareil, seule la télécommande s'ouvre : l'interface TV n'est servie qu'à l'ordinateur lui-même.
+Le code à 4 chiffres est affiché dans l'application Téléphone.
+
 Le mode `--dev` remplace le système par `MockSystem` (volume, Wi-Fi, écran, alimentation simulés), fournit
-une bibliothèque de démonstration et enregistre son état dans `server/.devstate/` (ignoré par git).
+une bibliothèque de démonstration et enregistre son état dans `server/.devstate/` (ignoré par git ; autre
+dossier avec la variable `CHABLAIS_DATA`). Installation et mise à jour y sont simulées aussi.
 YouTube, la radio, la météo, les podcasts, RTS et RTP sont réels si le PC a Internet. Google Chrome et
 AirPlay n'existent pas en mode dev : les services s'ouvrent dans un nouvel onglet.
 
 Clavier : flèches · Entrée = OK · Échap = retour · Origine ou F1 = accueil ·
-Espace = lecture/pause. La souris fonctionne aussi.
+Espace = lecture/pause · F2 = recherche. La souris fonctionne aussi.
 
 Après une modification Python, relancez le serveur. Après une modification JS ou CSS, rechargez la page.
 
@@ -42,28 +48,41 @@ shell/                    interface TV (servie telle quelle, sans compilation)
   index.html              point d'entrée
   css/                    theme.css → shell.css → components.css → apps.css (dans cet ordre)
   js/main.js              importe le cœur puis chaque application
+  js/home.js              accueil et widgets
+  js/installer.js         assistant d'installation
+  js/sleeptest.js         « Tester la mise en veille »
   js/core/                os.js (registre d'apps, calques), nav.js (navigation spatiale, clavier),
                           api.js (REST + WebSocket, bus d'événements), ui.js (dialogues, clavier virtuel,
-                          toasts), player.js (lecteur vidéo), dom.js (fonction h), icons.js
-  js/apps/                une application par fichier
+                          toasts), player.js (lecteur vidéo), audio.js (musique et radio en fond),
+                          sfx.js (sons des jeux), hls.js (directs), dom.js (fonction h), icons.js,
+                          brandicons.js (logos des services)
+  js/apps/                une application par fichier ; `_…` : code partagé entre plusieurs
   vendor/                 hls.js (Apache-2.0)
 remote/                   télécommande du téléphone (index.html, remote.js, remote.css, manifeste PWA)
 server/chablais/
   app.py                  routes REST, WebSocket, middlewares de sécurité
+  audio.py                sorties, équilibre et haut-parleurs (PipeWire)
   system.py               Linux réel (PipeWire, nmcli, xrandr, systemctl) et MockSystem
-  youtube.py              yt-dlp : recherche, chaînes, flux
+  youtube.py              yt-dlp : recherche, chaînes, Shorts, listes de lecture, flux
   broadcasters.py         RTS (SRG) et RTP
   feeds.py                météo, radio, podcasts, sport, actualités
+  searx.py, searxng.yml   moteur de recherche du Navigateur (SearXNG)
   media.py                bibliothèque locale et fichiers
   player.py               Google Chrome (CDP) et pointeur
   cast.py                 AirPlay (UxPlay)
-  hotkeys.py              touches multimédia lues dans /dev/input
+  hotkeys.py              touches multimédia et bouton d'alimentation lus dans /dev/input
   installer.py            pilotage de chablais-install
-  config.py               réglages persistants
+  updater.py              pilotage de chablais-update
+  sleeptest.py            essai des corrections d'image après une veille
+  boottime.py             durée du dernier démarrage (Infos système)
+  devdata.py              médias de démonstration du mode dev
+  config.py               réglages persistants et leurs valeurs par défaut
 build/
   build.ps1, build-docker.sh, build.sh   construction de l'ISO
+  hybrid.sh               rend l'ISO démarrable depuis une clé USB (BIOS, EFI 32 et 64 bits)
+  grub-theme.sh           images et polices du menu de démarrage
   config/                 arborescence live-build : paquets, hooks, fichiers copiés dans le système
-  vm/create-vm.ps1        VM VirtualBox bridée comme l'iMac
+                          (includes.chroot/usr/local/bin : les programmes chablais-*)
 docs/                     GUIDE, INSTALL, DESIGN, API
 ```
 
@@ -93,18 +112,23 @@ docs/                     GUIDE, INSTALL, DESIGN, API
    });
    ```
 
-2. Ajoutez `import './apps/monapp.js';` dans `shell/js/main.js`.
+2. Ajoutez `import './apps/monapp.js';` dans `shell/js/main.js`. L'app apparaît sur l'accueil, à la suite des
+   autres ; l'utilisateur peut la déplacer ou la masquer (Paramètres › Accueil).
 3. Tout élément cliquable porte la classe **`.f`** (focusable) : la navigation spatiale le trouve seule.
    Un conteneur `data-group` regroupe une rangée (mémoire du focus).
 4. `ctx.push(node, { title })` et `ctx.pop()` gèrent les sous-pages ; `ctx.slot` reçoit des boutons
    dans l'en-tête. Pour un onglet d'une autre app, déclarez `parent: 'media'` (l'app parente reçoit `{ tab }`).
 
 Côté serveur, ajoutez la route dans `app.py` (décorateur `@routes.get` / `@routes.post`) et documentez-la
-dans [API.md](API.md).
+dans [API.md](API.md). Une route qui touche au système ou à la sécurité et n'a pas à être appelée depuis un
+téléphone commence par `if not is_local(req): raise web.HTTPForbidden()`. Un nouveau réglage s'ajoute avec sa
+valeur par défaut dans `DEFAULTS` (`config.py`) et s'enregistre avec `POST /api/config`.
 
 ## Conventions
 
 - **Langue** : interface, commentaires et documentation en français.
+- **Apparence** : couleurs, arrondis et durées viennent des variables de `theme.css` ; voir
+  [DESIGN.md](DESIGN.md#identité-visuelle).
 - **Pas de framework ni de dépendance de build** pour l'interface. Une nouvelle dépendance Python doit être
   disponible dans Debian 12 ou installable par pip sans compilation.
 - **Performances** : animer seulement `transform` et `opacity` ; pas de grandes ombres floues ni de
@@ -125,7 +149,35 @@ Il n'y a pas encore de suite de tests automatiques. Avant de proposer une modifi
 3. testez la télécommande du téléphone si la modification la concerne ;
 4. passez en effets **Économie** (Paramètres › Affichage et lecture) pour vérifier le rendu de l'iMac ;
 5. pour ce qui touche le système (installateur, systemd, AirPlay), construisez l'ISO et testez dans
-   VirtualBox (`build/vm/create-vm.ps1`) ou sur le matériel.
+   une machine virtuelle (VirtualBox, QEMU) ou sur le matériel. Le Wi-Fi, la mise en veille et
+   l'accélération graphique ne se vérifient que sur une vraie machine.
+
+## Construire l'image ISO
+
+Il faut Docker (Docker Desktop sous Windows). L'image est écrite dans `build/out/`, avec son empreinte
+`.sha256` et le journal `build.log`.
+
+```powershell
+.\build\build.ps1          # sous Linux, macOS ou WSL : ./build/build-docker.sh
+```
+
+La première construction crée l'image Docker `chablais-builder` et remplit le volume
+`chablais-build-cache` ; les suivantes sont plus rapides. L'option `-Chrome` (ou `CHROME=1`) intègre Google
+Chrome : cette image est réservée à un **usage personnel**, elle ne doit pas être redistribuée.
+
+## Publier une version
+
+1. Changez `__version__` dans `server/chablais/__init__.py` : c'est le seul endroit. Format : `1.2.3` ou `1.2.3-beta`.
+2. Si la version modifie ce que la mise à jour normale ne remplace pas (noyau, GRUB, initramfs, fichiers de `/etc`
+   hors services `chablais-*`), augmentez de 1 le numéro de `/etc/chablais/systeme`
+   (`build/config/includes.chroot/etc/chablais/systeme`). Les TV proposeront alors la mise à jour complète.
+3. Construisez l'ISO et testez-la.
+4. Créez la release GitHub avec l'étiquette `v` + version, et joignez l'ISO et son `.sha256`. Le nom de l'ISO doit
+   finir par `-amd64.iso` : c'est ainsi que les TV la trouvent.
+
+Une TV en version stable ne reçoit que la release marquée « Latest ». Une TV en version bêta reçoit la plus récente,
+bêta ou stable. Les brouillons ne sont vus par aucune TV, et le dépôt doit être public pour que les mises à jour
+fonctionnent.
 
 ## Contributions
 
