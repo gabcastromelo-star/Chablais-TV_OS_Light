@@ -83,7 +83,7 @@ en veille, relancer l'interface, redémarrer ou éteindre. Le bouton d'alimentat
 
 ## Démarrage rapide
 
-### Essayer sous Windows, sans iMac (mode développement)
+### Essayer sous Windows (mode développement)
 
 ```powershell
 pip install -r server/requirements.txt
