@@ -75,7 +75,7 @@ Le 1080p H.264 est jouable, facilement ; 1440p commence sévèrement à ralentir
 
 ## 6. Utilisation quotidienne
 
-Le mode d'emploi complet est dans [GUIDE.md](GUIDE.md). L'essentiel :
+Le mode d'emploi complet est dans [GUIDE.pdf](GUIDE.pdf). L'essentiel :
 
 - **Télécommande du téléphone** : même Wi-Fi que l'iMac, scanner le QR code de l'app « Téléphone »
   (onglet Télécommande) ou ouvrir `http://chablais.local:8080/remote`, puis saisir le **code** affiché sur la TV

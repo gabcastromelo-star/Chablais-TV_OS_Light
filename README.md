@@ -120,7 +120,7 @@ Pas de framework ni d'étape de compilation pour l'interface : le navigateur cha
 
 | Document | Pour qui | Contenu |
 |---|---|---|
-| [**GUIDE.md**](docs/GUIDE.md) | utilisateurs | mode d'emploi : télécommandes, chaque application, projection, réglages, extinction |
+| [**GUIDE.pdf**](docs/GUIDE.pdf) | utilisateurs | mode d'emploi : télécommandes, chaque application, projection, réglages, extinction |
 | [**INSTALL.md**](docs/INSTALL.md) | installateurs | clé USB, démarrage sur iMac et PC, matériel de l'iMac, installation, VirtualBox, dépannage |
 | [**DESIGN.md**](docs/DESIGN.md) | développeurs | architecture, choix techniques, performances, sécurité |
 | [**API.md**](docs/API.md) | développeurs | API REST et messages WebSocket du serveur |
