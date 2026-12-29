@@ -61,7 +61,7 @@ export function playEmbed(opts) {
   const root = h('div.player.yt', {}, stage, ui, hint);
   $('#overlays').append(root);
 
-  let yt = null, ready = false, closed = false, live = false, idleT, hintT, poll, waitT, refocusT, sub = -1, subsSet = false;
+  let yt = null, ready = false, closed = false, live = false, idleT, hintT, poll, waitT, refocusT, sub = -1, subsSet = false, running = false, introT = 0;
   const pref = os.config.subtitles?.auto || 'auto';
   const state = () => (ready ? yt.getPlayerState() : -1);
   const paused = () => state() === 2;
@@ -79,7 +79,16 @@ export function playEmbed(opts) {
   sizer.observe(stage);
   fit();
 
+  // À chaque départ de lecture, YouTube montre environ 3 s son titre et son logo : nos commandes
+  // s'effacent pendant ce temps, pour que les deux habillages ne se superposent jamais.
+  const intro = () => {
+    clearTimeout(introT);
+    clearTimeout(idleT);
+    root.classList.add('idle');
+    introT = setTimeout(() => { introT = 0; }, 4000);
+  };
   const wake = () => {
+    if (introT) return;
     root.classList.remove('idle');
     clearTimeout(idleT);
     idleT = setTimeout(() => { if (state() === 1) root.classList.add('idle'); }, 4200);
@@ -214,7 +223,7 @@ export function playEmbed(opts) {
     if (closed) return;
     closed = true;
     if (ready && opts.onProgress && length() && !live) opts.onProgress(now(), length(), true);
-    clearInterval(poll); clearTimeout(idleT); clearTimeout(hintT); clearTimeout(waitT); clearTimeout(refocusT);
+    clearInterval(poll); clearTimeout(idleT); clearTimeout(introT); clearTimeout(hintT); clearTimeout(waitT); clearTimeout(refocusT);
     window.removeEventListener('blur', onBlur);
     sizer.disconnect();
     try { yt?.destroy(); } catch { /* lecteur pas encore prêt */ }
@@ -246,6 +255,8 @@ export function playEmbed(opts) {
         onStateChange: ({ data }) => {
           if (closed) return;
           if (data === 0) { if (opts.next) go(opts.next); else close(); return; }
+          if ((data === 1 || data === 3) && !running) { running = true; intro(); }
+          if (data === 2) { running = false; clearTimeout(introT); introT = 0; }
           if (data === 1) {
             const d = yt.getVideoData?.() || {};
             live = !!d.isLive;
