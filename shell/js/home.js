@@ -161,9 +161,9 @@ export function buildHome() {
     setTimeout(async () => {
       await online();
       try {
-        const s = await api.get('/api/yt/shelf', { id: 'music' });
+        const s = await api.get('/api/yt/latest');
         if (s.items?.length) {
-          const sh = shelf('Tendances musique', 'Cette semaine sur YouTube', s.items.slice(0, 14).map(ytCard));
+          const sh = shelf('Nouveautés YouTube', 'Vos chaînes', s.items.slice(0, 14).map(ytCard));
           sh.classList.add('trends');
           rows.append(sh);
         }

@@ -335,6 +335,8 @@ function installGlobalActions() {
       playYouTube({ id: yt[1], title: 'Vidéo YouTube', untitled: true, channel: 'Envoyée depuis le téléphone' });
       return;
     }
+    const chan = m.url.match(/youtube\.com\/channel\/(UC[\w-]{22})/);
+    if (chan) { os.launch('youtube', { channel: chan[1] }); return; }
     os.launch('browser', { url: m.url });
   });
   bus.on('ws:power', (m) => {

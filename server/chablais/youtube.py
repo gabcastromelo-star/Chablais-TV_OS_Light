@@ -1,228 +1,55 @@
-"""YouTube lists built on yt-dlp: search, shelves, channels, video details.
+"""YouTube par ses seules voies publiques officielles, sans clé ni compte.
 
-No stream is extracted: videos play in YouTube's own embedded player (shell/js/core/ytplayer.js).
+- flux de chaîne (Atom) : https://www.youtube.com/feeds/videos.xml?channel_id=…  → 15 dernières vidéos
+- oEmbed : titre, chaîne et image d'une vidéo dont on a le lien
+- lecture : lecteur intégré de YouTube (shell/js/core/ytplayer.js)
 
-Everything blocking runs in a thread pool.  Results are cached briefly so the
-TV interface feels instant when navigating back and forth.
+Aucune page de YouTube n'est lue ni analysée, et aucun flux vidéo n'est demandé. YouTube n'offre pas de
+recherche sans clé : celle de la TV porte sur les chaînes suivies et proposées.
 """
 from __future__ import annotations
 
 import asyncio
-import functools
-import importlib.util
-import json
 import re
-import threading
 import time
-import urllib.parse
-import urllib.request
+import unicodedata
+import xml.etree.ElementTree as ET
 
-# yt-dlp représente près de la moitié du chargement du serveur : importé au premier besoin (_lib),
-# pour que l'accueil n'attende pas
-HAS_YT_DLP = importlib.util.find_spec("yt_dlp") is not None
+from aiohttp import ClientTimeout
 
-# YouTube removed its public "Trending" page in 2025: shelves are curated searches
-# restricted to videos uploaded this week (sp=EgQIAxAB = this week + type video).
-SHELVES = [
-    {"id": "music", "title": "Musique", "q": "clip officiel"},
-    {"id": "news", "title": "Actualités", "q": "actualité journal"},
-    {"id": "gaming", "title": "Jeux vidéo", "q": "gaming"},
-    {"id": "sport", "title": "Sport", "q": "résumé match"},
-    {"id": "science", "title": "Sciences & Tech", "q": "science vulgarisation"},
-    {"id": "food", "title": "Cuisine", "q": "recette facile"},
-    {"id": "nature", "title": "Nature & Voyages", "q": "4K nature documentaire"},
-]
-WEEK_FILTER = "EgQIAxAB"
+FEED = "https://www.youtube.com/feeds/videos.xml"
+OEMBED = "https://www.youtube.com/oembed"
+NS = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015", "m": "http://search.yahoo.com/mrss/"}
+CHANNEL = re.compile(r"UC[\w-]{22}")
+TTL = 900                       # durée de validité annoncée par YouTube pour ses flux
 
-# Shorts : pages publiques des mots-clés YouTube (pas de compte, donc pas de fil personnalisé)
-SHORTS = [
-    {"id": "shorts", "title": "Du moment"},
-    {"id": "humour", "title": "Humour"},
-    {"id": "football", "title": "Football"},
-    {"id": "cuisine", "title": "Cuisine"},
-    {"id": "animaux", "title": "Animaux"},
-    {"id": "science", "title": "Sciences"},
-    {"id": "voyage", "title": "Voyages"},
-    {"id": "musique", "title": "Musique"},
+# Chaînes proposées tant que l'on n'en suit pas, et dans « Ajouter une chaîne »
+SUGGESTED = [
+    ("UCwI-JbGNsojunnHbFAc0M4Q", "ARTE"),
+    ("UCENv8pH4LkzvuSV_qHIcslg", "C'est pas sorcier"),
+    ("UCaNlbnghtwlsGF-KzAFThqA", "ScienceEtonnante"),
+    ("UCP46_MXP_WG_auH88FnfS1A", "Nota Bene"),
+    ("UCCCPCZNChQdGa9EkATeye4g", "FRANCE 24"),
+    ("UCpVm7bg6pXKo1Pr6k5kxG9A", "National Geographic"),
+    ("UCSJ4gkVC6NrvII8umztf0Ow", "Lofi Girl"),
+    ("UCLA_DiR1FfKNvjuUpBHmylQ", "NASA"),
+    ("UCpcTrCXblq78GZrTUTLWeBw", "FIFA"),
+    ("UCSMOQeBJ2RAnuFungnQOxLg", "Blender"),
 ]
 
 
-class _Cache:
-    def __init__(self):
-        self._d: dict = {}
-
-    def get(self, key, ttl):
-        hit = self._d.get(key)
-        if hit and time.time() - hit[0] < ttl:
-            return hit[1]
-        return None
-
-    def put(self, key, value):
-        self._d[key] = (time.time(), value)
-        if len(self._d) > 300:
-            for k in sorted(self._d, key=lambda k: self._d[k][0])[:100]:
-                self._d.pop(k, None)
-        return value
+def suggested() -> list[dict]:
+    return [{"id": i, "title": t} for i, t in SUGGESTED]
 
 
-def _thumb(video_id: str, quality: str = "mqdefault") -> str:
-    return f"https://i.ytimg.com/vi/{video_id}/{quality}.jpg"
+def _plain(text: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", text.lower()) if not unicodedata.combining(c))
 
 
-def _fr_count(text: str | None) -> int | None:
-    """« 67 251 329 vues », « 1,2 M de vues », « 15 k spectateurs » → nombre."""
-    m = re.match(r"(\d[\d\s]*(?:,\d+)?)\s*(k|M|Md)?(?![A-Za-zé])", (text or "").strip())
-    if not m:
-        return None
-    n = float(re.sub(r"\s", "", m[1]).replace(",", "."))
-    return round(n * {None: 1, "k": 1e3, "M": 1e6, "Md": 1e9}[m[2]])
-
-
-def _patch_counts():
-    """Listes demandées en français : yt-dlp ne sait lire que les nombres écrits à l'anglaise
-    (67 251 329 devenait 67)."""
-    from yt_dlp.extractor.youtube._base import YoutubeBaseInfoExtractor as base
-    original = base._get_count
-
-    def get_count(self, data, *paths):
-        if self._preferred_lang == "fr" and (n := _fr_count(self._get_text(data, *paths))) is not None:
-            return n
-        return original(self, data, *paths)
-    base._get_count = get_count
-
-
-@functools.lru_cache(maxsize=1)
-def _load():
-    import yt_dlp  # type: ignore
-    try:
-        _patch_counts()
-    except Exception:           # yt-dlp se met à jour seul : son intérieur peut changer
-        pass
-    return yt_dlp
-
-
-_load_lock = threading.Lock()
-
-
-def _lib():
-    """yt-dlp, chargé une seule fois même si plusieurs demandes arrivent ensemble."""
-    with _load_lock:
-        return _load()
-
-
-def _innertube(endpoint: str, **body) -> dict:
-    """Demande directe à YouTube, en français."""
-    body["context"] = {"client": {"clientName": "WEB", "clientVersion": "2.20261201.00.00", "hl": "fr", "gl": "CH"}}
-    req = urllib.request.Request(f"https://www.youtube.com/youtubei/v1/{endpoint}?prettyPrint=false",
-                                 json.dumps(body).encode(), {"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=6) as r:
-        return json.load(r)
-
-
-# onglets d'une chaîne repris sur la TV (pas les posts ni la boutique : rien à y regarder)
-TABS = ("videos", "shorts", "streams", "releases", "podcasts", "playlists")
-
-
-def _channel_tabs(channel_id: str) -> tuple[list[str], int | None]:
-    """Onglets que cette chaîne possède vraiment, dans l'ordre de TABS, et nombre d'abonnés."""
-    subs = None
-    try:
-        page = _innertube("browse", browseId=channel_id)
-        m = re.search(r'"(\d[^"]{0,20}?)\s(?:d’|d\')?abonnés"', json.dumps(page.get("header"), ensure_ascii=False))
-        subs = _fr_count(m[1]) if m else None
-        tabs = page["contents"]["twoColumnBrowseResultsRenderer"]["tabs"]
-        found = {t["tabRenderer"]["endpoint"]["commandMetadata"]["webCommandMetadata"]["url"].rsplit("/", 1)[-1]
-                 for t in tabs if "tabRenderer" in t}
-        return [t for t in TABS if t in found or t == "videos"], subs
-    except Exception:
-        return ["videos", "shorts", "playlists"], subs
-
-
-def _release_covers(channel_id: str) -> dict[str, str]:
-    """Pochettes de l'onglet Sorties, que yt-dlp ne donne pas : identifiant de la liste → image."""
-    covers = {}
-
-    def walk(x):
-        if isinstance(x, list):
-            for v in x:
-                walk(v)
-        elif isinstance(x, dict):
-            if (p := x.get("playlistRenderer")) and p.get("playlistId"):
-                covers[p["playlistId"]] = _best_thumb((p.get("thumbnails") or [{}])[0].get("thumbnails"))
-            else:
-                walk(list(x.values()))
-    try:
-        # « params » : l'onglet Sorties, le même pour toutes les chaînes
-        walk(_innertube("browse", browseId=channel_id, params="EghyZWxlYXNlc_IGBQoDsgEA").get("contents"))
-    except Exception:           # sans pochettes, les titres suffisent
-        pass
-    return covers
-
-
-def _french_title(video_id: str) -> str | None:
-    """Titre traduit par la chaîne, sinon l'original : yt-dlp ne donne que l'original pour une vidéo seule."""
-    try:
-        data = _innertube("next", videoId=video_id)
-        parts = data["contents"]["twoColumnWatchNextResults"]["results"]["results"]["contents"]
-        runs = next(p["videoPrimaryInfoRenderer"] for p in parts if "videoPrimaryInfoRenderer" in p)["title"]["runs"]
-        return "".join(x["text"] for x in runs) or None
-    except Exception:
-        return None
-
-
-def _related(video_id: str) -> list[dict]:
-    """Vidéos proposées par YouTube à côté d'une vidéo."""
-    out, seen = [], {video_id}
-
-    def add(vid, title, channel, badge):
-        if vid and title and vid not in seen:
-            seen.add(vid)
-            secs = 0
-            if badge and re.fullmatch(r"[\d:]+", badge):
-                for part in badge.split(":"):
-                    secs = secs * 60 + int(part or 0)
-            out.append({"id": vid, "title": title, "channel": channel or "", "duration": secs or None, "thumb": _thumb(vid)})
-
-    def first(x, key):
-        """Premier texte rangé sous cette clé."""
-        if isinstance(x, dict):
-            if isinstance(x.get(key), str):
-                return x[key]
-            x = list(x.values())
-        if isinstance(x, list):
-            return next((r for v in x if (r := first(v, key))), None)
-        return None
-
-    def walk(x):
-        if isinstance(x, list):
-            for v in x:
-                walk(v)
-        elif isinstance(x, dict):
-            if (p := x.get("lockupViewModel")):
-                if p.get("contentType") == "LOCKUP_CONTENT_TYPE_VIDEO":
-                    meta = p.get("metadata", {}).get("lockupMetadataViewModel", {})
-                    badge = next((m for m in re.findall(r'"text": "([\d:]+)"', json.dumps(p.get("contentImage"))) if ":" in m), None)
-                    add(p.get("contentId"), first(meta.get("title"), "content"),
-                        first(meta.get("metadata", {}).get("contentMetadataViewModel", {}).get("metadataRows"), "content"), badge)
-            elif (p := x.get("compactVideoRenderer")):
-                add(p.get("videoId"), first(p.get("title"), "simpleText"), first(p.get("longBylineText"), "text"),
-                    first(p.get("lengthText"), "simpleText"))
-            else:
-                walk(list(x.values()))
-    walk(_innertube("next", videoId=video_id)["contents"]["twoColumnWatchNextResults"].get("secondaryResults"))
-    return out[:20]
-
-
-def _best_thumb(thumbs, fallback=""):
-    if not thumbs:
-        return fallback
-    thumbs = [t for t in thumbs if t.get("url")]
-    if not thumbs:
-        return fallback
-    thumbs.sort(key=lambda t: (t.get("width") or 0) * (t.get("height") or 0))
-    pick = next((t for t in thumbs if (t.get("width") or 0) >= 300), thumbs[-1])
-    url = pick["url"]
-    return "https:" + url if url.startswith("//") else url
+def channel_id(text: str) -> str | None:
+    """Identifiant de chaîne dans ce qui est collé : l'identifiant seul, ou un lien …/channel/UC…"""
+    m = CHANNEL.search(text or "")
+    return m[0] if m else None
 
 
 _VTT_TIME = re.compile(r"((?:\d+:)?\d+:\d+\.\d+)\s+-->\s+((?:\d+:)?\d+:\d+\.\d+)")
@@ -262,216 +89,99 @@ def clean_vtt(text: str) -> str:
     return "\n\n".join(out) + "\n"
 
 
-def _short_entry(e: dict) -> dict | None:
-    v = _video_entry(e)
-    # l'image du Short est en hauteur ; celle des vidéos ajoute des bandes sur les côtés
-    return v and {**v, "short": True, "thumb": _best_thumb(e.get("thumbnails"), v["thumb_hq"])}
-
-
-def _video_entry(e: dict) -> dict | None:
-    vid = e.get("id")
-    if not vid or e.get("ie_key") not in (None, "Youtube") and len(vid) != 11:
-        return None
-    if len(vid) != 11:
-        return None
-    return {
-        "id": vid,
-        "title": e.get("title") or "",
-        "channel": e.get("channel") or e.get("uploader") or "",
-        "channel_id": e.get("channel_id") or e.get("uploader_id") or "",
-        "duration": e.get("duration"),
-        "views": e.get("view_count"),
-        "live": e.get("live_status") == "is_live",
-        "thumb": _thumb(vid),
-        "thumb_hq": _thumb(vid, "hqdefault"),
-    }
+def parse_feed(text: str) -> dict:
+    root = ET.fromstring(text)
+    find = lambda node, path: (node.findtext(path, "", NS) or "").strip()
+    link = root.find("a:author/a:uri", NS)
+    cid = channel_id(link.text if link is not None else "") or ""
+    title, items = find(root, "a:title"), []
+    for e in root.findall("a:entry", NS):
+        vid = find(e, "yt:videoId")
+        if not re.fullmatch(r"[\w-]{11}", vid):
+            continue
+        href = e.find("a:link", NS)
+        stats = e.find("m:group/m:community/m:statistics", NS)
+        views = stats.get("views", "") if stats is not None else ""
+        items.append({
+            "id": vid, "title": find(e, "a:title"), "channel": title, "channel_id": cid,
+            "published": find(e, "a:published"), "views": int(views) if views.isdigit() else None,
+            "description": find(e, "m:group/m:description")[:3000],
+            "short": href is not None and "/shorts/" in href.get("href", ""),
+            "thumb": f"https://i.ytimg.com/vi/{vid}/mqdefault.jpg", "thumb_hq": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+        })
+    return {"id": cid, "title": title, "items": items}
 
 
 class YouTube:
     def __init__(self):
-        self.cache = _Cache()
-        self.available = HAS_YT_DLP
+        self._feeds: dict[str, tuple[float, dict]] = {}
+        self._links: dict[str, dict] = {}
+        self._locks: dict[str, asyncio.Lock] = {}
 
-    def _ydl(self, **opts):
-        base = {"quiet": True, "no_warnings": True, "skip_download": True,
-                "socket_timeout": 15,
-                # aucune adresse de vidéo n'est demandée : pas de moteur JavaScript ni de signature à calculer
-                "js_runtimes": {},
-                # titres des listes en français quand la chaîne les a traduits
-                "extractor_args": {"youtube": {"lang": ["fr"]}, "youtubetab": {"lang": ["fr"]}}}
-        base.update(opts)
-        return _lib().YoutubeDL(base)
+    async def channel(self, session, cid: str) -> dict:
+        """Les 15 dernières vidéos d'une chaîne, Shorts compris (YouTube n'en donne pas plus sans clé)."""
+        if not CHANNEL.fullmatch(cid or ""):
+            raise ValueError("Cette chaîne n'est pas reconnue")
+        async with self._locks.setdefault(cid, asyncio.Lock()):
+            hit = self._feeds.get(cid)
+            if hit and time.time() - hit[0] < TTL:
+                return hit[1]
+            try:
+                async with session.get(FEED, params={"channel_id": cid}, timeout=ClientTimeout(total=12)) as r:
+                    if r.status == 404:
+                        raise ValueError("Cette chaîne n'existe pas")
+                    r.raise_for_status()
+                    data = parse_feed(await r.text())
+            except ValueError:
+                raise
+            except Exception:
+                if hit:                 # YouTube ne répond pas : la dernière liste connue vaut mieux que rien
+                    return hit[1]
+                raise RuntimeError("YouTube ne répond pas. Vérifiez la connexion Internet.") from None
+            data["id"] = cid
+            self._feeds[cid] = (time.time(), data)
+            return data
 
-    async def preload(self):
-        """Chargé en arrière-plan une fois l'accueil affiché : la première recherche n'attend pas."""
-        if self.available:
-            await asyncio.get_running_loop().run_in_executor(None, _lib)
+    async def channels(self, session, ids: list[str]) -> list[dict]:
+        """Plusieurs chaînes, quatre à la fois ; celles qui ne répondent pas sont laissées de côté."""
+        gate = asyncio.Semaphore(4)
 
-    async def _extract(self, url: str, process=True, **opts) -> dict:
-        def work():
-            with self._ydl(**opts) as ydl:
-                return ydl.extract_info(url, download=False, process=process)
-        return await asyncio.get_running_loop().run_in_executor(None, work)
+        async def one(cid):
+            async with gate:
+                return await self.channel(session, cid)
+        found = await asyncio.gather(*(one(i) for i in ids), return_exceptions=True)
+        return [c for c in found if isinstance(c, dict)]
 
-    async def _flat(self, url: str, limit: int) -> list[dict]:
-        info = await self._extract(url, extract_flat="in_playlist", playlistend=limit)
-        out = []
-        for e in info.get("entries") or []:
-            v = _video_entry(e)
-            if v:
-                out.append(v)
-        return out
+    async def latest(self, session, ids: list[str], short: bool = False, limit: int = 40) -> list[dict]:
+        """Nouveautés de ces chaînes, de la plus récente à la plus ancienne."""
+        # quelques vidéos par chaîne : une chaîne d'information en publie plusieurs par heure et cacherait les autres
+        each = max(3, limit // max(1, len(ids)))
+        items = [v for c in await self.channels(session, ids) for v in [x for x in c["items"] if x["short"] == short][:each]]
+        return sorted(items, key=lambda v: v["published"], reverse=True)[:limit]
 
-    # ------------------------------------------------------------------ public
-    async def search(self, q: str, limit: int = 24) -> list[dict]:
-        key = ("s", q, limit)
-        if (hit := self.cache.get(key, 600)) is not None:
-            return hit
-        res = await self._flat(f"ytsearch{limit}:{q}", limit)
-        return self.cache.put(key, res)
+    async def search(self, session, q: str, ids: list[str]) -> list[dict]:
+        words = _plain(q).split()
+        items = [v for c in await self.channels(session, ids) for v in c["items"]]
+        rank = lambda v: (all(w in _plain(v["title"]) for w in words), v["published"])
+        return sorted((v for v in items if all(w in _plain(f"{v['title']} {v['channel']}") for w in words)), key=rank, reverse=True)[:40]
 
-    async def shelf(self, shelf_id: str, limit: int = 16) -> dict:
-        shelf = next((s for s in SHELVES if s["id"] == shelf_id), None)
-        if not shelf:
-            return {"id": shelf_id, "title": "", "items": []}
-        key = ("shelf", shelf_id, limit)
-        if (hit := self.cache.get(key, 1800)) is not None:
-            return hit
-        url = ("https://www.youtube.com/results?search_query="
-               + urllib.parse.quote(shelf["q"]) + "&sp=" + WEEK_FILTER)
-        items = await self._flat(url, limit)
-        return self.cache.put(key, {**shelf, "items": items})
+    async def video(self, session, vid: str) -> dict:
+        """Fiche d'une vidéo : celle du flux de sa chaîne si on l'a, sinon titre et chaîne par oEmbed."""
+        if not re.fullmatch(r"[\w-]{11}", vid or ""):
+            raise ValueError("Vidéo inconnue")
+        for _, data in self._feeds.values():
+            for v in data["items"]:
+                if v["id"] == vid:
+                    return v
+        if vid not in self._links:
+            async with session.get(OEMBED, params={"url": f"https://www.youtube.com/watch?v={vid}", "format": "json"},
+                                   timeout=ClientTimeout(total=10)) as r:
+                if r.status != 200:
+                    raise ValueError("Vidéo privée ou supprimée")
+                d = await r.json(content_type=None)
+            self._links[vid] = {"id": vid, "title": d.get("title") or "", "channel": d.get("author_name") or "", "description": ""}
+        return self._links[vid]
 
-    def shelves(self) -> list[dict]:
-        return [{"id": s["id"], "title": s["title"]} for s in SHELVES]
-
-    async def channel(self, channel: str, limit: int = 30) -> dict:
-        key = ("ch", channel, limit)
-        if (hit := self.cache.get(key, 1800)) is not None:
-            return hit
-        if channel.startswith("@"):
-            base = f"https://www.youtube.com/{channel}"
-        elif channel.startswith("UC"):
-            base = f"https://www.youtube.com/channel/{channel}"
-        else:
-            base = f"https://www.youtube.com/@{channel}"
-        listing = self._extract(base + "/videos", extract_flat="in_playlist", playlistend=limit)
-        if channel.startswith("UC"):
-            info, (tabs, subs) = await asyncio.gather(listing, asyncio.to_thread(_channel_tabs, channel))
-        else:
-            info = await listing
-            tabs, subs = await asyncio.to_thread(_channel_tabs, info.get("channel_id") or "")
-        items = [v for v in (_video_entry(e) for e in info.get("entries") or []) if v]
-        thumbs = info.get("thumbnails") or []
-        avatar = next((t["url"] for t in thumbs if t.get("id") == "avatar_uncropped"), None)
-        banner = next((t["url"] for t in thumbs if t.get("id") == "banner_uncropped"), None)
-        res = {
-            "id": info.get("channel_id") or channel,
-            "title": (info.get("channel") or info.get("title") or channel).removesuffix(" - Videos").removesuffix(" - Vidéos"),
-            "subscribers": info.get("channel_follower_count") or subs,
-            "description": (info.get("description") or "")[:600],
-            "avatar": avatar or _best_thumb([t for t in thumbs if (t.get("width") or 0) ==
-                                             (t.get("height") or -1)]),
-            "banner": banner, "items": items, "tabs": tabs,
-        }
-        return self.cache.put(key, res)
-
-    async def channel_tab(self, channel: str, tab: str, limit: int = 48) -> dict:
-        """Contenu d'un onglet : vidéos (« streams ») ou listes de lecture (les autres)."""
-        if not re.fullmatch(r"UC[\w-]{22}", channel) or tab not in TABS:
-            return {"items": []}
-        key = ("tab", channel, tab, limit)
-        if (hit := self.cache.get(key, 1800)) is not None:
-            return hit
-        listing = self._extract(f"https://www.youtube.com/channel/{channel}/{tab}",
-                                extract_flat="in_playlist", playlistend=limit)
-        covers = {}
-        if tab == "releases":
-            info, covers = await asyncio.gather(listing, asyncio.to_thread(_release_covers, channel))
-        else:
-            info = await listing
-        entries = [e for e in info.get("entries") or [] if e]
-        if tab in ("videos", "streams"):
-            # directs annoncés mais pas commencés : rien à lire
-            items = [v for v in (_video_entry(e) for e in entries if e.get("live_status") != "is_upcoming") if v]
-        else:
-            items = [{"id": e["id"], "title": e.get("title") or "", "thumb": _best_thumb(e.get("thumbnails"), covers.get(e["id"], ""))}
-                     for e in entries if e.get("id")]
-        return self.cache.put(key, {"items": items})
-
-    async def playlist(self, playlist_id: str, limit: int = 100) -> dict:
-        if not re.fullmatch(r"[\w-]{10,64}", playlist_id):
-            return {"title": "", "items": []}
-        key = ("pl", playlist_id, limit)
-        if (hit := self.cache.get(key, 1800)) is not None:
-            return hit
-        info = await self._extract(f"https://www.youtube.com/playlist?list={playlist_id}",
-                                   extract_flat="in_playlist", playlistend=limit)
-        # vidéos privées ou supprimées : sans durée ni chaîne
-        items = [v for v in (_video_entry(e) for e in info.get("entries") or []
-                             if e.get("duration") or e.get("channel") or e.get("live_status")) if v]
-        return self.cache.put(key, {"title": info.get("title") or "", "items": items})
-
-    async def shorts(self, topic: str = "", channel: str = "", limit: int = 40) -> dict:
-        if channel:
-            if not re.fullmatch(r"UC[\w-]{22}|@[\w.-]+", channel):
-                return {"items": []}
-            title, url = "Shorts", f"https://www.youtube.com/{'channel/' if channel[0] == 'U' else ''}{channel}/shorts"
-        else:
-            t = next((s for s in SHORTS if s["id"] == topic), SHORTS[0])
-            topic, title, url = t["id"], t["title"], f"https://www.youtube.com/hashtag/{t['id']}/shorts"
-        key = ("shorts", channel or topic, limit)
-        if (hit := self.cache.get(key, 1800)) is not None:
-            return hit
-        info = await self._extract(url, extract_flat="in_playlist", playlistend=limit)
-        items = [v for v in (_short_entry(e) for e in info.get("entries") or []) if v]
-        return self.cache.put(key, {"title": title, "items": items})
-
-    async def related(self, video_id: str) -> dict:
-        """Vidéos proposées à côté d'une vidéo."""
-        if not re.fullmatch(r"[\w-]{11}", video_id):
-            return {"items": []}
-        key = ("rel", video_id)
-        if (hit := self.cache.get(key, 1800)) is not None:
-            return hit
-        try:
-            items = await asyncio.to_thread(_related, video_id)
-        except Exception:
-            return {"items": []}
-        return self.cache.put(key, {"items": items})
-
-    async def video(self, video_id: str) -> dict:
-        """Fiche d'une vidéo (titre, description, chaîne…) ; la lecture se fait dans le lecteur de YouTube."""
-        key = ("v", video_id)
-        if (hit := self.cache.get(key, 3 * 3600)) is not None:
-            return hit
-        title, info = await asyncio.gather(
-            asyncio.to_thread(_french_title, video_id),
-            self._extract(f"https://www.youtube.com/watch?v={video_id}", process=False, ignore_no_formats_error=True,
-                          extractor_args={"youtube": {"player_client": ["web"], "player_skip": ["js"]}}))
-        return self.cache.put(key, {
-            "id": video_id,
-            "title": title or info.get("title"),
-            "description": (info.get("description") or "")[:3000],
-            "channel": info.get("channel") or info.get("uploader"),
-            "channel_id": info.get("channel_id"),
-            "channel_followers": info.get("channel_follower_count"),
-            "duration": info.get("duration"),
-            "views": info.get("view_count"),
-            "likes": info.get("like_count"),
-            "upload_date": info.get("upload_date"),
-            "live": info.get("live_status") == "is_live",
-            "thumb": _thumb(video_id, "maxresdefault"),
-            "thumb_hq": _thumb(video_id, "hqdefault"),
-            "watch_url": f"https://www.youtube.com/watch?v={video_id}",
-        })
-
-    async def suggest(self, session, q: str) -> list[str]:
-        url = ("https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&hl=fr&q="
-               + urllib.parse.quote(q))
-        try:
-            async with session.get(url, timeout=5) as r:
-                data = await r.json(content_type=None)
-                return list(data[1])[:8]
-        except Exception:
-            return []
+    def clear(self):
+        self._feeds.clear()
+        self._links.clear()

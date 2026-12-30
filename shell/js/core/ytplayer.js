@@ -5,7 +5,7 @@
 import { h, $ } from './dom.js';
 import { icon } from './icons.js';
 import { pushLayer, popLayer, focus } from './nav.js';
-import { api, send } from './api.js';
+import { api, bus, send } from './api.js';
 import { choose } from './ui.js';
 import { os } from './os.js';
 import { claimPlayer, releasePlayer } from './player.js';
@@ -44,20 +44,20 @@ export function playEmbed(opts) {
   const subBtn = h('button.btn.f.hidden', { onclick: () => pickSub() }, lbl('subtitles', 'Sous-titres'));
   const speedBtn = h('button.btn.f', { onclick: () => pickSpeed() }, h('span.lbl', { text: 'Vitesse 1×' }));
   const closeBtn = h('button.btn.f', { onclick: () => close(), 'data-autofocus': '' }, lbl('close', 'Fermer'));
-  const relBtn = opts.related && !opts.vertical ? h('button.btn.f', { onclick: () => showRelated() }, lbl('list', 'Vidéos proposées')) : null;
+  const relBtn = opts.related && !opts.vertical ? h('button.btn.f', { onclick: () => showRelated() }, lbl('list', 'De la même chaîne')) : null;
   const rel = h('div.yt-rel.hscroll.hidden', { 'data-group': '' });
-  const tools = h('div.yt-tools', { 'data-group': '' }, closeBtn, title, relBtn, subBtn, speedBtn,
+  const note = h('div.yt-note');
+  const tools = h('div.yt-tools', { 'data-group': '' }, closeBtn, title, note, relBtn, subBtn, speedBtn,
     opts.next ? h('button.btn.f', { onclick: () => go(opts.next) }, lbl('next', 'Suivant')) : null);
   const vars = { enablejsapi: 1, autoplay: 1, controls: 1, disablekb: 1, fs: 0, rel: 0, playsinline: 1, hl: 'fr', origin: location.origin,
     start: Math.round(opts.start || 0), ...(LANGS.includes(os.config.subtitles?.auto) ? { cc_load_policy: 1, cc_lang_pref: os.config.subtitles.auto } : {}) };
   // sandbox sans « allow-popups » ni « allow-top-navigation » : un clic sur le logo, le titre ou une annonce
   // n'ouvre rien, sinon on sortirait de la TV sans moyen simple d'y revenir
-  const mount = h('iframe', { src: `https://www.youtube.com/embed/${encodeURIComponent(opts.id)}?${new URLSearchParams(vars)}`,
+  const mount = h('iframe', { src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(opts.id)}?${new URLSearchParams(vars)}`,
     sandbox: 'allow-scripts allow-same-origin allow-presentation', allow: 'autoplay; encrypted-media; picture-in-picture',
     referrerpolicy: 'strict-origin-when-cross-origin', title: 'Lecteur YouTube' });
   const box = h('div.yt-box', {}, mount);
-  const spin = h('div.spin-center', {}, h('div.spinner'));
-  const stage = h('div.yt-stage', {}, box, spin);
+  const stage = h('div.yt-stage', {}, box);
   const root = h('div.player.yt.idle', {}, tools, rel, stage);
   $('#overlays').append(root);
 
@@ -86,7 +86,7 @@ export function playEmbed(opts) {
     clearTimeout(idleT);
     idleT = setTimeout(rest, rel.classList.contains('hidden') ? 6000 : 30000);
   };
-  // Les vidéos proposées dans le lecteur de YouTube ouvriraient youtube.com : les mêmes sont ici, lues sur la TV
+  // Les dernières vidéos de la même chaîne, lues sur la TV
   async function showRelated() {
     if (!rel.classList.contains('hidden')) { rel.classList.add('hidden'); focus(relBtn); return; }
     rel.replaceChildren(h('div.spinner'));
@@ -97,6 +97,14 @@ export function playEmbed(opts) {
     rel.replaceChildren(...(cards.length ? cards : [h('div', { text: 'Aucune vidéo proposée pour le moment.' })]));
     if (cards.length) focus(cards[0]);
   }
+  // volume et messages : dans la barre, jamais sur la vidéo
+  let noteT;
+  const offNote = bus.on('player:note', (text) => {
+    note.textContent = text;
+    root.classList.add('noted');
+    clearTimeout(noteT);
+    noteT = setTimeout(() => { root.classList.remove('noted'); note.textContent = ''; }, 2200);
+  });
   const toggle = () => { if (ready) paused() || state() === 5 ? yt.playVideo() : yt.pauseVideo(); };
   const seek = (d) => {
     if (!ready || live || !length()) return;
@@ -221,7 +229,8 @@ export function playEmbed(opts) {
     if (closed) return;
     closed = true;
     if (ready && opts.onProgress && length() && !live) opts.onProgress(now(), length(), true);
-    clearInterval(poll); clearTimeout(idleT); clearTimeout(waitT); clearTimeout(refocusT);
+    clearInterval(poll); clearTimeout(idleT); clearTimeout(waitT); clearTimeout(refocusT); clearTimeout(noteT);
+    offNote();
     window.removeEventListener('blur', onBlur);
     sizer.disconnect();
     try { yt?.destroy(); } catch { /* lecteur pas encore prêt */ }
@@ -244,13 +253,11 @@ export function playEmbed(opts) {
           ready = true;
           yt.playVideo();
           poll = setInterval(update, 500);
-          setTimeout(() => spin.remove(), 5000);      // une annonce peut jouer sans que l'état change
         },
         onStateChange: ({ data }) => {
           if (closed) return;
           if (data === 0) { if (opts.next) go(opts.next); else close(); return; }
           if (data === 1) {
-            spin.remove();
             const d = yt.getVideoData?.() || {};
             live = !!d.isLive;
             if (d.title && (!opts.title || opts.untitled)) { opts.title = d.title; title.textContent = d.title; }

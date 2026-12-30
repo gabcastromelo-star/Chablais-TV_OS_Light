@@ -8,6 +8,7 @@ const overlays = () => $('#overlays');
 
 // ------------------------------------------------------------------ toasts
 export function toast(text, { kind = 'ok', ico = 'check', ms = 3200 } = {}) {
+  if ($('.player.yt:not(.failed)')) { bus.emit('player:note', text); return; }     // rien sur la vidéo de YouTube
   let box = $('.toasts');
   if (!box) { box = h('div.toasts'); overlays().append(box); }
   const t = h('div.toast.glass.glass-strong' + (kind === 'warn' ? '.warn' : ''), {},
@@ -236,6 +237,7 @@ bus.on('osk:open', (input) => openKeyboard(input, { label: input.dataset.label |
 // ------------------------------------------------------------------ OSD volume
 let osdTimer;
 export function showVolume(vol) {
+  if ($('.player.yt:not(.failed)')) { bus.emit('player:note', vol.muted ? 'Son coupé' : `Volume ${vol.level}`); return; }
   let el = $('.osd-volume');
   if (!el) {
     el = h('div.osd-volume.glass.glass-strong', {}, h('div.ico'), h('div.track', {}, h('i')), h('div.v'));

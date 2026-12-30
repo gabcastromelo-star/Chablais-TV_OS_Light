@@ -400,11 +400,7 @@ os.register({
           os.state.live && !os.state.dev ? null : item('restart', 'Mettre à jour le système', 'Chablais OS et logiciels Debian', null, () => updateSystem()),
           // version bêta : essayer la mise à jour sans clé même quand tout est déjà à jour
           /-beta/.test(os.state.version) && (!os.state.live || os.state.dev) ? item('download', 'Refaire la mise à jour complète', 'Version bêta : télécharge et réinstalle cette version sans clé USB, réglages conservés', null, () => updateSystem(true)) : null,
-          item('download', 'Mettre à jour la recherche YouTube', 'yt-dlp — à faire si la recherche ou les listes restent vides', null, async () => {
-            toast('Mise à jour de yt-dlp…', { ico: 'download' });
-            const r = await api.post('/api/system/update-ytdlp');
-            toast(r.ok ? 'yt-dlp à jour' : 'Échec : ' + r.message, { kind: r.ok ? 'ok' : 'warn' });
-          }),
+          item('info', 'YouTube et vos données', 'Ce qui est envoyé à Google, et retrait de votre accord', null, async () => (await import('./youtube.js')).privacyPage({ review: true })),
           os.state.sleep_test?.available ? item('moon', 'Tester la mise en veille', 'À faire si l\'image est rouge au réveil : la TV cherche la bonne correction', null, async () => (await import('../sleeptest.js')).startSleepTest()) : null,
           item('restart', 'Réinitialiser la télécommande', 'Disposition et couleurs par défaut', null, async () => {
             if (await confirm('Réinitialiser ?', 'La personnalisation de la télécommande sera perdue.')) { await api.post('/api/config/reset', { section: 'remote' }); toast('Télécommande réinitialisée'); }
