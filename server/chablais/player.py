@@ -374,7 +374,7 @@ class Pointer:
             self.busy = False
 
     # lecteur officiel de la RTS : ses propres raccourcis clavier (P : lecture/pause, ◀ −10 s, ▶ +30 s)
-    EMBED_KEYS = {"toggle": "p", "left": "Left", "right": "Right", "tab": "Tab", "shifttab": "shift+Tab", "ok": "Return"}
+    EMBED_KEYS = {"toggle": "p", "left": "Left", "right": "Right"}
     EMBED_ENTER = {"first": ("Tab", "Tab", "Tab"), "next": ("Tab",), "prev": ("shift+Tab",)}
 
     async def embed_key(self, name: str, enter: str = "") -> bool:
