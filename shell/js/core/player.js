@@ -1,4 +1,4 @@
-// Lecteur vidéo plein écran intégré au thème (HTML5) : TV, RTS, RTP et fichiers. YouTube a le sien (ytplayer.js).
+// Lecteur vidéo plein écran intégré au thème (HTML5) : TV et fichiers. YouTube et la RTS ont le leur (ytplayer.js, rtsplayer.js).
 import { h, $, fmtDuration } from './dom.js';
 import { icon } from './icons.js';
 import { pushLayer, popLayer, focus } from './nav.js';
@@ -139,7 +139,7 @@ function playHtml5(opts) {
   const tracks = () => [...video.textTracks].filter((t) => t.kind === 'subtitles' || t.kind === 'captions');
   function addSubtitles(list) {
     for (const s of list || []) {
-      video.append(h('track', { kind: 'subtitles', srclang: s.lang, label: /^( |$)/.test(s.label) ? langName(s.lang) + s.label : s.label, src: s.src || `/api/sub?u=${encodeURIComponent(s.url)}` }));
+      video.append(h('track', { kind: 'subtitles', srclang: s.lang, label: /^( |$)/.test(s.label) ? langName(s.lang) + s.label : s.label, src: s.src }));
     }
     requestAnimationFrame(() => {
       tracks().forEach((t) => { t.mode = 'disabled'; });

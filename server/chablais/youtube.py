@@ -52,43 +52,6 @@ def channel_id(text: str) -> str | None:
     return m[0] if m else None
 
 
-_VTT_TIME = re.compile(r"((?:\d+:)?\d+:\d+\.\d+)\s+-->\s+((?:\d+:)?\d+:\d+\.\d+)")
-
-
-def _vtt_seconds(t: str) -> float:
-    total = 0.0
-    for part in t.split(":"):
-        total = total * 60 + float(part)
-    return total
-
-
-def clean_vtt(text: str) -> str:
-    """Sous-titres lisibles : texte centré en bas, sans doublon. Certains fichiers portent des
-    positions, des couleurs et des lignes répétées."""
-    out, seen, shift = ["WEBVTT"], set(), None
-    # séparateur : ligne vraiment vide (les automatiques contiennent des lignes d'une seule espace)
-    for block in re.split(r"\n{2,}", text.replace("\r\n", "\n")):
-        lines = block.split("\n")
-        i = next((n for n, line in enumerate(lines) if _VTT_TIME.match(line.strip())), None)
-        if i is None:
-            continue
-        start, end = _VTT_TIME.match(lines[i].strip()).groups()
-        body = [re.sub(r"</?(?!i>)[^>]*>|[\u200b-\u200f\u2060\ufeff]", "", line) for line in lines[i + 1:]]
-        body = [s for s in (" ".join(line.split()) for line in body) if s]
-        key = (start, end, tuple(body))
-        # automatiques : une image de transition de 10 ms entre deux lignes, inutile et clignotante
-        if not body or key in seen or _vtt_seconds(end) - _vtt_seconds(start) < 0.05:
-            continue
-        seen.add(key)
-        # RTP : certains fichiers commencent à 01:00:00 (heure de la bande de diffusion) au lieu de 0
-        if shift is None:
-            shift = _vtt_seconds(start) >= 3600
-        if shift:
-            start, end = (re.sub(r"^\d+", lambda m: f"{max(0, int(m[0]) - 1):02d}", t) for t in (start, end))
-        out.append(f"{start} --> {end}\n" + "\n".join(body))
-    return "\n\n".join(out) + "\n"
-
-
 def parse_feed(text: str) -> dict:
     root = ET.fromstring(text)
     find = lambda node, path: (node.findtext(path, "", NS) or "").strip()

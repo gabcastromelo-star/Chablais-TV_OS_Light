@@ -1,8 +1,6 @@
-// Briques communes aux apps de télévisions publiques (RTS, RTP) : cartes,
-// rangées, fiche, reprise locale et lecture via le lecteur thémé.
+// Cartes, rangées et historique local (RTS).
 import { h, imgEl, fmtDuration } from '../core/dom.js';
 import { icon } from '../core/icons.js';
-import { playVideo } from '../core/player.js';
 
 export const ico = (name) => h('span', { html: icon(name), style: { display: 'contents' } });
 
@@ -42,13 +40,6 @@ export function mediaCard(m, onOpen, opts = {}) {
       h('div.s.ellipsis', { text: opts.sub ? opts.sub(m) : [m.show, fmtDate(m.date)].filter(Boolean).join(' · ') })));
 }
 
-export function channelTile(c, onOpen) {
-  return h('button.bc-chan.glass.f.lift' + (c.note ? '.geo' : ''), { onclick: () => onOpen(c), style: { '--c': c.color } },
-    h('div.bc-chan-badge', {}, c.kind === 'radio' ? ico('radio') : ico('tv')),
-    h('div.bc-chan-name', { text: c.name }),
-    c.note ? h('div.bc-chan-geo', {}, h('span', { html: icon('lock'), style: { display: 'contents' } }), c.note) : h('div.bc-chan-live', {}, h('i'), 'En direct'));
-}
-
 export function row(title, items, sub) {
   return h('section.yt-row', {}, h('div.section', {}, title, sub ? h('small', { text: sub }) : null),
     h('div.hscroll.yt-hs', { 'data-group': '' }, items));
@@ -56,21 +47,4 @@ export function row(title, items, sub) {
 
 export function skeletonRow(title, n = 5) {
   return row(title, Array.from({ length: n }, () => h('div.mcard.skeleton', { style: { height: '17rem' } })));
-}
-
-// ------------------------------------------------------------ lecture
-/** resolve() doit renvoyer {src|hls, live, title, subtitle} ou {error, web}. */
-export function playResolved({ title, subtitle, poster, live, start, resolve, onProgress }) {
-  return playVideo({
-    title, subtitle, poster, live, start, onProgress,
-    resolve: async () => {
-      const r = await resolve();
-      if (r.error) {
-        const e = new Error(r.error);
-        e.plain = true; e.web = r.web; e.heading = r.drm ? 'Contenu protégé' : r.geo ? 'Hors zone de diffusion' : 'Indisponible';
-        throw e;
-      }
-      return r;
-    },
-  });
 }

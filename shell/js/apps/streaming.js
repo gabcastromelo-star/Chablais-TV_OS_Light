@@ -1,5 +1,5 @@
-// Services avec DRM (Netflix, Disney+, Sunrise TV, Spotify) : aucune API publique et des flux
-// chiffrés Widevine, donc pas d'interface maison possible. La tuile ouvre le
+// Netflix, Disney+, Sunrise TV, Spotify (flux chiffrés Widevine) et RTP Play (pas de lecteur officiel à
+// intégrer) : aucune API publique, donc pas d'interface maison. La tuile ouvre le
 // site officiel en plein écran dans Google Chrome (qui embarque Widevine),
 // pilotable à la télécommande ; Accueil referme la fenêtre et revient au shell.
 import { h } from '../core/dom.js';
@@ -30,11 +30,19 @@ const SERVICES = [
     tile: 'linear-gradient(140deg,#2a2a2a 0%,#141414 55%,#000 100%)', shadow: 'rgba(0,0,0,.35)', accent: '#1ed760',
     blurb: 'Musique, playlists et podcasts. Connectez-vous une seule fois : la session est mémorisée. Avec Spotify Connect, lancez aussi la musique depuis votre téléphone.',
   },
+  {
+    id: 'rtp', name: 'RTP Play', icon: 'live', order: 1.4, url: 'https://www.rtp.pt/play/',
+    tile: 'linear-gradient(140deg,#5aa9ff 0%,#1f5fd1 50%,#0b2f86 100%)', shadow: 'rgba(31,95,209,.32)', accent: '#a9d0ff',
+    blurb: 'Chaînes, radios et programmes de la télévision publique portugaise, sur son site officiel. Une partie est réservée au Portugal.',
+  },
 ];
+
+/** Page « direct » d'une chaîne ou d'une radio, sur RTP Play. */
+export const openRtpLive = (id, name) => openService({ url: `https://www.rtp.pt/play/direto/${id}`, name: 'RTP Play', title: name });
 
 async function openService(s) {
   const r = await api.post('/api/browser/open', { url: s.url, name: s.name }).catch(() => ({}));
-  if (r.ok) toast(`${s.name} en plein écran · souris en haut à gauche ou touche Accueil pour revenir`, { ico: 'tv' });
+  if (r.ok) toast(`${s.title || s.name} en plein écran · souris en haut à gauche ou touche Accueil pour revenir`, { ico: 'tv' });
   else {
     window.open(s.url, '_blank');
     toast('Mode dev : ouvert dans un nouvel onglet (plein écran Chrome sur l\'iMac)', { ico: 'external' });

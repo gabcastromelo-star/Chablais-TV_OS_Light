@@ -10,10 +10,15 @@ import { powerMenu } from './core/ui.js';
 import { audio } from './core/audio.js';
 import { playYouTube } from './apps/youtube.js';
 import { playRts } from './apps/rts.js';
-import { playChannel as playRtp } from './apps/rtp.js';
+import { openRtpLive } from './apps/streaming.js';
 import { articleCard } from './apps/news20.js';
 
 // Widgets de l'accueil : ordre, visibilité et position (en haut « En direct » ou tout en bas)
+// raccourcis RTP : chacun ouvre sa page sur RTP Play
+const RTP_TV = [['rtp1', 'RTP 1', '#1b6fd8'], ['rtp2', 'RTP 2', '#6b3fd1'], ['rtpnoticias', 'RTP Notícias', '#d6402f'],
+  ['rtpmemoria', 'RTP Memória', '#8a6d3b'], ['rtpmundo', 'RTP Internacional', '#0e9f8a'], ['rtpafrica', 'RTP África', '#e08a1e']];
+const RTP_RADIO = [['antena1', 'Antena 1', '#2fb36b'], ['antena2', 'Antena 2', '#7a5af0'], ['antena3', 'Antena 3', '#ff8a3d'], ['antena1fado', 'Antena 1 Fado', '#a8325e']];
+
 export const WIDGETS = [['rts', 'RTS', 'Chaînes en direct et sujets à la une'], ['rtp', 'RTP', 'Télévision et radio portugaises'],
   ['sport', 'Sport', 'Derniers résultats de football'], ['news20', '20 Minutes', 'Dernières actualités de 20min.ch']];
 export function homeWidgets(cfg) {
@@ -197,12 +202,11 @@ export function buildHome() {
     },
     async rtp() {
       const card = cardOf('wg-rtp', wgHead('rtp', 'RTP', () => os.launch('rtp')));
-      api.get('/api/rtp/channels').then(({ tv = [], radio = [] }) => card.lastChild.replaceChildren(
+      card.lastChild.replaceChildren(
         h('div.wg-label', { text: 'Télévision' }),
-        h('div.wg-chips', {}, tv.slice(0, 6).map((c) => chip(c.name, c.color || '#1b6fd8', () => playRtp(c, null)))),
+        h('div.wg-chips', {}, RTP_TV.map(([id, name, color]) => chip(name, color, () => openRtpLive(id, name)))),
         h('div.wg-label', { text: 'Rádio' }),
-        h('div.wg-chips', {}, radio.slice(0, 4).map((c) => chip(c.name, c.color || '#0e9f8a', () => playRtp(c, null))))))
-        .catch(() => card.lastChild.replaceChildren(errMsg('RTP indisponible pour le moment')));
+        h('div.wg-chips', {}, RTP_RADIO.map(([id, name, color]) => chip(name, color, () => openRtpLive(id, name)))));
       return card;
     },
     async sport() {

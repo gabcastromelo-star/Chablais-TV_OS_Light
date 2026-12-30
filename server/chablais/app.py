@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from aiohttp import ClientSession, ClientTimeout, WSMsgType, web
+from aiohttp import ClientSession, WSMsgType, web
 
 from . import __version__, feeds
 from .config import DEFAULTS, JsonStore
@@ -23,8 +23,8 @@ from .player import ExternalBrowser, Pointer
 from .searx import LocalSearch
 from .sleeptest import SleepTest
 from .system import lan_ip, make_system
-from .youtube import YouTube, channel_id, clean_vtt, suggested
-from .broadcasters import RTP, SRG
+from .youtube import YouTube, channel_id, suggested
+from .broadcasters import SRG
 from .installer import Installer
 from .updater import Updater
 from .audio import Audio
@@ -723,23 +723,6 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     async def yt_video(req):
         return J(await yt.video(http(), req.query.get("id", "")))
 
-    @routes.get("/api/sub")
-    async def sub_proxy(req):
-        """Sous-titres WebVTT relayés (même origine : la balise <track> l'exige)."""
-        url = req.query.get("u", "")
-        host = (urlsplit(url).hostname or "") if url.startswith("https://") else ""
-        if not host.endswith(".rtp.pt"):
-            return web.Response(status=400)
-        try:
-            async with http().get(url, headers={"User-Agent": BROWSER_UA}, timeout=ClientTimeout(total=15)) as r:
-                r.raise_for_status()
-                text = await r.text()
-        except Exception:
-            return web.Response(status=502)
-        if not text.lstrip().startswith("WEBVTT"):
-            return web.Response(status=502)
-        return web.Response(text=clean_vtt(text), content_type="text/vtt", headers={"Cache-Control": "max-age=3600"})
-
     @routes.post("/api/embed/key")
     async def embed_key(req):
         """Touche pour le lecteur intégré de la RTS : seulement depuis la TV elle-même."""
@@ -747,61 +730,6 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
             return web.Response(status=403)
         b = await body(req)
         return J({"ok": await pointer.embed_key(str(b.get("key", "")), str(b.get("enter", "")))})
-
-    PROXY_HOSTS = (".akamaized.net", ".rtp.pt")
-    BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
-
-    def proxify(line: str, base: str = "") -> str:
-        """Rewrites the URIs of an HLS playlist (absolute or relative to `base`)
-        so that they go through /api/hlsproxy."""
-        from urllib.parse import quote, urljoin
-        def wrap(u):
-            if re.match(r"^[a-z][a-z0-9+.-]*://", u, re.I) and not u.lower().startswith(("http://", "https://")):
-                return u  # skd://, data:// … : laissés tels quels
-            return "/api/hlsproxy?u=" + quote(urljoin(base, u), safe="")
-        if line and not line.startswith("#"):
-            return wrap(line.strip())
-        return re.sub(r'URI="([^"]+)"', lambda m: 'URI="' + wrap(m.group(1)) + '"', line)
-
-    def proxy_headers(host: str) -> dict:
-        hdrs = {"User-Agent": BROWSER_UA}
-        if host.endswith(".rtp.pt"):
-            hdrs.update({"Referer": "https://www.rtp.pt/", "Origin": "https://www.rtp.pt"})
-        return hdrs
-
-    @routes.get("/api/hlsproxy")
-    async def hls_proxy(req):
-        from urllib.parse import urlparse
-        url = req.query.get("u", "")
-        host = urlparse(url).hostname or ""
-        if not any(host.endswith(h) for h in PROXY_HOSTS):
-            raise web.HTTPForbidden()
-        headers = proxy_headers(host)
-        rng = req.headers.get("Range")
-        if rng:
-            headers["Range"] = rng
-        async with http().get(url, headers=headers, timeout=None) as r:
-            ctype = r.headers.get("Content-Type", "")
-            if r.status == 204:
-                raise web.HTTPForbidden(text="geo-blocked")
-            # playlist : d'après le type renvoyé ; l'extension seule trompe (les segments
-            # YouTube se terminent aussi par …/file/seg.ts/…/index.m3u8)
-            path = urlparse(url).path
-            is_seg = "/file/seg.ts" in path or (ctype.startswith(("video/", "audio/")) and "mpegurl" not in ctype.lower())
-            if not is_seg and ("mpegurl" in ctype.lower() or host.startswith("manifest.") or path.endswith(".m3u8")):
-                text = await r.text()
-                # base = adresse demandée telle quelle : aiohttp/yarl réécrit %3B en « ; », ce qui
-                # fausse la résolution des segments relatifs de YouTube (…/index.m3u8/…/seg.ts)
-                base = str(r.url) if r.history else url
-                body_ = "\n".join(proxify(l, base) for l in text.splitlines()) + "\n"
-                return web.Response(text=body_, content_type="application/vnd.apple.mpegurl")
-            resp = web.StreamResponse(status=r.status, headers={k: v for k, v in r.headers.items()
-                                      if k.lower() in ("content-type", "content-length", "content-range", "accept-ranges")})
-            await resp.prepare(req)
-            async for chunk in r.content.iter_chunked(64 * 1024):
-                await resp.write(chunk)
-            await resp.write_eof()
-            return resp
 
     @routes.post("/api/yt/history")
     async def yt_history(req):
@@ -842,9 +770,8 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         b = await body(req)
         return J(await installer.start(b.get("disk", ""), b))
 
-    # ------------------------------------------------------------ RTS / RTP
+    # ------------------------------------------------------------ RTS
     rts = SRG(http, "rts")
-    rtp = RTP(http)
 
     def guarded(fn):
         async def wrapper(req):
@@ -861,11 +788,6 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     routes.get("/api/rts/shows")(guarded(lambda r: rts.shows()))
     routes.get("/api/rts/show")(guarded(lambda r: rts.show(r.query.get("urn", ""))))
     routes.get("/api/rts/resolve")(guarded(lambda r: rts.resolve(r.query.get("urn", ""))))
-    routes.get("/api/rtp/channels")(guarded(lambda r: asyncio.sleep(0, rtp.channels())))
-    routes.get("/api/rtp/live")(guarded(lambda r: rtp.live(r.query.get("id", ""))))
-    routes.get("/api/rtp/programs")(guarded(lambda r: rtp.programs()))
-    routes.get("/api/rtp/program")(guarded(lambda r: rtp.program(r.query.get("id", ""), r.query.get("slug", "-"))))
-    routes.get("/api/rtp/episode")(guarded(lambda r: rtp.episode(r.query.get("path", ""))))
 
     @routes.get("/api/weather")
     async def weather(req):

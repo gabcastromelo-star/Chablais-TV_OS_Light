@@ -286,7 +286,7 @@
 
 /* ---------------------------------------------------------------- RTS / RTP */
 .badge.red { background: #ffe1e1; color: #b0001a; }
-.bc-shows .mcard, .bc-chans .mcard { width: auto; }
+.bc-shows .mcard { width: auto; }
 .bc-shows { gap: 1.4rem; }
 .mcard .thumb .bc-logo { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; text-align: center;
   font-size: 1.5rem; font-weight: 800; color: #fff; letter-spacing: -.01em; background: linear-gradient(140deg, var(--green), var(--green-dd)); }
@@ -304,20 +304,6 @@
 .bc-topics { margin-bottom: 1.6rem; gap: 1.2rem; }
 .bc-topic { height: 7rem; border: 0; border-radius: var(--r-lg); display: flex; align-items: flex-end; padding: 1.2rem 1.4rem; font-size: 1.35rem; font-weight: 750; color: #fff;
   background: linear-gradient(140deg, hsl(var(--h) 70% 62%), hsl(calc(var(--h) + 30) 65% 42%)); text-shadow: 0 .1rem .4rem rgba(0,0,0,.25); }
-.bc-chans { gap: 1.4rem; }
-.bc-chan { position: relative; height: 11rem; border: 0; border-radius: var(--r-lg); padding: 1.4rem; display: flex; flex-direction: column; justify-content: space-between; text-align: left;
-  color: #fff; background: linear-gradient(145deg, color-mix(in srgb, var(--c) 72%, #fff) 0%, var(--c) 55%, color-mix(in srgb, var(--c) 70%, #000) 100%); overflow: hidden; }
-.bc-chan::before { content: ""; position: absolute; inset: 0; background: linear-gradient(170deg, rgba(255,255,255,.35) 0%, transparent 40%); pointer-events: none; }
-.bc-chan-badge { width: 2.8rem; height: 2.8rem; border-radius: .9rem; display: grid; place-items: center; background: rgba(255,255,255,.22); }
-.bc-chan-badge svg { width: 1.5rem; height: 1.5rem; }
-.bc-chan-name { font-size: 1.6rem; font-weight: 800; letter-spacing: -.01em; }
-.bc-chan-live { display: flex; align-items: center; gap: .45rem; font-size: .95rem; font-weight: 650; opacity: .95; }
-.bc-chan-live i { width: .6rem; height: .6rem; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .2rem rgba(255,255,255,.35); animation: pulse 1.6s infinite; }
-.bc-chan-geo, .bc-chan.geo .bc-chan-live { font-size: .95rem; font-weight: 650; opacity: .85; }
-.bc-chan.geo { filter: saturate(.35); }
-.bc-chan-geo { display: flex; align-items: center; gap: .4rem; }
-.bc-chan-geo svg { width: 1rem; height: 1rem; }
-.bc-note { margin-top: 1.6rem; max-width: 70rem; }
 
 /* ---------------------------------------------------------------- Netflix / Disney+ */
 .stream-page { padding: 1rem 0; display: flex; flex-direction: column; gap: 2rem; }
