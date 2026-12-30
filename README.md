@@ -22,7 +22,7 @@ Chablais OS transforme un **iMac mi-2007** par exemple,
 en télévision connectée. Aucun bureau, aucun gestionnaire de fenêtres : Debian démarre directement sur une
 interface plein écran claire, vert et orange, conçue pour être pilotée à distance.
 
-- **YouTube, Play RTS, RTP Play** intégrés nativement, **Netflix, Disney+, Sunrise TV, Spotify** dans Google Chrome discret
+- **YouTube et Play RTS** avec leurs lecteurs officiels, **Netflix, Disney+, Sunrise TV, Spotify, RTP Play** dans Google Chrome discret
 - **Radio et podcasts**, **IPTV**, **médias locaux** (musique, vidéos, photos, clés USB)
 - **Recopie AirPlay** d'un iPhone et envoi de photos, vidéos et liens depuis n'importe quel téléphone
 - **Télécommande sur le téléphone** (page web, sans application), protégée par un code
@@ -63,15 +63,15 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 | Application | Contenu |
 |---|---|
 | **YouTube** (lecteur officiel) | nouveautés des chaînes que vous suivez, **Shorts**, recherche dans vos chaînes (et bouton vers youtube.com), une page par chaîne avec « Tout lire », abonnements et historique sans compte, reprise de lecture ; rien n'est demandé à YouTube avant votre accord ; vidéos lues par le lecteur intégré de YouTube, avec ses annonces |
-| **Play RTS** (natif) | directs RTS Info et Couleur 3, à la une, plus vus, émissions A–Z, thèmes, recherche ; contenus protégés ouverts dans Play RTS |
-| **RTP Play** (natif) | TV et radios en direct, programmes et épisodes |
+| **Play RTS** (lecteur officiel) | à la une, plus vus, émissions A–Z, thèmes, recherche ; vidéos lues par le lecteur à intégrer de la RTS quand elle le permet (19h30, météo, Couleur 3…), sinon sur le site Play RTS en plein écran (films, séries, RTS 1, RTS 2, RTS Info) |
+| **RTP Play** | site officiel en plein écran dans Google Chrome ; raccourcis des chaînes et des radios sur l'accueil |
 | **Sunrise TV, Netflix, Disney+, Spotify** | sites officiels en plein écran dans Google Chrome (DRM Widevine), connexion mémorisée, ouverture en ≈ 0,1 s |
 | **Médias** | onglets Musique, Vidéos, Photos et Fichiers ; clés USB montées automatiquement ; diaporama |
 | **Radio** | stations populaires, favoris, genres, recherche (Radio Browser) et onglet **Podcasts** |
 | **TV** | chaînes IPTV d'une liste M3U que vous ajoutez vous-même (aucune n'est fournie) |
 | **Téléphone** | **Projection** (recopie AirPlay dans un cadre ou en plein écran, envoi de médias) et **Télécommande** (appairage par QR code) |
 | **Jeux** | Serpent, Blocs, Memory, Solitaire, Bouquetin, Étincelle — à la télécommande, au clavier ou à la souris |
-| **20 Minutes** | actualités de 20min.ch, articles lus directement sur la TV |
+| **20 Minutes** | actualités de 20min.ch, titres par rubrique ; les articles s'ouvrent sur 20min.ch, avec une barre « Retour à Chablais » en bas de l'écran |
 | **Météo, Horloge, Navigateur** | Open-Meteo, horloges du monde, réveil et minuteur, navigateur avec mode lecture |
 | **Paramètres, Infos système** | réseau, son, affichage et lecture, personnalisation, région et **clavier**, widgets d'accueil, système (mises à jour, test de la mise en veille, **réinitialiser la TV**) |
 
@@ -110,7 +110,7 @@ l'installation, de préférence par câble.
 |---|---|
 | [`shell/`](shell) | interface TV : modules ES sans framework, navigation spatiale, applications (`shell/js/apps/`) |
 | [`remote/`](remote) | télécommande du téléphone (PWA) |
-| [`server/`](server) | `chablais-server` : API REST et WebSocket (aiohttp), YouTube, RTS/RTP, Chrome, AirPlay, système |
+| [`server/`](server) | `chablais-server` : API REST et WebSocket (aiohttp), YouTube, RTS, Chrome, AirPlay, système |
 | [`build/`](build) | construction de l'ISO (live-build dans Docker), configuration Debian, systemd, Plymouth, installateur, |
 | [`docs/`](docs) | documentation |
 
@@ -192,7 +192,8 @@ Données et contenus en ligne :
 | [Radio Browser](https://www.radio-browser.info/) | annuaire des radios | domaine public |
 | [Wikipédia](https://fr.wikipedia.org/) | résultats de recherche | textes sous CC BY-SA 4.0 |
 | [YouTube](https://www.youtube.com/) | listes des chaînes (flux publics), titres (oEmbed) et lecteur intégré | [conditions de YouTube](https://www.youtube.com/t/terms) et [de son lecteur](https://developers.google.com/youtube/terms/api-services-terms-of-service) |
-| DuckDuckGo, Yahoo, Google, Tavily, Wikipédia, ESPN, 20 minutes, Apple Podcasts, Radio France, RTS, RTP | recherche, sport, actualités, podcasts, radios, vidéos | conditions de chaque service |
+| [Play RTS](https://www.rts.ch/play/tv) | listes de vidéos et lecteur à intégrer | [conditions de la RTS](https://www.rts.ch/entreprise/a-propos/conditions-generales/) |
+| DuckDuckGo, Yahoo, Google, Tavily, Wikipédia, ESPN, 20 minutes, Apple Podcasts, Radio France | recherche, sport, titres d'actualité, podcasts, radios | conditions de chaque service |
 
 Chablais OS n'est affilié à aucun des services cités (YouTube, RTS, RTP, Netflix, Disney+, Sunrise, Spotify,
 Apple, Google, DuckDuckGo, ESPN, 20 minutes, Radio France…). Leurs noms, marques et logos appartiennent à leurs

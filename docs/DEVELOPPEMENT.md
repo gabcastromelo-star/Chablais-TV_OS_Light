@@ -33,7 +33,7 @@ Le code à 4 chiffres est affiché dans l'application Téléphone.
 Le mode `--dev` remplace le système par `MockSystem` (volume, Wi-Fi, écran, alimentation simulés), fournit
 une bibliothèque de démonstration et enregistre son état dans `server/.devstate/` (ignoré par git ; autre
 dossier avec la variable `CHABLAIS_DATA`). Installation et mise à jour y sont simulées aussi.
-YouTube, la radio, la météo, les podcasts, RTS et RTP sont réels si le PC a Internet. Google Chrome et
+YouTube, la radio, la météo, les podcasts et la RTS sont réels si le PC a Internet. Google Chrome et
 AirPlay n'existent pas en mode dev : les services s'ouvrent dans un nouvel onglet.
 
 Clavier : flèches · Entrée = OK · Échap = retour · Origine ou F1 = accueil ·
@@ -64,7 +64,7 @@ server/chablais/
   audio.py                sorties, équilibre et haut-parleurs (PipeWire)
   system.py               Linux réel (PipeWire, nmcli, xrandr, systemctl) et MockSystem
   youtube.py              flux publics des chaînes : nouveautés, Shorts, recherche (sans clé)
-  broadcasters.py         RTS (SRG) et RTP
+  broadcasters.py         RTS (SRG)
   feeds.py                météo, radio, podcasts, sport, actualités
   searx.py, searxng.yml   moteur de recherche du Navigateur (SearXNG)
   media.py                bibliothèque locale et fichiers

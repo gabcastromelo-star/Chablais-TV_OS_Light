@@ -42,7 +42,7 @@ une nouvelle app les utilise au lieu d'écrire ses propres couleurs.
 │          │     ├─ /remote      → remote/  (télécommande téléphone, PWA)            │
 │          │     ├─ /ws          → WebSocket temps réel (shell ⇄ serveur ⇄ remotes)  │
 │          │     └─ /api/*       → système (PipeWire, nmcli, xrandr, power),         │
-│          │                       fichiers, YouTube, RTS/RTP, radio, IPTV, podcasts,│
+│          │                       fichiers, YouTube, RTS, radio, IPTV, podcasts,    │
 │          │                       météo, Chrome (CDP), lecture, AirPlay, install.   │
 │          │     lance à la demande : Google Chrome · UxPlay · chablais-corner       │
 │          ├─ chablais-kiosk.service  (xinit → Chromium --kiosk, sans WM ni bureau)  │
@@ -87,16 +87,18 @@ directement en touches. `cog --platform=drm` reste sélectionnable dans
 - Ordre des feuilles de style : `theme.css` → `shell.css` → `components.css` → `apps.css`.
 
 ### Vidéo
-- **Lecteur intégré (HTML5)** : lecteur maison dans le thème, pour la TV, RTS, RTP et les fichiers.
+- **Lecteur intégré (HTML5)** : lecteur maison dans le thème, pour la TV et les fichiers.
 - **YouTube** : lecteur officiel (API IFrame, `shell/js/core/ytplayer.js`) avec l'interface et les annonces de YouTube :
   rien ne la recouvre. Notre barre (Fermer, De la même chaîne, Sous-titres, Vitesse, Suivant), où s'affichent aussi le volume et les messages, s'ouvre au-dessus de la vidéo, qui se décale.
   L'iframe est en `sandbox` sans `allow-popups` : aucun lien n'ouvre de page hors de la TV. Le serveur ne demande ni ne relaie aucun flux YouTube. YouTube choisit la qualité d'après la
   taille du lecteur : il est affiché à la hauteur réglée (720p par défaut), puis agrandi à l'écran.
+- **RTS** : lecteur à intégrer de la RTS (`shell/js/core/rtsplayer.js`), sans rien par-dessus, quand elle autorise l'intégration (`noEmbed`) ;
+  sinon, Play RTS en plein écran. Il n'offre pas d'API : la télécommande passe par ses raccourcis clavier (xdotool). Aucun flux n'est lu ni relayé.
 - Pas de lecteur externe (mpv retiré pour alléger l'ISO) : un fichier que Chromium ne sait pas lire
   affiche « Ce format n'est pas pris en charge par le lecteur ».
 - Sous-titres (taille, couleur et fond réglables), piste audio (flux HLS) et vitesse de lecture.
 
-### Services avec DRM (Netflix, Disney+, Sunrise TV, Spotify, Play RTS protégé)
+### Sites en plein écran (Netflix, Disney+, Sunrise TV, Spotify, RTP Play, 20 Minutes, Play RTS non intégrable)
 - Ouverts dans **Google Chrome** (module Widevine ; Chromium ne l'a pas), en fenêtre
   « application » plein écran (`--app`, sans barre d'adresse), profil persistant
   `~/.local/share/chablais/browser`.
@@ -105,6 +107,7 @@ directement en touches. `cog --platform=drm` reste sélectionnable dans
   la demande passe au Chrome déjà ouvert, la fenêtre apparaît en ≈ 0,1 s ; le serveur la
   repère par CDP, la cale sur l'écran et la ferme par CDP.
 - `chablais-corner` : bulle « Quitter » quand la souris va dans le coin en haut à gauche.
+  Avec `--bar` (articles de 20 Minutes), une barre « Retour à Chablais » reste aussi en bas ; la fenêtre du site est réduite d'autant.
 - Politiques gérées (`/etc/opt/chrome` et `/etc/chromium`, `policies/managed/chablais.json`) :
   pas de traduction, de synchronisation, de connexion au navigateur ni de télémétrie ;
   gestionnaire de mots de passe, alertes de fuite, clés d'accès et saisie automatique
@@ -158,11 +161,11 @@ Registre dans `shell/js/core/os.js` : `os.register(def)`, `os.launch(id, args)`,
 | App | Contenu |
 |---|---|
 | YouTube | page d'accord au premier lancement, puis listes tirées des flux publics des chaînes (`feeds/videos.xml`, sans clé), vidéos dans le lecteur officiel : nouveautés, Shorts, recherche dans les chaînes suivies et proposées, page de chaîne, abonnements locaux |
-| Play RTS, RTP Play | natifs (API SRG, API RTP) |
-| Sunrise TV, Netflix, Disney+, Spotify | Google Chrome |
+| Play RTS | listes de l'API SRG, lecteur officiel à intégrer ou site Play RTS |
+| Sunrise TV, Netflix, Disney+, Spotify, RTP Play | site officiel dans Google Chrome |
 | **Médias** | onglets Musique, Vidéos, Photos, Fichiers (apps `parent: 'media'`) |
 | **Radio** | onglets Populaires, Favoris, Genres, Rechercher, Podcasts |
-| 20 Minutes | actualités de 20min.ch |
+| 20 Minutes | titres de 20min.ch (flux RSS), articles ouverts sur leur site |
 | TV | IPTV M3U |
 | **Téléphone** | onglets Projection et Télécommande |
 | Jeux | Serpent, Blocs, Memory, Solitaire, Bouquetin, Étincelle |

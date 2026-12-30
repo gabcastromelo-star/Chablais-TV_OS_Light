@@ -28,7 +28,7 @@ appairé, reçoit une erreur 403.
 | 403 | route réservée à la TV, origine, nom d'hôte ou dossier refusé, code d'appairage incorrect, accord YouTube pas encore donné |
 | 404 | fichier ou flux introuvable |
 | 429 | trop d'essais de code : attendre une minute |
-| 502 | le service extérieur (YouTube, RTS, RTP, podcast…) n'a pas répondu : `{"error": …}` |
+| 502 | le service extérieur (YouTube, RTS, podcast…) n'a pas répondu : `{"error": …}` |
 
 Une action refusée pour une raison normale (mise à jour déjà en cours, disque invalide…) répond 200 avec
 `{"ok": false, "message": …}` ; le message peut être affiché tel quel.
@@ -111,10 +111,8 @@ gardées 15 minutes) ; aucune clé, aucun compte, aucun flux vidéo.
 | GET | `/api/yt/video` | `id` | titre et chaîne d'une vidéo |
 | POST | `/api/yt/history` | objet vidéo (`id`, `title`, `position`…) | historique et reprise |
 | POST | `/api/yt/subscribe` | `{id, title, subscribe}` | abonnements locaux, sans compte |
-| GET | `/api/sub` | `u` | relais de sous-titres WebVTT (même origine) |
-| GET | `/api/hlsproxy` | `u` | relais de flux (hôtes SRG et RTP autorisés seulement) |
 
-## RTS et RTP
+## RTS
 
 | Méthode | Route | Paramètres | Rôle |
 |---|---|---|---|
@@ -123,12 +121,8 @@ gardées 15 minutes) ; aucune clé, aucun compte, aucun flux vidéo.
 | GET | `/api/rts/search` | `q` | recherche |
 | GET | `/api/rts/shows` | — | émissions A–Z |
 | GET | `/api/rts/show` | `urn` | épisodes d'une émission |
-| GET | `/api/rts/resolve` | `urn` | flux lisible, ou indication « protégé » |
-| GET | `/api/rtp/channels` | — | chaînes TV et radio |
-| GET | `/api/rtp/live` | `id` | flux d'une chaîne en direct |
-| GET | `/api/rtp/programs` | — | programmes |
-| GET | `/api/rtp/program` | `id`, `slug` | épisodes d'un programme |
-| GET | `/api/rtp/episode` | `path` | flux d'un épisode |
+| GET | `/api/rts/resolve` | `urn` | `embed` : adresse du lecteur officiel, vide si la RTS ne permet pas de l'intégrer ; `web` : page Play RTS ; jamais d'adresse de flux |
+| POST | `/api/embed/key` | `{key, enter}` | **TV** · touche envoyée au lecteur de la RTS (`toggle`, `left`, `right`) |
 
 ## Radio, podcasts, TV, informations
 
@@ -150,7 +144,7 @@ gardées 15 minutes) ; aucune clé, aucun compte, aucun flux vidéo.
 
 | Méthode | Route | Paramètres | Rôle |
 |---|---|---|---|
-| POST | `/api/browser/open` | `{url, name}` | ouvre un service dans Google Chrome (`--app`) |
+| POST | `/api/browser/open` | `{url, name, bar}` | ouvre un service dans Google Chrome (`--app`) ; `bar` : barre « Retour à Chablais » en bas de l'écran |
 | POST | `/api/browser/close` | — | ferme la fenêtre Chrome |
 | GET | `/api/browser/search` | `q` | recherche web (SearXNG intégré, sinon Tavily ou DuckDuckGo) et encadré Wikipédia (`about`) ; `limited` : seulement Wikipédia |
 | POST | `/api/browser/prepare` | — | démarre SearXNG pendant la saisie |
