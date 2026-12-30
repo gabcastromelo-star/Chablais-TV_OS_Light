@@ -9,6 +9,8 @@ import { pushArticle, readerKey } from './_reader.js';
 const SECTIONS = [['', 'À la une'], ['suisse', 'Suisse'], ['monde', 'Monde'], ['economie', 'Économie'], ['sports', 'Sports'],
   ['hi-tech', 'Hi-Tech'], ['sante', 'Santé'], ['lifestyle', 'Lifestyle'], ['faits-divers', 'Faits divers']];
 
+const MENTION = 'Pages de 20min.ch affichées dans l\'interface · application non officielle';
+
 /** Carte d'article, commune à l'app et au widget de l'accueil. */
 export const articleCard = (n, onOpen, cls = '') => h('button.wg-art.f' + cls, { onclick: () => onOpen(n) },
   h('div.wg-thumb', {}, n.image ? imgEl(n.image) : null),
@@ -27,7 +29,7 @@ os.register({
 
     function load(id) {
       section = id;
-      ctx.setSub(SECTIONS.find(([s]) => s === id)[1]);
+      ctx.setSub(MENTION);
       list.replaceChildren(spinner());
       api.get('/api/news/20min', { section: id, limit: 40 }).then(({ items }) => {
         if (section !== id) return;           // rubrique changée entre-temps
