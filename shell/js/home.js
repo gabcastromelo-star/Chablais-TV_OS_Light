@@ -11,7 +11,7 @@ import { audio } from './core/audio.js';
 import { playYouTube } from './apps/youtube.js';
 import { playRts } from './apps/rts.js';
 import { openRtpLive } from './apps/streaming.js';
-import { articleCard } from './apps/news20.js';
+import { articleCard, openArticle } from './apps/news20.js';
 
 // Widgets de l'accueil : ordre, visibilité et position (en haut « En direct » ou tout en bas)
 // raccourcis RTP : chacun ouvre sa page sur RTP Play
@@ -234,7 +234,7 @@ export function buildHome() {
     async news20() {
       const card = cardOf('wg-20min', wgHead('news20', '20 Minutes', () => os.launch('news20')));
       api.get('/api/news/20min').then((d) => card.lastChild.replaceChildren(h('div.wg-news20', { 'data-group': '' },
-        d.items.slice(0, 6).map((n) => articleCard(n, () => os.launch('news20', { url: n.url }))))))
+        d.items.slice(0, 6).map((n) => articleCard(n, openArticle)))))
         .catch(() => card.lastChild.replaceChildren(errMsg('20 Minutes indisponible pour le moment')));
       return card;
     },

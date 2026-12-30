@@ -1,15 +1,17 @@
-// 20 Minutes : actualités romandes par rubrique (flux RSS public), articles en mode lecture.
+// 20 Minutes : actualités romandes par rubrique (flux RSS public), articles ouverts sur 20min.ch.
 import { h, imgEl, fmtRelative } from '../core/dom.js';
 import { api } from '../core/api.js';
 import { os } from '../core/os.js';
 import { spinner, empty, button, tabs } from '../core/ui.js';
 import { focus } from '../core/nav.js';
-import { pushArticle, readerKey } from './_reader.js';
+import { openExternal } from './_reader.js';
 
 const SECTIONS = [['', 'À la une'], ['suisse', 'Suisse'], ['monde', 'Monde'], ['economie', 'Économie'], ['sports', 'Sports'],
   ['hi-tech', 'Hi-Tech'], ['sante', 'Santé'], ['lifestyle', 'Lifestyle'], ['faits-divers', 'Faits divers']];
 
-const MENTION = 'Pages de 20min.ch affichées dans l\'interface · application non officielle';
+const MENTION = 'Titres de 20min.ch · les articles s\'ouvrent sur leur site · application non officielle';
+
+export const openArticle = (n) => openExternal(n.url, '20 Minutes');
 
 /** Carte d'article, commune à l'app et au widget de l'accueil. */
 export const articleCard = (n, onOpen, cls = '') => h('button.wg-art.f' + cls, { onclick: () => onOpen(n) },
@@ -25,7 +27,6 @@ os.register({
     const list = h('div');
     const bar = tabs(SECTIONS.map(([id, label]) => ({ id, label })), section, (id) => { ctx.reset(); load(id); });
     ctx.body.append(h('div.n20-bar', {}, bar), list);
-    const open = (n) => pushArticle(ctx, n.url);
 
     function load(id) {
       section = id;
@@ -34,17 +35,11 @@ os.register({
       api.get('/api/news/20min', { section: id, limit: 40 }).then(({ items }) => {
         if (section !== id) return;           // rubrique changée entre-temps
         list.replaceChildren(items.length
-          ? h('div.n20-grid', { 'data-group': '' }, items.map((n, i) => articleCard(n, open, i ? '' : '.lead')))
+          ? h('div.n20-grid', { 'data-group': '' }, items.map((n, i) => articleCard(n, openArticle, i ? '' : '.lead')))
           : empty('list', 'Aucun article', 'Cette rubrique est vide pour le moment.'));
         if (!ctx.depth() && !bar.querySelector('.is-focused')) focus(list.querySelector('.f'));
       }).catch((e) => section === id && list.replaceChildren(empty('wifiOff', '20 Minutes indisponible', e.message, button('Réessayer', { ico: 'refresh', cls: 'primary', onClick: () => load(id) }))));
     }
     load('');
-    return {
-      // article choisi dans le widget de l'accueil ; Retour ramène à la liste
-      onArgs: (a) => { if (a?.url) { ctx.reset(); pushArticle(ctx, a.url); } },
-      onBack: () => ctx.pop(),
-      onKey: (a) => readerKey(ctx, a),
-    };
   },
 });
