@@ -55,7 +55,7 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 | <img src="docs/images/solitaire.png" alt="Solitaire"> | <img src="docs/images/youtube_shorts.png" alt="Shorts d'une chaîne YouTube"> |
 | **Jeux** : Serpent, Blocs, Memory, Solitaire, Bouquetin, Étincelle | **YouTube** : Shorts, vidéos, directs et playlists d'une chaîne |
 
-*Captures prises en mode développement, avec des données de démonstration. Lecteur : « Big Buck Bunny »,
+*Captures prises en mode développement, avec des données de démonstration. Lecteur et vignettes de l'accueil : « Big Buck Bunny »,
 © Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).*
 
 ## Applications
