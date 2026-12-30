@@ -879,7 +879,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     @routes.post("/api/browser/open")
     async def br_open(req):
         b = await body(req)
-        res = await browser.open(b.get("url", ""), b.get("name", ""))
+        res = await browser.open(b.get("url", ""), b.get("name", ""), bool(b.get("bar")))
         if res.get("ok"):
             await hub.broadcast({"type": "browser_opened"}, role="shell")
         return J(res)

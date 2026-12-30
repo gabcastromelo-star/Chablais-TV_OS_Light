@@ -11,7 +11,7 @@ const SECTIONS = [['', 'À la une'], ['suisse', 'Suisse'], ['monde', 'Monde'], [
 
 const MENTION = 'Titres de 20min.ch · les articles s\'ouvrent sur leur site · application non officielle';
 
-export const openArticle = (n) => openExternal(n.url, '20 Minutes');
+export const openArticle = (n) => openExternal(n.url, '20 Minutes', true);
 
 /** Carte d'article, commune à l'app et au widget de l'accueil. */
 export const articleCard = (n, onOpen, cls = '') => h('button.wg-art.f' + cls, { onclick: () => onOpen(n) },

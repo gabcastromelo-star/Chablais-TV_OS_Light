@@ -83,6 +83,7 @@ class ExternalBrowser:
         self.dev = dev
         self.proc = None
         self.corner = None
+        self.bar = 0                 # hauteur laissée en bas à la barre « Retour à Chablais » (20 Minutes)
         # Chrome gardé ouvert en arrière-plan, sans fenêtre : sur le disque dur de l'iMac un
         # démarrage à froid prend de longues secondes, à l'ouverture comme à la fermeture.
         # Ouvrir Disney+ = une fenêtre de plus (≈0,1 s) ; quitter = fermer la fenêtre.
@@ -173,7 +174,7 @@ class ExternalBrowser:
     async def _open_warm(self, url: str) -> bool:
         if not (self.warm_proc and self.warm_proc.returncode is None):
             return False
-        w, h = screen_size()
+        w, h = self._size()
         before = await self._targets()
         if before is None:
             return False
@@ -182,7 +183,7 @@ class ExternalBrowser:
             # --app transmet la demande au Chrome déjà ouvert (même profil) puis se termine ;
             # pas de démarrage à froid. Une fenêtre créée par CDP serait un Chrome normal.
             p = await asyncio.create_subprocess_exec(
-                *self._args(*screen_size()), f"--app={url}",
+                *self._args(*self._size()), f"--app={url}",
                 stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL, env=self._env())
             try:
                 await asyncio.wait_for(p.wait(), 8)
@@ -209,8 +210,25 @@ class ExternalBrowser:
             return False
         self.target = tid
         asyncio.create_task(self._fit(self.warm_proc, self._env(), (0.3, 1.2, 3)))
+        if self.bar:
+            asyncio.create_task(self._make_room(tid))
         asyncio.create_task(self._watch_target(tid))
         return True
+
+    async def _make_room(self, tid: str):
+        """Chrome remet sa fenêtre à la taille de l'écran juste après l'ouverture : on lui redonne la place
+        au-dessus de la barre de retour, sinon le bas du site serait caché dessous."""
+        for delay in (0.6, 1.2, 3):
+            await asyncio.sleep(delay)
+            if self.target != tid:
+                return
+            w, h = self._size()
+            try:
+                win = await self._cdp("Browser.getWindowForTarget", {"targetId": tid})
+                await self._cdp("Browser.setWindowBounds", {"windowId": win["windowId"],
+                                "bounds": {"left": 0, "top": 0, "width": w, "height": h}})
+            except Exception:                            # noqa: BLE001 — fenêtre refermée entre-temps
+                pass
 
     async def _watch_target(self, tid: str):
         """Fenêtre fermée autrement que par close() (Disney+ qui se ferme, plantage) : on prévient le shell."""
@@ -226,8 +244,14 @@ class ExternalBrowser:
                     await self.on_closed()
 
     # ------------------------------------------------------------ ouverture / fermeture
-    async def open(self, url: str, name: str = "") -> dict:
+    def _size(self) -> tuple[int, int]:
+        """Place de la fenêtre : tout l'écran, moins la barre de retour quand il y en a une."""
+        w, h = screen_size()
+        return (w, h - 1 - self.bar) if self.bar else (w, h)
+
+    async def open(self, url: str, name: str = "", bar: bool = False) -> dict:
         await self.close(rewarm=False)     # sinon deux démarrages se disputeraient le même profil
+        self.bar = round((screen_size()[1] - 1) * 0.055) if bar and shutil.which("chablais-corner") else 0
         if not self.available:
             return {"ok": False, "simulated": True}
         env = self._env()
@@ -238,7 +262,7 @@ class ExternalBrowser:
                 self.warm_proc = None
             forget_window_placement(self.PROFILE)
             self.proc = await asyncio.create_subprocess_exec(
-                *self._args(*screen_size()), f"--app={url}",
+                *self._args(*self._size()), f"--app={url}",
                 stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL, env=env)
             proc = self.proc
             asyncio.create_task(self._fit(proc, env))
@@ -247,7 +271,7 @@ class ExternalBrowser:
         if corner:
             label = name or service_name(url)
             self.corner = await asyncio.create_subprocess_exec(
-                corner, label, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL, env=env)
+                corner, label, *([f"--bar={self.bar}"] if self.bar else []), stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL, env=env)
         return {"ok": True}
 
     async def _fit(self, proc, env, delays=(1.5, 2.5, 4)):
@@ -255,7 +279,7 @@ class ExternalBrowser:
         (liseré en bas et à droite) : on recale position et taille dès qu'elle apparaît."""
         if not shutil.which("xdotool"):
             return
-        w, h = screen_size()
+        w, h = self._size()
         for delay in delays:
             await asyncio.sleep(delay)
             if proc.returncode is not None:

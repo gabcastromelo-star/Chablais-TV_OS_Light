@@ -7,14 +7,18 @@ un clic ferme l'app et ramène l'interface Chablais.
 
 Tk lit la position du pointeur sans lancer de processus (contrairement à xdotool) :
 quelques microsecondes toutes les 120 ms, aucune charge mesurable.
-Usage : chablais-corner "Netflix" [url_de_fermeture]
+Avec --bar=N, une barre « Retour à Chablais » de N pixels reste aussi affichée en bas : le serveur
+réduit la fenêtre du site d'autant, rien n'est caché dessous.
+Usage : chablais-corner "Netflix" [url_de_fermeture] [--bar=N]
 """
 import sys
 import tkinter as tk
 import urllib.request
 
-NAME = sys.argv[1] if len(sys.argv) > 1 else "l'application"
-CLOSE_URL = sys.argv[2] if len(sys.argv) > 2 else "http://127.0.0.1:8080/api/browser/close"
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--bar=")]
+BAR = next((int(a[6:]) for a in sys.argv[1:] if a.startswith("--bar=")), 0)
+NAME = ARGS[0] if ARGS else "l'application"
+CLOSE_URL = ARGS[1] if len(ARGS) > 1 else "http://127.0.0.1:8080/api/browser/close"
 
 CORNER = 4          # zone active : carré de 4 px en haut à gauche
 DWELL_MS = 250      # temps à passer dans le coin avant d'ouvrir la bulle
@@ -29,7 +33,22 @@ class Corner:
         self.pop = None
         self.inside_since = None
         self.away_ticks = 0
+        self.bar = self.make_bar() if BAR else None
         self.root.after(POLL_MS, self.tick)
+
+    # ------------------------------------------------------------ barre du bas
+    def make_bar(self):
+        b = tk.Toplevel(self.root, bg=CARD, cursor="hand2")
+        b.overrideredirect(True)
+        w, h = self.root.winfo_screenwidth(), self.root.winfo_screenheight()
+        b.geometry(f"{w}x{BAR}+0+{h - BAR}")
+        tk.Frame(b, bg=GREEN, height=3).pack(fill="x")
+        text = tk.Label(b, text="←  Retour à Chablais", bg=CARD, fg=GREEN_D, font=("Inter", -round(BAR * .42), "bold"))
+        text.pack(expand=True, fill="both")
+        text.bind("<Enter>", lambda e: text.config(bg=GREEN, fg="white"))
+        text.bind("<Leave>", lambda e: text.config(bg=CARD, fg=GREEN_D))
+        b.bind("<Button-1>", lambda e: self.quit_app())
+        return b
 
     # ------------------------------------------------------------ bulle
     def show(self):
@@ -91,6 +110,8 @@ class Corner:
                 self.show()
         else:
             self.inside_since = None
+        if self.bar:
+            self.bar.lift()
         if self.pop:
             self.pop.lift()                 # rester au-dessus de la fenêtre plein écran
             # la souris s'éloigne franchement sans cliquer : la bulle se referme après ~3 s

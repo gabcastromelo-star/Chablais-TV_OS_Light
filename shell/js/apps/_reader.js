@@ -7,8 +7,9 @@ import { focus, focused } from '../core/nav.js';
 
 export const favicon = (site) => imgEl(`https://www.google.com/s2/favicons?sz=64&domain=${site}`);
 
-export async function openExternal(url, name) {
-  const r = await api.post('/api/browser/open', { url });
+/** `bar` : barre « Retour à Chablais » en bas de l'écran, sous le site. */
+export async function openExternal(url, name, bar = false) {
+  const r = await api.post('/api/browser/open', { url, name, bar });
   if (r.ok) toast(`${name || 'Site'} ouvert en plein écran — Accueil pour revenir`, { ico: 'globe' });
   else {
     window.open(url, '_blank');
