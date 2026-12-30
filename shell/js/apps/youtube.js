@@ -107,9 +107,28 @@ function avatarImg(url, size = 's240') {
   return img;
 }
 
+// le flux ne donne ni photo ni bannière de chaîne : l'image de sa dernière vidéo les remplace
+const lastVideo = (ch) => ch.items.find((v) => !v.short) || ch.items[0];
+function fillAvatar(box, c, ch) {
+  const put = (v) => { if (!v) return; const img = imgEl(''); img.loading = 'eager'; img.addEventListener('load', () => box.replaceChildren(img), { once: true }); img.src = v.thumb; };
+  if (c.avatar) box.replaceChildren(avatarImg(c.avatar));
+  else if (ch) put(lastVideo(ch));
+  else api.get('/api/yt/channel', { id: c.id }).then((r) => put(lastVideo(r))).catch(() => {});
+  return box;
+}
+function banner(ch) {
+  const v = lastVideo(ch), box = h('div.yt-banner');
+  if (!v) return box;
+  const img = imgEl(`https://i.ytimg.com/vi/${v.id}/maxresdefault.jpg`);
+  // grande image absente : YouTube renvoie une vignette grise de 120 pixels
+  img.addEventListener('load', () => { if (img.naturalWidth <= 120) img.src = v.thumb_hq; });
+  box.append(img);
+  return box;
+}
+
 function channelBubble(c, onOpen) {
   return h('button.yt-chan.f.flat', { onclick: () => onOpen(c) },
-    h('div.yt-avatar', {}, c.avatar ? avatarImg(c.avatar) : h('span', { text: (c.title || '?')[0] })),
+    fillAvatar(h('div.yt-avatar', {}, h('span', { text: (c.title || '?')[0] })), c),
     h('div.name.ellipsis', { text: c.title }));
 }
 
@@ -378,9 +397,9 @@ os.register({
         bar.dataset.band = '';
         open('videos');
         el.replaceChildren(
-          h('div.yt-banner'),
+          banner(ch),
           h('div.yt-chan-head.glass', {},
-            h('div.yt-avatar.big', {}, c.avatar ? avatarImg(c.avatar) : h('span', { text: ch.title[0] })),
+            fillAvatar(h('div.yt-avatar.big', {}, h('span', { text: ch.title[0] })), c, ch),
             h('div.grow', {}, h('h2', { text: ch.title }), h('div.muted', { text: `${ch.items.length} dernières publications` })),
             h('div.row', { 'data-group': '', 'data-band': '' }, sb, videos.length ? button('Tout lire', { ico: 'play', cls: 'lg primary', onClick: () => play(0) }) : null,
               button('Voir sur YouTube', { ico: 'external', cls: 'lg', onClick: () => openSite(`https://www.youtube.com/channel/${ch.id}`) }))),
