@@ -1,34 +1,28 @@
-// Play RTS natif : directs, à la une, émissions, thèmes et recherche, au-dessus
-// de l'API publique de la SRG. Les contenus protégés (films, RTS 1/2 en direct)
-// s'ouvrent dans Play RTS via le navigateur plein écran (Chrome + Widevine).
+// Play RTS : directs, à la une, émissions, thèmes et recherche dans notre interface ; la vidéo passe par le
+// lecteur officiel de la RTS. Celles que la RTS ne laisse pas intégrer (films, séries, RTS 1 et 2…)
+// s'ouvrent sur Play RTS, dans Chrome en plein écran.
 import { h, imgEl, fmtDuration } from '../core/dom.js';
 import { api } from '../core/api.js';
 import { os } from '../core/os.js';
 import { focus } from '../core/nav.js';
-import { tabs, spinner, empty, button, openKeyboard } from '../core/ui.js';
-import { mediaCard, row, skeletonRow, playResolved, historyStore, fmtDate, ico } from './_broadcast.js';
+import { tabs, spinner, empty, button, openKeyboard, toast } from '../core/ui.js';
+import { mediaCard, row, skeletonRow, historyStore, fmtDate, ico } from './_broadcast.js';
+import { playRtsEmbed, openRtsSite } from '../core/rtsplayer.js';
 
 const hist = historyStore('rts.history');
 
-export function playRts(m, from) {
-  const prev = hist.get(m.urn);
-  const start = from ?? (prev && prev.position && (!prev.duration || prev.position < prev.duration - 20) ? prev.position : 0);
-  let last = 0;
-  playResolved({
-    title: m.title, subtitle: m.show, poster: m.thumb_hq || m.thumb, live: m.live, start: m.live ? 0 : start,
-    onProgress: (pos, dur, force) => {
-      if (m.live || (!force && Date.now() - last < 15000)) return;
-      last = Date.now();
-      hist.save({ id: m.urn, urn: m.urn, title: m.title, show: m.show, show_urn: m.show_urn, thumb: m.thumb, thumb_hq: m.thumb_hq,
-        date: m.date, duration: dur && isFinite(dur) ? Math.round(dur) : m.duration, position: pos && dur && pos > dur - 20 ? 0 : Math.round(pos || 0) });
-    },
-    resolve: async () => {
-      const r = await api.get('/api/rts/resolve', { urn: m.urn });
-      // HLS d'abord : lui seul porte les sous-titres, et il monte aussi en 1080p ; le MP4 en secours
-      if (r.hls) return { ...r, src: null, fallbackSrc: r.src, maxHeight: os.config.video_quality || 720 };
-      return r;
-    },
-  });
+/** Lecteur officiel si la RTS l'autorise pour cette vidéo, sinon la page Play RTS en plein écran. */
+export async function playRts(m, known) {
+  let r = known;
+  try { r ||= await api.get('/api/rts/resolve', { urn: m.urn }); }
+  catch (e) { r = { error: e.message }; }
+  if (r.error) { toast(r.error, { kind: 'warn', ico: 'info' }); return; }
+  if (!m.live) {
+    hist.save({ id: m.urn, urn: m.urn, title: m.title, show: m.show, show_urn: m.show_urn, thumb: m.thumb, thumb_hq: m.thumb_hq,
+      date: m.date, duration: m.duration });
+  }
+  if (r.embed) playRtsEmbed({ urn: m.urn, title: m.title, live: m.live || r.live, web: r.web });
+  else { toast('Cette vidéo s\'ouvre sur Play RTS', { ico: 'external' }); openRtsSite(r.web); }
 }
 
 os.register({
@@ -72,9 +66,9 @@ os.register({
           try { d = await api.get('/api/rts/home'); }
           catch (e) { el.replaceChildren(empty('wifiOff', 'Play RTS indisponible', e.message, button('Réessayer', { ico: 'refresh', onClick: load }))); return; }
           el.replaceChildren();
-          const resume = hist.list().filter((x) => x.position > 0);
-          if (d.live?.length) el.append(row('En direct', d.live.map((m) => mediaCard({ ...m, live: true, locked: /^RTS [12]$/.test(m.title) }, openMedia, { sub: (x) => x.locked ? 'Protégé · s\'ouvre dans Play RTS' : 'Direct' }))));
-          if (resume.length) el.append(row('Reprendre', resume.slice(0, 12).map((m) => mediaCard(m, openMedia))));
+          const seen = hist.list();
+          if (d.live?.length) el.append(row('En direct', d.live.map((m) => mediaCard({ ...m, live: true, locked: m.site }, openMedia, { sub: (x) => x.locked ? 'S\'ouvre sur Play RTS' : 'Direct' }))));
+          if (seen.length) el.append(row('Vus récemment', seen.slice(0, 12).map((m) => mediaCard({ ...m, position: 0 }, openMedia))));
           for (const r of d.rows) el.append(row(r.title, r.items.map((m) => mediaCard(m, openMedia))));
           if (d.topics?.length) {
             el.append(h('section.yt-row', {}, h('div.section', { text: 'Thèmes' }),
@@ -149,8 +143,15 @@ os.register({
 
     // -------------------------------------------------------------- fiche
     function detail(m) {
-      const prev = hist.get(m.urn);
-      const resume = prev && prev.position > 0 ? prev : null;
+      // où la vidéo va s'ouvrir : dit avant d'appuyer
+      let how = null;
+      const label = h('span', { text: 'Lire' });
+      const where = h('div.muted', { style: { marginTop: '.8rem' } });
+      api.get('/api/rts/resolve', { urn: m.urn }).then((r) => {
+        how = r;
+        if (r.error) where.textContent = r.error;
+        else if (!r.embed) { label.textContent = 'Regarder sur Play RTS'; where.textContent = 'La RTS réserve cette vidéo à son site : elle s\'ouvre en plein écran.'; }
+      }).catch(() => {});
       return h('div.yt-detail', {},
         h('div.yt-hero', {},
           h('div.yt-poster.glass', {}, imgEl(m.thumb_hq || m.thumb), m.duration ? h('span.dur', { text: fmtDuration(m.duration) }) : null),
@@ -159,9 +160,9 @@ os.register({
             h('div.yt-meta', {}, h('span.badge.red', { text: 'RTS' }), m.show ? h('span', { text: m.show }) : null,
               m.date ? h('span', { text: fmtDate(m.date) }) : null, m.valid_to ? h('span.muted', { text: 'jusqu\'au ' + new Date(m.valid_to).toLocaleDateString('fr-FR') }) : null),
             h('div.row.yt-actions', { 'data-group': '' },
-              h('button.btn.f.lg.primary', { 'data-autofocus': '', onclick: () => playRts(m) }, ico('play'), resume ? `Reprendre à ${fmtDuration(resume.position)}` : 'Lire'),
-              resume ? h('button.btn.f.lg', { onclick: () => playRts(m, 0) }, ico('restart'), 'Depuis le début') : null,
+              h('button.btn.f.lg.primary', { 'data-autofocus': '', onclick: () => playRts(m, how) }, ico('play'), label),
               m.show_urn ? h('button.btn.f.lg', { onclick: () => openShow({ urn: m.show_urn, title: m.show }) }, ico('list'), 'Tous les épisodes') : null),
+            where,
             m.description ? h('div.yt-desc.clamp3.muted', { text: m.description }) : null)));
     }
 

@@ -86,6 +86,9 @@ class SRG:
                 self._list(f"{bu}/mediaList/video/latestEpisodes.json", 30),
                 return_exceptions=True)
             ok = lambda x: x if isinstance(x, list) else []
+            hows = await asyncio.gather(*(self.resolve(m["urn"]) for m in ok(rows[0])), return_exceptions=True)
+            for m, how in zip(ok(rows[0]), hows):
+                m["site"] = not (isinstance(how, dict) and how.get("embed"))      # s'ouvre sur Play RTS
             topics = [{"id": t["id"], "title": t["title"]} for t in (topics_d.get("topicList", []) if isinstance(topics_d, dict) else [])]
             return {
                 "live": ok(rows[0]),
@@ -142,22 +145,12 @@ class SRG:
             reasons = {"GEOBLOCK": "Contenu réservé à la Suisse", "LEGAL": "Indisponible pour raisons légales",
                        "STARTDATE": "Pas encore disponible", "ENDDATE": "N'est plus disponible", "AGERATING18": "Réservé aux adultes (le soir)"}
             return {"error": reasons.get(ch["blockReason"], "Indisponible"), "web": web_url}
-        res = [r for r in ch.get("resourceList", []) if not r.get("drmList") and r.get("tokenType", "NONE") == "NONE"]
-        live = "DVR" in "".join(r.get("protocol", "") for r in ch.get("resourceList", [])) or d.get("chapterList", [{}])[0].get("type") == "LIVESTREAM"
-        if not res:
-            return {"drm": True, "web": web_url, "title": ch.get("title"),
-                    "error": "Ce programme est chiffré (DRM) : il se regarde dans Play RTS, ouvert en plein écran dans Chrome avec Widevine."}
-        q = {"HD": 2, "SD": 1}
-        mp4 = sorted([r for r in res if r.get("protocol") == "HTTPS"], key=lambda r: q.get(r.get("quality"), 0), reverse=True)
-        hls = sorted([r for r in res if r.get("protocol", "").startswith("HLS")], key=lambda r: q.get(r.get("quality"), 0), reverse=True)
-        return {
-            "title": ch.get("title"), "subtitle": (d.get("show") or {}).get("title"),
-            "poster": self.img(ch.get("imageUrl"), 1280), "live": live,
-            "src": mp4[0]["url"] if mp4 and not live else None,
-            "hls": hls[0]["url"] if hls else None,
-            "duration": round((ch.get("duration") or 0) / 1000) or None,
-            "web": web_url,
-        }
+        if not ch:
+            return {"error": "Cette vidéo n'est plus disponible", "web": web_url}
+        # noEmbed : la RTS réserve la vidéo à son site ; sinon elle passe par son lecteur à intégrer.
+        # Aucune adresse de fichier vidéo n'est lue ni transmise.
+        return {"embed": not ch.get("noEmbed", True), "web": web_url, "title": ch.get("title"),
+                "live": "LIVESTREAM" in (ch.get("type") or "")}
 
 
 # =========================================================================== RTP

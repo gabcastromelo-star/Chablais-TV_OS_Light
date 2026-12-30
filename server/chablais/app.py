@@ -740,7 +740,15 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
             return web.Response(status=502)
         return web.Response(text=clean_vtt(text), content_type="text/vtt", headers={"Cache-Control": "max-age=3600"})
 
-    PROXY_HOSTS = (".akamaized.net", ".rtp.pt", ".srgssr.ch")
+    @routes.post("/api/embed/key")
+    async def embed_key(req):
+        """Touche pour le lecteur intégré de la RTS : seulement depuis la TV elle-même."""
+        if not is_local(req):
+            return web.Response(status=403)
+        b = await body(req)
+        return J({"ok": await pointer.embed_key(str(b.get("key", "")), str(b.get("enter", "")))})
+
+    PROXY_HOSTS = (".akamaized.net", ".rtp.pt")
     BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 
     def proxify(line: str, base: str = "") -> str:

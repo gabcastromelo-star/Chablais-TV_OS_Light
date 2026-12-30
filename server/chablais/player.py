@@ -373,6 +373,18 @@ class Pointer:
         finally:
             self.busy = False
 
+    # lecteur officiel de la RTS : ses propres raccourcis clavier (P : lecture/pause, ◀ −10 s, ▶ +30 s)
+    EMBED_KEYS = {"toggle": "p", "left": "Left", "right": "Right", "tab": "Tab", "shifttab": "shift+Tab", "ok": "Return"}
+    EMBED_ENTER = {"first": ("Tab", "Tab", "Tab"), "next": ("Tab",), "prev": ("shift+Tab",)}
+
+    async def embed_key(self, name: str, enter: str = "") -> bool:
+        """Touche envoyée au lecteur intégré, qui a le clavier à cet instant. enter : d'abord Tab, pour choisir
+        l'un de ses boutons (il n'écoute pas sans cela)."""
+        if not self.ok or name not in self.EMBED_KEYS:
+            return False
+        await self._x("key", "--delay", "25", *self.EMBED_ENTER.get(enter, ()), self.EMBED_KEYS[name])
+        return True
+
     async def click(self, button: int = 1):
         if self.ok and button in (1, 2, 3):
             await self._x("click", str(button))
