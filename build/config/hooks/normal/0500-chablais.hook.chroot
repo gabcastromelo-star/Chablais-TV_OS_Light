@@ -28,10 +28,8 @@ XKBOPTIONS=""
 BACKSPACE="guess"
 KBD
 
-# --- venv Python : modules Debian + yt-dlp à jour (YouTube change souvent)
+# --- venv Python du serveur : seulement les modules Debian
 python3 -m venv --system-site-packages /opt/chablais/venv
-# recherche et listes seulement : les vidéos passent par le lecteur officiel, donc ni yt-dlp-ejs ni deno
-/opt/chablais/venv/bin/pip install --no-cache-dir -U yt-dlp
 chown -R chablais:chablais /opt/chablais/venv
 
 # --- SearXNG : moteur de recherche du Navigateur (démarré à la demande par le serveur)
@@ -57,7 +55,7 @@ fi
 # --- services
 systemctl enable chablais-server.socket chablais-server.service chablais-kiosk.service chablais-firstboot.service \
   chablais-prelecture.service chablais-prelecture-liste.service \
-  chablais-ytdlp-update.timer NetworkManager.service avahi-daemon.service
+  NetworkManager.service avahi-daemon.service
 systemctl disable getty@tty1.service || true
 systemctl set-default graphical.target
 # ssh désactivé par défaut (activable dans Paramètres > Système ou avec systemctl)

@@ -63,7 +63,7 @@ server/chablais/
   app.py                  routes REST, WebSocket, middlewares de sécurité
   audio.py                sorties, équilibre et haut-parleurs (PipeWire)
   system.py               Linux réel (PipeWire, nmcli, xrandr, systemctl) et MockSystem
-  youtube.py              yt-dlp : recherche, chaînes, Shorts, listes de lecture (aucun flux)
+  youtube.py              flux publics des chaînes : nouveautés, Shorts, recherche (sans clé)
   broadcasters.py         RTS (SRG) et RTP
   feeds.py                météo, radio, podcasts, sport, actualités
   searx.py, searxng.yml   moteur de recherche du Navigateur (SearXNG)

@@ -53,7 +53,7 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 | <img src="docs/images/telephone.png" alt="Application Téléphone"> | <img src="docs/images/telecommande.png" alt="Télécommande du téléphone" height="420"> |
 | **Application téléphone** : Pour gérer ses connexions | **Télécommande** : La télécommande sur le téléphone. |
 | <img src="docs/images/solitaire.png" alt="Solitaire"> | <img src="docs/images/youtube_shorts.png" alt="Shorts d'une chaîne YouTube"> |
-| **Jeux** : Serpent, Blocs, Memory, Solitaire, Bouquetin, Étincelle | **YouTube** : Shorts, vidéos, directs et playlists d'une chaîne |
+| **Jeux** : Serpent, Blocs, Memory, Solitaire, Bouquetin, Étincelle | **YouTube** : vidéos et Shorts d'une chaîne |
 
 *Captures prises en mode développement, avec des données de démonstration. Lecteur et vignettes de l'accueil : « Big Buck Bunny »,
 © Blender Foundation, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).*
@@ -62,7 +62,7 @@ interface plein écran claire, vert et orange, conçue pour être pilotée à di
 
 | Application | Contenu |
 |---|---|
-| **YouTube** (lecteur officiel) | accueil par thèmes, recherche avec suggestions, **Shorts**, chaînes par onglets (vidéos, Shorts, directs, playlists…), **playlists** avec « Tout lire », abonnements et historique sans compte, reprise de lecture ; vidéos lues par le lecteur intégré de YouTube, avec ses annonces |
+| **YouTube** (lecteur officiel) | nouveautés des chaînes que vous suivez, **Shorts**, recherche dans vos chaînes (et bouton vers youtube.com), une page par chaîne avec « Tout lire », abonnements et historique sans compte, reprise de lecture ; rien n'est demandé à YouTube avant votre accord ; vidéos lues par le lecteur intégré de YouTube, avec ses annonces |
 | **Play RTS** (natif) | directs RTS Info et Couleur 3, à la une, plus vus, émissions A–Z, thèmes, recherche ; contenus protégés ouverts dans Play RTS |
 | **RTP Play** (natif) | TV et radios en direct, programmes et épisodes |
 | **Sunrise TV, Netflix, Disney+, Spotify** | sites officiels en plein écran dans Google Chrome (DRM Widevine), connexion mémorisée, ouverture en ≈ 0,1 s |
@@ -110,7 +110,7 @@ l'installation, de préférence par câble.
 |---|---|
 | [`shell/`](shell) | interface TV : modules ES sans framework, navigation spatiale, applications (`shell/js/apps/`) |
 | [`remote/`](remote) | télécommande du téléphone (PWA) |
-| [`server/`](server) | `chablais-server` : API REST et WebSocket (aiohttp), yt-dlp, RTS/RTP, Chrome, AirPlay, système |
+| [`server/`](server) | `chablais-server` : API REST et WebSocket (aiohttp), YouTube, RTS/RTP, Chrome, AirPlay, système |
 | [`build/`](build) | construction de l'ISO (live-build dans Docker), configuration Debian, systemd, Plymouth, installateur, |
 | [`docs/`](docs) | documentation |
 
@@ -163,7 +163,6 @@ Composants tiers :
 | Polices Inter, Noto Color Emoji, DejaVu, Liberation | OFL-1.1, OFL-1.1, licence Bitstream Vera, GPL-2.0 avec exception pour les polices | installées à la construction |
 | Microprogrammes AMD, Intel, Realtek, Atheros, Broadcom, Marvell et autres ; microcodes Intel et AMD | **non libres**, redistribuables, licences des fabricants | installés à la construction (carte graphique, Wi-Fi, Bluetooth, son, processeur) |
 | Microprogramme des puces Wi-Fi Broadcom `b43` | **non libre**, non redistribuable | absent de l'image : téléchargé au premier démarrage si la puce en a besoin |
-| yt-dlp | Unlicense | installé à la construction, mis à jour chaque jour (recherche et listes YouTube) |
 | [SearXNG](https://github.com/searxng/searxng) | AGPL-3.0 | installé sans modification à la construction (recherche du Navigateur) |
 | [UxPlay 1.71.1](https://github.com/FDH2/UxPlay/tree/v1.71.1) | GPL-3.0 | compilé depuis les sources à la construction |
 | Google Chrome | conditions d'utilisation de Google | intégré avec `-Chrome` pour un usage personnel, sinon téléchargé au premier démarrage |
@@ -182,7 +181,7 @@ Sur un système installé, la licence de chaque paquet Debian se trouve dans `/u
   [deb.debian.org](https://deb.debian.org/debian/) propose les versions actuelles.
 - **UxPlay** : [version 1.71.1](https://github.com/FDH2/UxPlay/tree/v1.71.1), sans modification.
 - **SearXNG** : [dépôt officiel](https://github.com/searxng/searxng), sans modification, à la version indiquée dans la liste.
-- **yt-dlp et hls.js** : [yt-dlp](https://github.com/yt-dlp/yt-dlp), [hls.js](https://github.com/video-dev/hls.js).
+- **hls.js** : [dépôt officiel](https://github.com/video-dev/hls.js), sans modification.
 - **Autres modules Python** : [pypi.org](https://pypi.org/), au nom et à la version de la liste.
 
 Données et contenus en ligne :
@@ -192,9 +191,11 @@ Données et contenus en ligne :
 | [Open-Meteo](https://open-meteo.com/) | météo | données sous CC BY 4.0, usage non commercial |
 | [Radio Browser](https://www.radio-browser.info/) | annuaire des radios | domaine public |
 | [Wikipédia](https://fr.wikipedia.org/) | résultats de recherche | textes sous CC BY-SA 4.0 |
-| DuckDuckGo, Yahoo, Google, Tavily, Wikipédia, ESPN, 20 minutes, Apple Podcasts, Radio France, RTS, RTP, YouTube | recherche, sport, actualités, podcasts, radios, vidéos | conditions de chaque service |
+| [YouTube](https://www.youtube.com/) | listes des chaînes (flux publics), titres (oEmbed) et lecteur intégré | [conditions de YouTube](https://www.youtube.com/t/terms) et [de son lecteur](https://developers.google.com/youtube/terms/api-services-terms-of-service) |
+| DuckDuckGo, Yahoo, Google, Tavily, Wikipédia, ESPN, 20 minutes, Apple Podcasts, Radio France, RTS, RTP | recherche, sport, actualités, podcasts, radios, vidéos | conditions de chaque service |
 
 Chablais OS n'est affilié à aucun des services cités (YouTube, RTS, RTP, Netflix, Disney+, Sunrise, Spotify,
 Apple, Google, DuckDuckGo, ESPN, 20 minutes, Radio France…). Leurs noms, marques et logos appartiennent à leurs
 propriétaires respectifs : ils servent seulement à reconnaître les services et ne sont **pas** couverts par la
 licence GPL de Chablais OS. Il en va de même des contenus visibles sur les captures d'écran.
+Debian est une marque de Software in the Public Interest, Inc. ; Chablais OS n'est pas affilié à Debian.

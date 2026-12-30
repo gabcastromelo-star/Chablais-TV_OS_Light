@@ -23,7 +23,7 @@ from .player import ExternalBrowser, Pointer
 from .searx import LocalSearch
 from .sleeptest import SleepTest
 from .system import lan_ip, make_system
-from .youtube import YouTube, clean_vtt
+from .youtube import YouTube, channel_id, clean_vtt, suggested
 from .broadcasters import RTP, SRG
 from .installer import Installer
 from .updater import Updater
@@ -84,7 +84,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     finish_reset(data_dir)
     cfg = JsonStore(data_dir / "settings.json", DEFAULTS)
     search_store = JsonStore(data_dir / "search.json", {"key": ""})
-    ytlib = JsonStore(data_dir / "youtube.json", {"subscriptions": [], "history": [], "searches": []})
+    ytlib = JsonStore(data_dir / "youtube.json", {"subscriptions": [], "history": [], "searches": [], "consent": 0})
 
     if dev:
         from . import devdata
@@ -199,7 +199,6 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         end = time.time() + wait
         while not state["shell_ready"] and time.time() < end:
             await asyncio.sleep(0.5)
-        await yt.preload()
         if cfg.data.get("airplay", True):
             await airplay.start(cfg.data.get("device_name"), ap_pin())
         await asyncio.sleep(20)
@@ -330,7 +329,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     async def api_state(req):
         return J({"version": __version__, "dev": dev, "mock": system.mock, "hostname": socket.gethostname(),
                   "remote_url": remote_url(), "remotes": len(hub.of("remote")), "config": cfg.data,
-                  "external_browser": browser.available, "drm": browser.drm, "yt": yt.available,
+                  "external_browser": browser.available, "drm": browser.drm, "yt": True,
                   "media_keys": media_keys.enabled, "airplay": airplay.status(),
                   "volume": state["volume"] or await audio.get_volume(),
                   "live": installer.live, "install_mode": installer.requested,
@@ -608,14 +607,6 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
             return J({"ok": False, "message": "Installez d'abord Chablais OS sur le disque"})
         return J(await updater.start(full=bool((await body(req)).get("full"))))
 
-    @routes.post("/api/system/update-ytdlp")
-    async def upd(req):
-        if system.mock:
-            return J({"ok": True, "message": "yt-dlp à jour (simulation)"})
-        from .system import run
-        code, out = await run("/opt/chablais/venv/bin/pip", "install", "-U", "yt-dlp", timeout=240)
-        return J({"ok": code == 0, "message": out.strip().splitlines()[-1] if out else ""})
-
     # effets « Complets » retirés : retour au choix automatique
     if cfg.data.get("effects") == "full":
         cfg.update({"effects": "auto"})
@@ -665,63 +656,72 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     # ---------------------------------------------------------------- YouTube
     def yt_guard(fn):
         async def wrapper(req):
-            if not yt.available:
-                return J({"error": "yt-dlp n'est pas installé"}, status=503)
+            # rien ne part chez YouTube tant que la page de confidentialité n'est pas acceptée
+            if not ytlib.get("consent"):
+                return J({"error": "Acceptez d'abord les conditions dans l'application YouTube", "consent": False}, status=403)
             try:
                 return await fn(req)
             except Exception as exc:
                 log.warning("youtube error: %s", exc)
-                return J({"error": str(exc).splitlines()[0][:300]}, status=502)
+                return J({"error": (str(exc).splitlines() or ["YouTube ne répond pas"])[0][:300]}, status=502)
         return wrapper
+
+    def yt_channels() -> list[str]:
+        """Chaînes suivies, ou chaînes proposées tant qu'il n'y en a pas."""
+        return [s["id"] for s in ytlib.get("subscriptions") if s.get("id")][:40] or [s["id"] for s in suggested()]
+
+    @routes.get("/api/yt/consent")
+    async def yt_consent(req):
+        return J({"ok": bool(ytlib.get("consent"))})
+
+    @routes.post("/api/yt/consent")
+    async def yt_consent_set(req):
+        ok = (await body(req)).get("ok") is True
+        ytlib.set("consent", time.time() if ok else 0)
+        if not ok:                      # accord retiré : tout ce que la TV gardait de YouTube est effacé
+            for key in ("subscriptions", "history", "searches"):
+                ytlib.set(key, [])
+            yt.clear()
+        return J({"ok": ok})
 
     @routes.get("/api/yt/home")
     @yt_guard
     async def yt_home(req):
-        return J({"shelves": yt.shelves(), "subscriptions": ytlib.get("subscriptions"),
-                  "history": ytlib.get("history")[:30]})
+        return J({"subscriptions": ytlib.get("subscriptions"), "suggested": suggested(), "history": ytlib.get("history")[:30]})
 
-    @routes.get("/api/yt/shelf")
+    @routes.get("/api/yt/latest")
     @yt_guard
-    async def yt_shelf(req):
-        return J(await yt.shelf(req.query.get("id", "music")))
-
-    @routes.get("/api/yt/shorts")
-    @yt_guard
-    async def yt_shorts(req):
-        from .youtube import SHORTS
-        return J({"topics": SHORTS, **await yt.shorts(req.query.get("topic", ""), req.query.get("channel", ""))})
+    async def yt_latest(req):
+        return J({"items": await yt.latest(http(), yt_channels(), req.query.get("shorts") == "1")})
 
     @routes.get("/api/yt/search")
     @yt_guard
     async def yt_search(req):
-        q = req.query.get("q", "").strip()
+        q = req.query.get("q", "").strip()[:100]
         if not q:
             return J([])
-        searches = [s for s in ytlib.get("searches") if s != q]
-        ytlib.set("searches", [q] + searches[:14])
-        return J(await yt.search(q, int(req.query.get("limit", 30))))
+        ytlib.set("searches", [q] + [s for s in ytlib.get("searches") if s != q][:14])
+        ids = [s["id"] for s in ytlib.get("subscriptions") if s.get("id")][:40]
+        return J(await yt.search(http(), q, ids + [s["id"] for s in suggested() if s["id"] not in ids]))
 
     @routes.get("/api/yt/suggest")
     async def yt_suggest(req):
-        q = req.query.get("q", "")
-        if not q:
-            return J(ytlib.get("searches"))
-        return J(await yt.suggest(http(), q))
+        """Recherches déjà faites sur cette TV : ce que l'on tape n'est envoyé à personne."""
+        q = req.query.get("q", "").lower()
+        return J([s for s in ytlib.get("searches") if q in s.lower()][:8])
 
     @routes.get("/api/yt/channel")
     @yt_guard
     async def yt_channel(req):
-        return J(await yt.channel(req.query.get("id", "")))
+        cid = channel_id(req.query.get("id", ""))
+        if not cid:
+            return J({"error": "Il faut l'identifiant de la chaîne (il commence par UC) ou un lien youtube.com/channel/UC…"}, status=400)
+        return J(await yt.channel(http(), cid))
 
-    @routes.get("/api/yt/channel/tab")
+    @routes.get("/api/yt/video")
     @yt_guard
-    async def yt_channel_tab(req):
-        return J(await yt.channel_tab(req.query.get("id", ""), req.query.get("tab", "")))
-
-    @routes.get("/api/yt/playlist")
-    @yt_guard
-    async def yt_playlist(req):
-        return J(await yt.playlist(req.query.get("id", "")))
+    async def yt_video(req):
+        return J(await yt.video(http(), req.query.get("id", "")))
 
     @routes.get("/api/sub")
     async def sub_proxy(req):
@@ -739,15 +739,6 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         if not text.lstrip().startswith("WEBVTT"):
             return web.Response(status=502)
         return web.Response(text=clean_vtt(text), content_type="text/vtt", headers={"Cache-Control": "max-age=3600"})
-
-    @routes.get("/api/yt/video")
-    @yt_guard
-    async def yt_video(req):
-        return J(await yt.video(req.query.get("id", "")))
-
-    @routes.get("/api/yt/related")
-    async def yt_related(req):
-        return J(await yt.related(req.query.get("id", "")))
 
     PROXY_HOSTS = (".akamaized.net", ".rtp.pt", ".srgssr.ch")
     BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
@@ -807,7 +798,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     @routes.post("/api/yt/history")
     async def yt_history(req):
         v = await body(req)
-        if not v.get("id"):
+        if not v.get("id") or not ytlib.get("consent"):
             return J({"ok": False})
         hist = [h for h in ytlib.get("history") if h.get("id") != v["id"]]
         v["watched_at"] = time.time()
@@ -817,6 +808,8 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     @routes.post("/api/yt/subscribe")
     async def yt_sub(req):
         b = await body(req)
+        if not ytlib.get("consent") or not channel_id(b.get("id")):
+            return J(ytlib.get("subscriptions"))
         subs = [s for s in ytlib.get("subscriptions") if s.get("id") != b.get("id")]
         if b.get("subscribe", True):
             subs.insert(0, {k: b.get(k) for k in ("id", "title", "avatar")})

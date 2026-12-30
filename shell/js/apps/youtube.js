@@ -1,18 +1,55 @@
-// YouTube : listes et recherche dans notre interface (yt-dlp, côté serveur), vidéos dans le lecteur officiel.
-// Accueil (rangées thématiques), recherche avec suggestions, chaînes,
-// abonnements locaux, historique avec reprise, fiche vidéo.
-import { h, imgEl, fmtDuration, fmtCount, debounce } from '../core/dom.js';
+// YouTube par ses voies officielles, sans clé : flux publics des chaînes, et lecteur officiel pour la vidéo.
+// L'interface est la nôtre partout, sauf dans la vidéo, qui appartient entièrement à YouTube.
+import { h, imgEl, fmtDuration, fmtCount, fmtRelative } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { api } from '../core/api.js';
 import { os } from '../core/os.js';
 import { focus, focused } from '../core/nav.js';
-import { tabs, spinner, empty, toast, button, openKeyboard } from '../core/ui.js';
+import { tabs, spinner, empty, toast, button, modal, openKeyboard } from '../core/ui.js';
 import { playEmbed } from '../core/ytplayer.js';
 
 const store = { subs: [], history: [] };
 
+// ------------------------------------------------------------------ page de confidentialité
+export const openSite = async (url) => {
+  const r = await api.post('/api/browser/open', { url, name: 'YouTube' }).catch(() => ({}));
+  if (!r.ok) window.open(url, '_blank', 'noopener');
+};
+let accepted = null;
+
+/** Page à accepter avant tout contact avec YouTube. Dans Paramètres (review), elle permet de retirer l'accord. */
+export function privacyPage({ review = false } = {}) {
+  return new Promise((done) => {
+    let m;
+    const answer = async (ok) => {
+      try { accepted = (await api.post('/api/yt/consent', { ok })).ok; }
+      catch (e) { toast(e.message, { kind: 'warn' }); return; }
+      if (!ok) { store.subs = []; store.history = []; }
+      m.close(ok);
+    };
+    const li = (ico, text) => h('div.yt-priv-li', {}, h('span', { html: icon(ico) }), h('span', { text }));
+    m = modal(h('div.yt-priv', {}, h('h2', { text: review ? 'YouTube et vos données' : 'Avant d\'utiliser YouTube' }),
+      li('globe', 'Cette application utilise les services de YouTube. Google reçoit votre adresse IP dès que les listes et les images s\'affichent, et peut déposer des cookies quand une vidéo se lance.'),
+      li('history', 'Vos chaînes, vos recherches et votre historique restent sur cette TV. Une recherche n\'est envoyée à YouTube que si vous choisissez « Chercher sur youtube.com ».'),
+      li('info', 'En continuant, vous acceptez aussi les conditions d\'utilisation de YouTube.'),
+      h('div.row.yt-priv-links', { 'data-group': '' },
+        button('Conditions de YouTube', { ico: 'external', onClick: () => openSite('https://www.youtube.com/t/terms') }),
+        button('Confidentialité de Google', { ico: 'external', onClick: () => openSite('https://policies.google.com/privacy') })),
+      h('div.actions', {}, ...(review
+        ? [button('Retirer mon accord et tout effacer', { onClick: () => answer(false) }), button('Fermer', { cls: 'primary', autofocus: true, onClick: () => m.close(null) })]
+        : [button('Refuser', { onClick: () => m.close(false) }), button('Accepter', { cls: 'primary', autofocus: true, onClick: () => answer(true) })]))),
+    { wide: true, onClose: done });
+  });
+}
+
+async function allowed() {
+  accepted ??= (await api.get('/api/yt/consent').catch(() => ({}))).ok ?? null;
+  return accepted || !!(await privacyPage());
+}
+
 // ------------------------------------------------------------------ lecture
-export function playYouTube(v, extra = {}) {
+export async function playYouTube(v, extra = {}) {
+  if (!(await allowed())) return null;
   let lastSave = 0;
   const save = (pos, dur, force) => {
     if (!force && Date.now() - lastSave < 15000) return;
@@ -25,7 +62,8 @@ export function playYouTube(v, extra = {}) {
     id: v.id, title: v.title, subtitle: v.channel, untitled: v.untitled,
     start: v.position && v.duration && v.position < v.duration - 20 ? v.position : 0,
     onProgress: save,
-    related: async (open) => (await api.get(`/api/yt/related?id=${encodeURIComponent(v.id)}`)).items.map((x) => videoCard(x, () => open(() => playYouTube(x)))),
+    related: v.channel_id ? async (open) => (await api.get('/api/yt/channel', { id: v.channel_id })).items.filter((x) => x.id !== v.id && !x.short)
+      .map((x) => videoCard(x, () => open(() => playYouTube(x)))) : null,
     ...extra,
   });
 }
@@ -58,7 +96,7 @@ function videoCard(v, onOpen) {
       v.live ? h('span.live', { text: 'EN DIRECT' }) : v.duration ? h('span.dur', { text: fmtDuration(v.duration) }) : null,
       pct ? h('div.progress', {}, h('i', { style: { width: pct + '%' } })) : null),
     h('div.body', {}, h('div.t.clamp2', { text: v.title }),
-      h('div.s.ellipsis', { text: [v.channel, v.views != null ? fmtCount(v.views) : null].filter(Boolean).join(' · ') })));
+      h('div.s.ellipsis', { text: [v.channel, v.views != null ? fmtCount(v.views) : null, v.published ? fmtRelative(v.published) : null].filter(Boolean).join(' · ') })));
 }
 
 // photo ou bannière de chaîne : à la taille utile, et sans dire d'où vient la demande (Google la refuse parfois sinon)
@@ -69,17 +107,14 @@ function avatarImg(url, size = 's240') {
   return img;
 }
 
-function listCard(p, onOpen) {
-  return h('button.mcard.yt-list.glass.f.lift', { onclick: () => onOpen(p) },
-    h('div.thumb', {}, p.thumb ? imgEl(p.thumb) : null, h('span.yt-list-ico', { html: icon('list') })),
-    h('div.body', {}, h('div.t.clamp2', { text: p.title })));
-}
-
 function channelBubble(c, onOpen) {
   return h('button.yt-chan.f.flat', { onclick: () => onOpen(c) },
     h('div.yt-avatar', {}, c.avatar ? avatarImg(c.avatar) : h('span', { text: (c.title || '?')[0] })),
     h('div.name.ellipsis', { text: c.title }));
 }
+
+// mention demandée à côté des contenus venus de YouTube
+const source = () => h('div.yt-source.muted', { text: 'Vidéos et titres fournis par YouTube' });
 
 function row(title, items, sub) {
   return h('section.yt-row', {}, h('div.section', {}, title, sub ? h('small', { text: sub }) : null),
@@ -112,7 +147,7 @@ os.register({
       for (const [k, v] of Object.entries(views)) v.classList.toggle('hidden', k !== id);
       if (!views[id]) { views[id] = builders[id](); container.append(views[id]); }
       else if (views[id].refresh) views[id].refresh();
-      ctx.setSub({ home: 'Tendances de la semaine', shorts: '▲ ▼ pour passer d\'un Short à l\'autre', search: 'Recherche', subs: 'Vos chaînes', history: 'Reprendre où vous en étiez' }[id]);
+      ctx.setSub({ home: 'Les nouveautés de vos chaînes', shorts: '▲ ▼ pour passer d\'un Short à l\'autre', search: 'Recherche', subs: 'Vos chaînes', history: 'Reprendre où vous en étiez' }[id]);
       if (opts.focus !== false) requestAnimationFrame(() => {
         const f = views[id].querySelector('.f[data-autofocus]') || views[id].querySelector('.f');
         f && focus(f);
@@ -121,68 +156,64 @@ os.register({
     }
 
     const openVideo = (v) => ctx.push(detail(v), { title: v.channel || 'Vidéo' });
-    const openList = (p) => ctx.push(listPage(p), { title: p.title || 'Playlist' });
     const openChannel = (c) => ctx.push(channelPage(c), { title: c.title || 'Chaîne' });
+
+    // « Ajouter une chaîne » : un lien ou un identifiant, tapé ici ou envoyé depuis le téléphone
+    const addChannel = () => openKeyboard(h('input'), { label: 'Lien ou identifiant de la chaîne (UC…)', onSubmit: (v) => v.trim() && openChannel({ id: v.trim() }) });
+    const addBubble = () => h('button.yt-chan.f.flat', { onclick: addChannel }, h('div.yt-avatar', {}, h('span.yt-add', { html: icon('plus') })), h('div.name.ellipsis', { text: 'Ajouter' }));
 
     const builders = {
       home() {
         const el = h('div.yt-page');
-        const load = async () => {
-          el.replaceChildren(spinner());
+        el.refresh = async () => {
+          if (!el.children.length) el.replaceChildren(spinner());
           let home;
           try { home = await api.get('/api/yt/home'); }
-          catch (e) { el.replaceChildren(empty('wifiOff', 'YouTube indisponible', e.message, button('Réessayer', { ico: 'refresh', onClick: load }))); return; }
+          catch (e) { el.replaceChildren(empty('wifiOff', 'YouTube indisponible', e.message, button('Réessayer', { ico: 'refresh', onClick: el.refresh }))); return; }
           store.subs = home.subscriptions; store.history = home.history;
+          const mine = store.subs.length > 0, list = mine ? store.subs : home.suggested;
+          const first = !el.dataset.key;
+          const key = JSON.stringify([store.subs.map((s) => s.id), store.history.map((v) => v.id + v.position)]);
+          if (el.dataset.key === key) return;
+          el.dataset.key = key;
           el.replaceChildren();
-          const resume = home.history.filter((v) => v.position > 0);
+          const resume = store.history.filter((v) => v.position > 0);
           if (resume.length) el.append(row('Reprendre', resume.slice(0, 12).map((v) => videoCard(v, playYouTube))));
-          if (home.subscriptions.length) el.append(row('Vos chaînes', home.subscriptions.map((c) => channelBubble(c, openChannel))));
-          // les rangées se remplissent une par une (yt-dlp est séquentiel)
-          for (const s of home.shelves) {
+          el.append(row(mine ? 'Vos chaînes' : 'Pour commencer', [addBubble(), ...list.map((c) => channelBubble(c, openChannel))], mine ? '' : 'ouvrez une chaîne et abonnez-vous'));
+          const fill = (title, sub, load) => {
             const hs = h('div.hscroll.yt-hs', { 'data-group': '' }, ...Array.from({ length: 5 }, () => h('div.mcard.skeleton', { style: { height: '17rem' } })));
-            el.append(h('section.yt-row', {}, h('div.section', {}, s.title, h('small', { text: 'cette semaine' })), hs));
+            const sec = h('section.yt-row', {}, h('div.section', {}, title, h('small', { text: sub })), hs);
+            el.append(sec);
+            load().then((items) => (items.length ? hs.replaceChildren(...items.map((v) => videoCard(v, openVideo))) : sec.remove())).catch(() => sec.remove());
+          };
+          fill('Nouveautés', mine ? 'de vos chaînes' : 'des chaînes proposées', async () => (await api.get('/api/yt/latest')).items.slice(0, 20));
+          for (const c of list.slice(0, 8)) fill(c.title, 'dernières vidéos', async () => (await api.get('/api/yt/channel', { id: c.id })).items.filter((v) => !v.short));
+          el.append(source());
+          if (tab === 'home' && !ctx.depth() && (!focused()?.isConnected || (first && tabBar.contains(focused())))) focus(el.querySelector('.f'));
+        };
+        el.refresh();
+        return el;
+      },
+
+      shorts() {
+        const grid = h('div.yt-shorts');
+        const el = h('div.yt-page', {}, grid);
+        const load = async () => {
+          grid.replaceChildren(spinner());
+          try {
+            const { items } = await api.get('/api/yt/latest', { shorts: 1 });
+            grid.replaceChildren(...(items.length ? shortCards(items) : [empty('bolt', 'Aucun Short', 'Vos chaînes n\'en ont pas publié récemment.')]));
+            if (tab === 'shorts' && !ctx.depth() && items.length) focus(grid.querySelector('.f'));
+          } catch (e) {
+            grid.replaceChildren(empty('wifiOff', 'Shorts indisponibles', e.message, button('Réessayer', { ico: 'refresh', onClick: load })));
           }
-          const rows = el.querySelectorAll('.yt-row .hscroll');
-          let i = home.history.filter((v) => v.position > 0).length ? 1 : 0;
-          if (home.subscriptions.length) i++;
-          for (const s of home.shelves) {
-            const target = rows[i++];
-            api.get('/api/yt/shelf', { id: s.id }).then((r) => {
-              target.replaceChildren(...r.items.map((v) => videoCard(v, openVideo)));
-              if (!r.items.length) target.closest('.yt-row').remove();
-            }).catch(() => target.closest('.yt-row').remove());
-          }
-          if (!el.querySelector('.f')) setTimeout(() => { const f = el.querySelector('.f'); f && tab === 'home' && !ctx.depth() && focus(f); }, 2500);
         };
         load();
         return el;
       },
 
-      shorts() {
-        const chips = h('div.row.yt-chips', { 'data-group': '' });
-        const grid = h('div.yt-shorts');
-        let cur = 'shorts', tok = 0;
-        const load = async (topic) => {
-          cur = topic;
-          const t = ++tok;
-          for (const c of chips.children) c.classList.toggle('selected', c.dataset.id === cur);
-          grid.replaceChildren(spinner());
-          try {
-            const r = await api.get('/api/yt/shorts', { topic });
-            if (t !== tok) return;
-            if (!chips.children.length) chips.replaceChildren(...r.topics.map((x) => h('button.chip.f' + (x.id === cur ? '.selected' : ''), { 'data-id': x.id, onclick: () => load(x.id) }, x.title)));
-            grid.replaceChildren(...(r.items.length ? shortCards(r.items) : [empty('bolt', 'Aucun Short', 'Essayez un autre thème.')]));
-            if (tab === 'shorts' && !ctx.depth() && (!focused() || tabBar.contains(focused()))) focus(chips.querySelector('.selected') || chips.firstChild);
-          } catch (e) {
-            if (t === tok) grid.replaceChildren(empty('wifiOff', 'Shorts indisponibles', e.message, button('Réessayer', { ico: 'refresh', onClick: () => load(topic) })));
-          }
-        };
-        load(cur);
-        return h('div.yt-page', {}, chips, grid);
-      },
-
       search() {
-        const input = h('input', { placeholder: 'Rechercher des vidéos, des chaînes…', 'data-label': 'YouTube' });
+        const input = h('input', { placeholder: 'Rechercher dans vos chaînes', 'data-label': 'YouTube' });
         input._suggest = (q) => api.get('/api/yt/suggest', { q }).catch(() => []);
         const field = h('div.field.glass.f', { 'data-autofocus': '' }, h('span', { html: icon('search'), style: { display: 'contents' } }), input);
         // le champ entier est focusable : OK ouvre le clavier virtuel
@@ -192,7 +223,7 @@ os.register({
         const el = h('div.yt-page', {}, h('div.row.yt-searchbar', { 'data-group': '' }, field, button('', { ico: 'mic', title: 'Dictée depuis le téléphone', onClick: () => toast('Utilisez le clavier de la télécommande sur votre téléphone', { ico: 'phone' }) })), chips, results);
         const loadChips = async () => {
           const recent = await api.get('/api/yt/suggest', { q: '' }).catch(() => []);
-          const base = recent.length ? recent : ['Musique lofi', 'Documentaire nature', 'Recettes', 'Lac Léman', 'Ski Portes du Soleil'];
+          const base = recent.length ? recent : ['nature', 'histoire', 'espace', 'science', 'musique'];
           chips.replaceChildren(h('span.muted', { text: recent.length ? 'Récentes' : 'Idées' }), ...base.slice(0, 8).map((q) => h('button.chip.f', { onclick: () => run(q) }, q)));
         };
         const run = async (q) => {
@@ -204,8 +235,10 @@ os.register({
           try {
             const list = await api.get('/api/yt/search', { q });
             results.style.display = '';
-            results.replaceChildren(...list.map((v) => videoCard(v, openVideo)));
-            if (!list.length) results.replaceChildren(empty('search', 'Aucun résultat', `Rien trouvé pour « ${q} »`));
+            // YouTube ne propose pas de recherche sans clé : le reste se cherche sur son site
+            const site = () => button('Chercher sur youtube.com', { ico: 'external', cls: 'lg', onClick: () => openSite('https://www.youtube.com/results?' + new URLSearchParams({ search_query: q })) });
+            if (list.length) results.replaceChildren(...list.map((v) => (v.short ? videoCard(v, playYouTube) : videoCard(v, openVideo))), h('div.yt-more', {}, site()));
+            else { results.style.display = 'block'; results.replaceChildren(empty('search', 'Rien dans vos chaînes', `Aucune vidéo récente pour « ${q} »`, site())); }
             const f = results.querySelector('.f');
             f && focus(f);
             loadChips();
@@ -227,15 +260,15 @@ os.register({
           const home = await api.get('/api/yt/home').catch(() => null);
           if (home) store.subs = home.subscriptions;
           if (!store.subs.length) {
-            el.replaceChildren(empty('subscriptions', 'Aucun abonnement', 'Ouvrez une chaîne et choisissez « S\'abonner » : vos chaînes apparaîtront ici, sans compte Google.'));
+            el.replaceChildren(empty('subscriptions', 'Aucun abonnement', 'Ouvrez une chaîne et choisissez « S\'abonner » : vos chaînes apparaîtront ici, sans compte Google.', button('Ajouter une chaîne', { ico: 'plus', cls: 'primary', onClick: addChannel })));
             return;
           }
-          el.replaceChildren(h('div.yt-chan-grid', { 'data-group': '' }, store.subs.map((c) => channelBubble(c, openChannel))), h('div.yt-feed'));
+          el.replaceChildren(h('div.yt-chan-grid', { 'data-group': '' }, addBubble(), store.subs.map((c) => channelBubble(c, openChannel))), h('div.yt-feed'));
           // fil des dernières vidéos des 4 premières chaînes
           const feed = el.querySelector('.yt-feed');
           for (const c of store.subs.slice(0, 4)) {
             api.get('/api/yt/channel', { id: c.id }).then((ch) => {
-              feed.append(row(ch.title, ch.items.slice(0, 12).map((v) => videoCard({ ...v, channel: v.channel || ch.title }, openVideo)), 'dernières vidéos'));
+              feed.append(row(ch.title, ch.items.filter((v) => !v.short).map((v) => videoCard(v, openVideo)), 'dernières vidéos'));
             }).catch(() => {});
           }
         };
@@ -282,7 +315,7 @@ os.register({
               v.channel_id ? subBtn : null,
               v.channel_id ? h('button.btn.f.lg', { onclick: () => openChannel({ id: v.channel_id, title: v.channel }) }, h('span', { html: icon('user'), style: { display: 'contents' } }), 'Chaîne') : null),
             desc)),
-        more);
+        more, source());
       meta.append(h('span.badge.green', { text: v.channel || 'YouTube' }), v.views != null ? h('span', { text: fmtCount(v.views) }) : null);
       subBtn.onclick = async () => {
         const subscribe = !isSub();
@@ -295,14 +328,12 @@ os.register({
         v.channel_id = v.channel_id || info.channel_id;
         meta.replaceChildren(h('span.badge.green', { text: info.channel }),
           info.views != null ? h('span', { text: fmtCount(info.views) }) : null,
-          info.likes ? h('span', { text: fmtCount(info.likes, 'j\'aime') }) : null,
-          info.upload_date ? h('span', { text: new Date(info.upload_date.replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3')).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) }) : null);
+          info.published ? h('span', { text: new Date(info.published).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) }) : null);
         desc.textContent = info.description || '';
         if (info.channel_id) {
           api.get('/api/yt/channel', { id: info.channel_id }).then((ch) => {
-            v.avatar = ch.avatar;
-            const others = ch.items.filter((x) => x.id !== v.id).slice(0, 14);
-            if (others.length) more.append(row(`Plus de ${ch.title}`, others.map((x) => videoCard({ ...x, channel: x.channel || ch.title }, openVideo))));
+            const others = ch.items.filter((x) => x.id !== v.id && !x.short);
+            if (others.length) more.append(row(`Plus de ${ch.title}`, others.map((x) => videoCard(x, openVideo))));
           }).catch(() => {});
         }
       }).catch((e) => { desc.textContent = 'Détails indisponibles : ' + e.message; });
@@ -321,25 +352,17 @@ os.register({
         };
         sb.onclick = async () => {
           const subscribe = !isSub();
-          store.subs = await api.post('/api/yt/subscribe', { id: ch.id, title: ch.title, avatar: ch.avatar, subscribe });
+          store.subs = await api.post('/api/yt/subscribe', { id: ch.id, title: ch.title, avatar: c.avatar, subscribe });
           render();
           toast(subscribe ? `Abonné à ${ch.title}` : `Désabonné`, { ico: 'bell' });
         };
         render();
-        // onglets de la chaîne : chacun est chargé au premier passage, puis gardé
-        const video = (v) => videoCard({ ...v, channel: v.channel || ch.title }, openVideo);
-        const grid = (items, empt) => (items.length ? h('div.grid.c4.yt-grid', {}, items) : empty(...empt));
-        const lists = (id, empt) => async () => grid((await api.get('/api/yt/channel/tab', { id: ch.id, tab: id })).items.map((p) => listCard(p, openList)), empt);
+        // le flux mélange vidéos et Shorts : un onglet pour chacun
+        const videos = ch.items.filter((v) => !v.short), shorts = ch.items.filter((v) => v.short);
+        const play = (i) => playYouTube(videos[i], { next: videos[i + 1] ? () => play(i + 1) : null });
         const TABS = {
-          videos: ['Vidéos', 'film', () => grid(ch.items.map(video), ['film', 'Aucune vidéo', 'Cette chaîne n\'en a pas publié.'])],
-          shorts: ['Shorts', 'bolt', async () => {
-            const { items } = await api.get('/api/yt/shorts', { channel: ch.id });
-            return items.length ? h('div.yt-shorts', {}, shortCards(items)) : empty('bolt', 'Aucun Short', 'Cette chaîne n\'en a pas publié.');
-          }],
-          streams: ['En direct', 'live', async () => grid((await api.get('/api/yt/channel/tab', { id: ch.id, tab: 'streams' })).items.map(video), ['live', 'Aucun direct', 'Rien à regarder pour le moment.'])],
-          releases: ['Sorties', 'music', lists('releases', ['music', 'Aucune sortie', ''])],
-          podcasts: ['Podcasts', 'podcast', lists('podcasts', ['podcast', 'Aucun podcast', ''])],
-          playlists: ['Playlists', 'list', lists('playlists', ['list', 'Aucune playlist', 'Cette chaîne n\'en a pas créé.'])],
+          videos: ['Vidéos', 'film', () => (videos.length ? h('div.grid.c4.yt-grid', {}, videos.map((v) => videoCard(v, openVideo))) : empty('film', 'Aucune vidéo récente', ''))],
+          shorts: ['Shorts', 'bolt', () => h('div.yt-shorts', {}, shortCards(shorts))],
         };
         const panels = {}, content = h('div');
         const open = async (id) => {
@@ -350,55 +373,49 @@ os.register({
           try { p.replaceChildren(await TABS[id][2]()); }
           catch (e) { p.replaceChildren(empty('wifiOff', 'Onglet indisponible', e.message, button('Réessayer', { ico: 'refresh', onClick: () => { p.remove(); delete panels[id]; open(id); focus(bar.querySelector(`[data-id="${id}"]`)); } }))); }
         };
-        const bar = tabs((ch.tabs || ['videos']).filter((id) => TABS[id]).map((id) => ({ id, label: TABS[id][0], icon: TABS[id][1] })), 'videos', open);
+        const bar = tabs((shorts.length ? ['videos', 'shorts'] : ['videos']).map((id) => ({ id, label: TABS[id][0], icon: TABS[id][1] })), 'videos', open);
         bar.classList.add('yt-tabs');
         bar.dataset.band = '';
         open('videos');
         el.replaceChildren(
-          h('div.yt-banner', {}, ch.banner ? avatarImg(ch.banner, 'w1707') : null),
+          h('div.yt-banner'),
           h('div.yt-chan-head.glass', {},
-            h('div.yt-avatar.big', {}, ch.avatar ? avatarImg(ch.avatar) : h('span', { text: ch.title[0] })),
-            h('div.grow', {}, h('h2', { text: ch.title }), h('div.muted', { text: [ch.subscribers ? fmtCount(ch.subscribers, 'abonnés') : null, `${ch.items.length} vidéos récentes`].filter(Boolean).join(' · ') }),
-              ch.description ? h('div.muted.clamp2', { text: ch.description, style: { marginTop: '.5rem', maxWidth: '70rem' } }) : null),
-            h('div.row', { 'data-group': '', 'data-band': '' }, sb)),
-          bar, content);
+            h('div.yt-avatar.big', {}, c.avatar ? avatarImg(c.avatar) : h('span', { text: ch.title[0] })),
+            h('div.grow', {}, h('h2', { text: ch.title }), h('div.muted', { text: `${ch.items.length} dernières publications` })),
+            h('div.row', { 'data-group': '', 'data-band': '' }, sb, videos.length ? button('Tout lire', { ico: 'play', cls: 'lg primary', onClick: () => play(0) }) : null,
+              button('Voir sur YouTube', { ico: 'external', cls: 'lg', onClick: () => openSite(`https://www.youtube.com/channel/${ch.id}`) }))),
+          bar, content, source());
         requestAnimationFrame(() => focus(sb));
       }).catch((e) => el.replaceChildren(empty('wifiOff', 'Chaîne indisponible', e.message)));
       return el;
     }
 
-    // ---------------------------------------------------------------- playlist
-    function listPage(p) {
-      const el = h('div.yt-page', {}, spinner());
-      api.get('/api/yt/playlist', { id: p.id }).then((r) => {
-        if (!r.items.length) { el.replaceChildren(empty('list', 'Playlist vide', 'Aucune vidéo disponible.')); return; }
-        // « Tout lire » : les vidéos s'enchaînent
-        const play = (i) => playYouTube(r.items[i], { next: r.items[i + 1] ? () => play(i + 1) : null });
-        const all = button('Tout lire', { ico: 'play', cls: 'lg primary', onClick: () => play(0) });
-        el.replaceChildren(
-          h('div.yt-list-head', { 'data-group': '' }, h('div.grow', {}, h('h2', { text: r.title || p.title }), h('div.muted', { text: `${r.items.length} vidéo${r.items.length > 1 ? 's' : ''}` })), all),
-          h('div.grid.c4.yt-grid', {}, r.items.map((v) => videoCard(v, openVideo))));
-        requestAnimationFrame(() => el.isConnected && focus(all));
-      }).catch((e) => el.replaceChildren(empty('wifiOff', 'Playlist indisponible', e.message)));
-      return el;
-    }
-
-    show('home', { focus: false });
+    // rien n'est demandé à YouTube avant l'accord
+    const start = (async () => {
+      if (await allowed()) { show('home', { focus: false }); return true; }
+      const again = async () => { if (await allowed()) { tabBar.classList.remove('hidden'); container.replaceChildren(); show('home'); } };
+      container.replaceChildren(empty('info', 'YouTube n\'est pas activé', 'Rien n\'a été envoyé à YouTube.', button('Relire et accepter', { ico: 'play', cls: 'primary', onClick: again })));
+      tabBar.classList.add('hidden');
+      focus(container.querySelector('.f'));
+      return false;
+    })();
 
     return {
       onBack: () => {
         if (ctx.pop()) return true;
-        if (tab !== 'home') { show('home'); return true; }
+        if (accepted && tab !== 'home') { show('home'); return true; }
         return false;
       },
-      onArgs: (args) => {
+      onArgs: async (args) => {
+        if (!(await start) && !accepted) return;
+        if (args.channel) { openChannel({ id: args.channel }); return; }
         if (args.search || args.query) {
           const v = show('search');
           if (args.query) v.run(args.query); else v.focusInput();
         }
       },
       onKey: (a) => {
-        if (a === 'search') { show('search').focusInput(); return true; }
+        if (a === 'search' && accepted) { show('search').focusInput(); return true; }
         return false;
       },
     };

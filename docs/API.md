@@ -25,11 +25,10 @@ appairé, reçoit une erreur 403.
 |---|---|
 | 400 | paramètre manquant ou invalide |
 | 401 | code d'accès requis : `{"error": "code requis", "pair": true}` |
-| 403 | route réservée à la TV, origine, nom d'hôte ou dossier refusé, code d'appairage incorrect |
+| 403 | route réservée à la TV, origine, nom d'hôte ou dossier refusé, code d'appairage incorrect, accord YouTube pas encore donné |
 | 404 | fichier ou flux introuvable |
 | 429 | trop d'essais de code : attendre une minute |
 | 502 | le service extérieur (YouTube, RTS, RTP, podcast…) n'a pas répondu : `{"error": …}` |
-| 503 | yt-dlp n'est pas installé |
 
 Une action refusée pour une raison normale (mise à jour déjà en cours, disque invalide…) répond 200 avec
 `{"ok": false, "message": …}` ; le message peut être affiché tel quel.
@@ -71,7 +70,6 @@ En mode `--dev`, le système est simulé (`MockSystem`) : les routes système r�
 | GET | `/api/system/update/check` | — | `current`, `latest`, `available` (version plus récente), `full` (elle demande la mise à jour complète), `error` |
 | GET | `/api/system/update` | — | avancement : `state` (`idle`, `running`, `done`, `error`), `pct`, `step` |
 | POST | `/api/system/update` | `{full}` (facultatif) | **TV** · lance la mise à jour ; `full: true` refait la mise à jour complète même si la version est déjà installée |
-| POST | `/api/system/update-ytdlp` | — | met yt-dlp à jour |
 | GET | `/api/network/status` | — | connexion active, adresse IP, signal |
 | GET | `/api/network/wifi` | — | réseaux Wi-Fi visibles |
 | POST | `/api/network/connect` | `{ssid, password}` | se connecte (nmcli) |
@@ -96,22 +94,23 @@ En mode `--dev`, le système est simulé (`MockSystem`) : les routes système r�
 | GET | `/api/media/library` | `kind` : `videos` (défaut), `music`, `photos` | bibliothèque indexée |
 | GET | `/api/media/cover` | `path` | pochette d'un fichier audio |
 
-## YouTube (listes et recherche : yt-dlp)
+## YouTube (flux publics des chaînes)
+
+Rien n'est demandé à YouTube avant l'accord donné sur la TV : jusque-là, `home`, `latest`, `search`, `channel` et `video`
+répondent 403 avec `{"error": …, "consent": false}`. Les listes viennent du flux public de chaque chaîne (15 dernières publications,
+gardées 15 minutes) ; aucune clé, aucun compte, aucun flux vidéo.
 
 | Méthode | Route | Paramètres | Rôle |
 |---|---|---|---|
-| GET | `/api/yt/home` | — | rayons de l'accueil, abonnements, historique |
-| GET | `/api/yt/shelf` | `id` | un rayon |
-| GET | `/api/yt/shorts` | `topic` ou `channel` | Shorts d'un thème ou d'une chaîne ; `topics` : thèmes proposés |
-| GET | `/api/yt/search` | `q`, `limit` | recherche |
-| GET | `/api/yt/suggest` | `q` | suggestions ; sans `q`, dernières recherches |
-| GET | `/api/yt/channel` | `id` (`UC…` ou `@nom`) | page d'une chaîne : infos, dernières vidéos, `tabs` (onglets disponibles) |
-| GET | `/api/yt/channel/tab` | `id` (`UC…`), `tab` : `videos`, `shorts`, `streams`, `releases`, `podcasts`, `playlists` | contenu d'un onglet : vidéos ou listes de lecture |
-| GET | `/api/yt/playlist` | `id` | vidéos d'une liste de lecture (100 max.) |
-| GET | `/api/yt/video` | `id` | fiche d'une vidéo : titre, description, chaîne, vues, date (aucun flux : la lecture passe par le lecteur officiel) |
-| GET | `/api/yt/related` | `id` | vidéos proposées par YouTube à côté d'une vidéo |
+| GET / POST | `/api/yt/consent` | `{ok}` | accord ; `ok: false` le retire et efface abonnements, historique et recherches |
+| GET | `/api/yt/home` | — | `subscriptions`, `suggested` (chaînes proposées), `history` |
+| GET | `/api/yt/latest` | `shorts=1` (facultatif) | nouveautés des chaînes suivies, sinon des chaînes proposées ; vidéos ou Shorts |
+| GET | `/api/yt/search` | `q` | recherche dans les publications récentes des chaînes suivies et proposées |
+| GET | `/api/yt/suggest` | `q` | recherches déjà faites sur cette TV |
+| GET | `/api/yt/channel` | `id` (`UC…` ou lien `youtube.com/channel/UC…`) | publications d'une chaîne ; `short` les distingue |
+| GET | `/api/yt/video` | `id` | titre et chaîne d'une vidéo |
 | POST | `/api/yt/history` | objet vidéo (`id`, `title`, `position`…) | historique et reprise |
-| POST | `/api/yt/subscribe` | `{id, subscribe}` | abonnements locaux, sans compte |
+| POST | `/api/yt/subscribe` | `{id, title, subscribe}` | abonnements locaux, sans compte |
 | GET | `/api/sub` | `u` | relais de sous-titres WebVTT (même origine) |
 | GET | `/api/hlsproxy` | `u` | relais de flux (hôtes SRG et RTP autorisés seulement) |
 

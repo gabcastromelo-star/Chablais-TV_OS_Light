@@ -635,3 +635,12 @@ body.install-mode .topbar, body.install-mode #stage { display: none !important; 
 .n20-grid .wg-art.lead .wg-thumb img { position: absolute; inset: 0; }
 .n20-grid .wg-art.lead .t { font-size: 1.9rem; line-height: 1.2; }
 .n20-grid .wg-art.lead small { font-size: 1.15rem; }
+
+/* YouTube : page de confidentialité, ajout de chaîne et mention de la source */
+.yt-priv-li { display: flex; gap: 1.1rem; align-items: flex-start; margin: 1.1rem 0; font-size: 1.15rem; line-height: 1.45; text-align: left; }
+.yt-priv-li > span:first-child { flex: none; width: 1.7rem; color: var(--green-d); }
+.yt-priv-li svg { width: 1.7rem; height: 1.7rem; }
+.yt-priv-links { margin: 1.4rem 0; flex-wrap: wrap; }
+.yt-add svg { width: 3rem; height: 3rem; }
+.yt-source { padding: 1.4rem 0 .4rem; font-size: .95rem; }
+.yt-more { grid-column: 1 / -1; display: flex; justify-content: center; padding: 1.4rem 0; }

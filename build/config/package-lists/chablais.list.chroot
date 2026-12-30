@@ -88,7 +88,7 @@ gstreamer1.0-pulseaudio
 libnss-mdns
 openssh-server
 
-# Serveur Chablais (Python système + venv pour yt-dlp)
+# Serveur Chablais (Python système + venv)
 python3
 python3-venv
 python3-aiohttp

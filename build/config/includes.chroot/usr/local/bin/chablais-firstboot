@@ -15,6 +15,14 @@ b43_manque() {
   [ -z "$(ls /lib/firmware/b43 /lib/firmware/b43legacy 2>/dev/null)" ]
 }
 
+# première 1.0.0 : elle mettait yt-dlp à jour chaque jour, le nouveau YouTube ne s'en sert plus
+if [ -e /etc/systemd/system/chablais-ytdlp-update.timer ]; then
+  systemctl disable --now chablais-ytdlp-update.timer || true
+  rm -f /etc/systemd/system/chablais-ytdlp-update.timer /etc/systemd/system/chablais-ytdlp-update.service
+  systemctl daemon-reload || true
+  /opt/chablais/venv/bin/pip uninstall -q -y yt-dlp || true
+fi
+
 chrome_manque || b43_manque || exit 0
 # reprise d'une installation coupée (TV éteinte en plein milieu)
 dpkg --configure -a || true

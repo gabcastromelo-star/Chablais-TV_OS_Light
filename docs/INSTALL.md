@@ -84,11 +84,11 @@ Le mode d'emploi complet est dans [GUIDE.pdf](GUIDE.pdf). L'essentiel :
 - **Netflix, Disney+, Sunrise TV, Spotify** : au premier lancement, se connecter avec le clavier du téléphone.
   La session est conservée dans `~/.local/share/chablais/browser`. La touche Accueil ferme la fenêtre.
 - **Médias locaux** : copier dans `/home/chablais/Vidéos`, `Musique`, `Images`, ou brancher une clé USB.
-- **Mises à jour** : yt-dlp se met à jour chaque jour (timer systemd). Chablais OS + Debian: via le bouton de mise à jour.
+- **Mises à jour** : Chablais OS et Debian, avec le bouton de mise à jour (Paramètres › Système).
 
 ## Dépannage
 
 | Symptôme | Solution |
 |---|---|
 | Interface lente | Paramètres → Affichage et lecture → Effets visuels « Économie » (désactive flous et animations coûteuses) |
-| YouTube : recherche ou listes vides | Paramètres → Système → « Mettre à jour la recherche YouTube » |
+| YouTube : une recherche ne trouve rien | Elle porte sur les vidéos récentes de vos chaînes ; « Chercher sur youtube.com » cherche partout |

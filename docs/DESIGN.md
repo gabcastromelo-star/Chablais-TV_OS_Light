@@ -42,12 +42,11 @@ une nouvelle app les utilise au lieu d'écrire ses propres couleurs.
 │          │     ├─ /remote      → remote/  (télécommande téléphone, PWA)            │
 │          │     ├─ /ws          → WebSocket temps réel (shell ⇄ serveur ⇄ remotes)  │
 │          │     └─ /api/*       → système (PipeWire, nmcli, xrandr, power),         │
-│          │                       fichiers, yt-dlp, RTS/RTP, radio, IPTV, podcasts, │
+│          │                       fichiers, YouTube, RTS/RTP, radio, IPTV, podcasts,│
 │          │                       météo, Chrome (CDP), lecture, AirPlay, install.   │
 │          │     lance à la demande : Google Chrome · UxPlay · chablais-corner       │
 │          ├─ chablais-kiosk.service  (xinit → Chromium --kiosk, sans WM ni bureau)  │
-│          ├─ chablais-firstboot (Google Chrome, micrologiciel Wi-Fi Broadcom)       │
-│          └─ chablais-ytdlp-update.timer (yt-dlp à jour chaque jour)                │
+│          └─ chablais-firstboot (Google Chrome, micrologiciel Wi-Fi Broadcom)       │
 └────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -90,7 +89,7 @@ directement en touches. `cog --platform=drm` reste sélectionnable dans
 ### Vidéo
 - **Lecteur intégré (HTML5)** : lecteur maison dans le thème, pour la TV, RTS, RTP et les fichiers.
 - **YouTube** : lecteur officiel (API IFrame, `shell/js/core/ytplayer.js`) avec l'interface et les annonces de YouTube :
-  rien ne la recouvre. Notre barre (Fermer, Vidéos proposées, Sous-titres, Vitesse, Suivant) s'ouvre au-dessus de la vidéo, qui se décale.
+  rien ne la recouvre. Notre barre (Fermer, De la même chaîne, Sous-titres, Vitesse, Suivant), où s'affichent aussi le volume et les messages, s'ouvre au-dessus de la vidéo, qui se décale.
   L'iframe est en `sandbox` sans `allow-popups` : aucun lien n'ouvre de page hors de la TV. Le serveur ne demande ni ne relaie aucun flux YouTube. YouTube choisit la qualité d'après la
   taille du lecteur : il est affiché à la hauteur réglée (720p par défaut), puis agrandi à l'écran.
 - Pas de lecteur externe (mpv retiré pour alléger l'ISO) : un fichier que Chromium ne sait pas lire
@@ -158,7 +157,7 @@ Registre dans `shell/js/core/os.js` : `os.register(def)`, `os.launch(id, args)`,
 
 | App | Contenu |
 |---|---|
-| YouTube | listes via yt-dlp côté serveur, vidéos dans le lecteur officiel : accueil, recherche, Shorts, chaînes par onglets, listes de lecture, abonnements locaux |
+| YouTube | page d'accord au premier lancement, puis listes tirées des flux publics des chaînes (`feeds/videos.xml`, sans clé), vidéos dans le lecteur officiel : nouveautés, Shorts, recherche dans les chaînes suivies et proposées, page de chaîne, abonnements locaux |
 | Play RTS, RTP Play | natifs (API SRG, API RTP) |
 | Sunrise TV, Netflix, Disney+, Spotify | Google Chrome |
 | **Médias** | onglets Musique, Vidéos, Photos, Fichiers (apps `parent: 'media'`) |
