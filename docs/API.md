@@ -4,7 +4,7 @@
 API REST sous `/api/` et un WebSocket temps réel sur `/ws`. Le code est dans `server/chablais/app.py`.
 
 Toutes les réponses sont en JSON sauf mention contraire. Les corps de requête POST sont en JSON.
-Cette page décrit la version **1.0.0**.
+Cette page décrit la version **1.1.0-beta**.
 
 Dans les tableaux, **TV** signale une route réservée à la TV elle-même (127.0.0.1) : un téléphone, même
 appairé, reçoit une erreur 403.

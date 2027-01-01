@@ -1,7 +1,7 @@
 # Développer Chablais OS
 
 Ce guide explique comment travailler sur le projet sans iMac, comment il est organisé et quelles règles
-le code respecte. Il décrit la version **1.0.0**.
+le code respecte. Il décrit la version **1.1.0-beta**.
 
 ## Le principe à garder en tête
 
