@@ -13,15 +13,17 @@ import re
 import shutil
 import time
 from pathlib import Path
+from .langues import N_
 
 # étapes de chablais-install et part de chaque étape dans la barre (en %)
-STEPS = ["Vérification du disque", "Partitionnement", "Formatage", "Copie du système",
-         "Configuration", "Préparation du démarrage", "Installation du chargeur EFI", "Vérification de l'installation"]
-STEPS_UPDATE = ["Vérification du disque", "Recherche de Chablais OS", "Protection de vos données",
-                "Mise à jour du système", "Configuration", "Préparation du démarrage",
-                "Installation du chargeur EFI", "Vérification de la mise à jour"]
+STEPS = [N_("Vérification du disque"), N_("Partitionnement"), N_("Formatage"), N_("Copie du système"),
+         N_("Configuration"), N_("Préparation du démarrage"), N_("Installation du chargeur EFI"), N_("Vérification de l'installation")]
+STEPS_UPDATE = [N_("Vérification du disque"), N_("Recherche de Chablais OS"), N_("Protection de vos données"),
+                N_("Mise à jour du système"), N_("Configuration"), N_("Préparation du démarrage"),
+                N_("Installation du chargeur EFI"), N_("Vérification de la mise à jour")]
 SPAN = [(0, 2), (2, 4), (4, 7), (7, 80), (80, 84), (84, 92), (92, 98), (98, 100)]
-LOCALES = {"fr": "fr_CH.UTF-8", "pt": "pt_PT.UTF-8", "en": "en_US.UTF-8", "de": "de_CH.UTF-8", "it": "it_CH.UTF-8"}
+LOCALES = {"fr": "fr_CH.UTF-8", "pt": "pt_PT.UTF-8", "en": "en_US.UTF-8", "de": "de_CH.UTF-8", "it": "it_CH.UTF-8",
+           "es": "es_ES.UTF-8", "nl": "nl_NL.UTF-8", "zh": "zh_CN.UTF-8"}
 STATE_DIR = Path("/run/chablais-install")
 LOG = STATE_DIR / "log"
 
@@ -75,7 +77,7 @@ class Installer:
             await reboot()
 
     async def _start_auto(self) -> bool:
-        self.status.update(state="running", steps=STEPS_UPDATE, update=True, auto=True, step="Préparation")
+        self.status.update(state="running", steps=STEPS_UPDATE, update=True, auto=True, step=N_("Préparation"))
         proc = await asyncio.create_subprocess_exec("findmnt", "-no", "SOURCE", "/run/live/findiso",
                                                     stdout=asyncio.subprocess.PIPE)
         out, _ = await proc.communicate()
@@ -119,7 +121,7 @@ class Installer:
             st["pct"] = pct
             return changed
         if line.startswith("@@DONE"):
-            st.update(state="done", pct=100, n=len(STEPS), step="Installation terminée")
+            st.update(state="done", pct=100, n=len(STEPS), step=N_("Installation terminée"))
             return True
         if line.startswith("@@ERROR "):
             st.update(state="error", step=f"Échec à l'étape « {line[8:]} »")
@@ -155,7 +157,7 @@ class Installer:
             parts = [f'{c.get("label") or c.get("name")} ({c.get("fstype") or "?"})' for c in d.get("children", []) or []]
             # un Chablais OS déjà installé : partition système ext4 nommée « chablais »
             has_os = any(c.get("label") == "chablais" and c.get("fstype") == "ext4" for c in d.get("children", []) or [])
-            res.append({"path": d["path"], "size": d.get("size"), "model": (d.get("model") or "Disque").strip(),
+            res.append({"path": d["path"], "size": d.get("size"), "model": (d.get("model") or N_("Disque")).strip(),
                         "tran": d.get("tran"), "removable": bool(d.get("rm")), "parts": parts, "chablais": has_os})
         res.sort(key=lambda x: (x["removable"], x["tran"] == "usb"))
         return res
@@ -174,40 +176,42 @@ class Installer:
     # ------------------------------------------------------------ installation
     async def start(self, disk: str, opts: dict) -> dict:
         if self.status["state"] == "running":
-            return {"ok": False, "message": "Installation déjà en cours"}
+            return {"ok": False, "message": N_("Installation déjà en cours")}
         if not self.live:
-            return {"ok": False, "message": "L'installation se lance depuis la clé USB Chablais OS"}
+            return {"ok": False, "message": N_("L'installation se lance depuis la clé USB Chablais OS")}
         disks = {d["path"]: d for d in await self.disks()}
         if not re.fullmatch(r"/dev/[a-z0-9]+", disk or "") or disk not in disks:
-            return {"ok": False, "message": "Disque invalide"}
+            return {"ok": False, "message": N_("Disque invalide")}
         update = bool(opts.get("update"))
         if update and not disks[disk].get("chablais"):
-            return {"ok": False, "message": "Aucun Chablais OS sur ce disque : mise à jour impossible"}
+            return {"ok": False, "message": N_("Aucun Chablais OS sur ce disque : mise à jour impossible")}
         host = re.sub(r"[^a-z0-9-]", "", (opts.get("hostname") or "chablais").lower())[:40] or "chablais"
-        locale = LOCALES.get(opts.get("lang", "fr"), "fr_CH.UTF-8")
+        language = opts.get("language")
+        locale = LOCALES.get(language, "fr_CH.UTF-8")
         self.status = self._blank("running", disk)
         if update:
             self.status.update(steps=STEPS_UPDATE, update=True, auto=bool(opts.get("auto")))
-        self.status["step"] = "Préparation"
-        self.status["detail"] = "Lancement de l'installation"
+        self.status["step"] = N_("Préparation")
+        self.status["detail"] = N_("Lancement de l'installation")
         await self._push()
         if self.dev:
             self.task = asyncio.create_task(self._simulate())
         else:
             cmd = ["sudo", "-n", "/usr/local/bin/chablais-install", "--detach", "--yes", "--progress", disk,
                    "--locale", locale, "--hostname", host] + (["--refind"] if opts.get("refind") else []) \
-                + (["--update"] if update else [])
+                + (["--update"] if update else []) \
+                + (["--language", language] if language in LOCALES else [])
             proc = await asyncio.create_subprocess_exec(*cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
             try:
                 out, _ = await asyncio.wait_for(proc.communicate(), 45)
             except asyncio.TimeoutError:
                 proc.kill()
                 self.status = self._blank("idle")
-                return {"ok": False, "message": "Le lancement de l'installation ne répond pas (45 s)"}
+                return {"ok": False, "message": N_("Le lancement de l'installation ne répond pas (45 s)")}
             if proc.returncode != 0:
                 msg = out.decode(errors="replace").strip().splitlines()
                 self.status = self._blank("idle")
-                return {"ok": False, "message": (msg[-1] if msg else "Lancement impossible").removeprefix("Erreur : ")}
+                return {"ok": False, "message": (msg[-1] if msg else N_("Lancement impossible")).removeprefix("Erreur : ")}
             self.task = asyncio.create_task(self._follow())
         await self._push()
         return {"ok": True}
@@ -236,7 +240,7 @@ class Installer:
             # service terminé sans @@DONE (coupure, plantage) : c'est un échec
             idle = 0 if chunk else idle + 1
             if idle >= 10 and idle % 10 == 0 and not await self._unit_active():
-                self.status.update(state="error", step=f"L'installation s'est interrompue ({self.status['step'] or 'démarrage'})")
+                self.status.update(state="error", step=f"L'installation s'est interrompue ({self.status['step'] or N_('démarrage')})")
                 break
             # un battement par seconde : le temps écoulé avance à l'écran même sans nouvelle ligne
             if changed or time.time() - last_push >= 1:

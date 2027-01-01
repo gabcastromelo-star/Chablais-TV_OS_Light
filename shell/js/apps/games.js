@@ -8,6 +8,7 @@ import { focus } from '../core/nav.js';
 import { sfx, sfxStart, sfxStop, soundOn, setSound } from '../core/sfx.js';
 import { solitaire } from './solitaire.js';
 import { bouquetin, etincelle } from './runner.js';
+import { rich, t } from '../core/i18n.js';
 
 const best = (k) => Number(localStorage.getItem('best:' + k) || 0);
 const setBest = (k, v) => { if (v > best(k)) { localStorage.setItem('best:' + k, v); return true; } return false; };
@@ -31,7 +32,7 @@ function snake(api) {
       over = true; clearInterval(timer);
       const rec = setBest('snake', score);
       sfx(rec ? 'win' : 'lose');
-      if (rec) toast(`Nouveau record : ${score} !`, { ico: 'trophy' });
+      if (rec) toast(t('Nouveau record : {score} !', { score }), { ico: 'trophy' });
       draw(); return;
     }
     body.unshift(head);
@@ -52,12 +53,12 @@ function snake(api) {
     if (over) {
       g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(0, 0, canvas.width, canvas.height);
       g.fillStyle = '#18261e'; g.font = '700 64px Inter, Segoe UI, sans-serif'; g.textAlign = 'center';
-      g.fillText('Partie terminée', canvas.width / 2, canvas.height / 2 - 10);
-      g.font = '500 30px Inter, Segoe UI, sans-serif'; g.fillText('OK pour rejouer', canvas.width / 2, canvas.height / 2 + 44);
+      g.fillText(t('Partie terminée'), canvas.width / 2, canvas.height / 2 - 10);
+      g.font = '500 30px Inter, Segoe UI, sans-serif'; g.fillText(t('OK pour rejouer'), canvas.width / 2, canvas.height / 2 + 44);
     }
   }
   reset();
-  const el = h('div.game-wrap', {}, h('div.game-hud', {}, h('span', {}, 'Score ', score$), h('span', {}, 'Record ', best$), h('span.muted', { text: 'Flèches pour diriger' })), h('div.game-board.glass.f.flat', { 'data-autofocus': '' }, canvas));
+  const el = h('div.game-wrap', {}, h('div.game-hud', {}, h('span', {}, t('Score') + ' ', score$), h('span', {}, t('Record') + ' ', best$), h('span.muted', { text: t('Flèches pour diriger') })), h('div.game-board.glass.f.flat', { 'data-autofocus': '' }, canvas));
   return {
     el,
     key(a) {
@@ -121,7 +122,7 @@ function blocks() {
       over = true; clearInterval(timer); timer = null;
       const rec = setBest('blocks', score);
       sfx(rec ? 'win' : 'lose');
-      if (rec) toast(`Nouveau record : ${score} !`, { ico: 'trophy' });
+      if (rec) toast(t('Nouveau record : {score} !', { score }), { ico: 'trophy' });
     }
   }
   function tick() {
@@ -152,8 +153,8 @@ function blocks() {
     if (over || paused) {
       g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(0, 0, canvas.width, canvas.height);
       g.fillStyle = '#18261e'; g.textAlign = 'center';
-      g.font = '700 44px Inter, Segoe UI, sans-serif'; g.fillText(over ? 'Partie terminée' : 'Pause', canvas.width / 2, canvas.height / 2 - 10);
-      g.font = '500 24px Inter, Segoe UI, sans-serif'; g.fillText(over ? 'OK pour rejouer' : '▶‖ pour reprendre', canvas.width / 2, canvas.height / 2 + 34);
+      g.font = '700 44px Inter, Segoe UI, sans-serif'; g.fillText(over ? t('Partie terminée') : t('Pause'), canvas.width / 2, canvas.height / 2 - 10);
+      g.font = '500 24px Inter, Segoe UI, sans-serif'; g.fillText(over ? t('OK pour rejouer') : t('▶‖ pour reprendre'), canvas.width / 2, canvas.height / 2 + 34);
     }
   }
   const move = (dx, dy) => { if (fits(cur.m, cur.x + dx, cur.y + dy)) { cur.x += dx; cur.y += dy; return true; } return false; };
@@ -163,9 +164,9 @@ function blocks() {
     el: h('div.game-wrap', {}, h('div.blk-layout', {},
       h('div.game-board.glass.f.flat', { 'data-autofocus': '' }, canvas),
       h('div.blk-side', {},
-        h('div.blk-card.glass', {}, h('small', { text: 'Suivante' }), nextC),
-        h('div.blk-card.glass', {}, stat('Score', score$), stat('Lignes', lines$), stat('Niveau', level$), stat('Record', best$)),
-        h('div.blk-help.muted', { html: '← → déplacer<br>↑ tourner<br>↓ descendre<br>OK tout en bas<br>▶‖ pause' })))),
+        h('div.blk-card.glass', {}, h('small', { text: t('Suivante') }), nextC),
+        h('div.blk-card.glass', {}, stat(t('Score'), score$), stat(t('Lignes'), lines$), stat(t('Niveau'), level$), stat(t('Record'), best$)),
+        h('div.blk-help.muted', {}, rich(t('← → déplacer<br>↑ tourner<br>↓ descendre<br>OK tout en bas<br>▶‖ pause')))))),
     key(a) {
       if (over) { if (a === 'ok') { reset(); return true; } return ['up', 'down', 'left', 'right'].includes(a); }
       if (a === 'playpause') { if (!timer) { paused = false; restart(); } else paused = !paused; draw(); return true; }
@@ -203,7 +204,7 @@ function memory() {
     if (open.length === 2) {
       moves++;
       const [a, b] = open;
-      if (cards[a].ic === cards[b].ic) { found.add(cards[a].ic); open = []; sfx(found.size === ICONS.length ? 'win' : 'pair'); if (found.size === ICONS.length) { const sc = Math.max(0, 200 - moves * 5); if (setBest('memory', sc)) toast(`Record : ${moves} coups !`, { ico: 'trophy' }); else toast(`Bravo, ${moves} coups !`, { ico: 'trophy' }); } }
+      if (cards[a].ic === cards[b].ic) { found.add(cards[a].ic); open = []; sfx(found.size === ICONS.length ? 'win' : 'pair'); if (found.size === ICONS.length) { const sc = Math.max(0, 200 - moves * 5); if (setBest('memory', sc)) toast(t('Record : {n} coups !', { n: moves }), { ico: 'trophy' }); else toast(t('Bravo, {n} coups !', { n: moves }), { ico: 'trophy' }); } }
       else { lock = true; setTimeout(() => { sfx('miss'); open = []; lock = false; draw(); }, 900); }
     }
     draw();
@@ -216,36 +217,36 @@ function memory() {
       el.classList.toggle('open', open.includes(i) || found.has(cards[i].ic));
       el.classList.toggle('found', found.has(cards[i].ic));
     });
-    moves$.textContent = moves; best$.textContent = best('memory') ? best('memory') + ' pts' : '—';
+    moves$.textContent = moves; best$.textContent = best('memory') ? t('{n} pts', { n: best('memory') }) : '—';
     if (prev >= 0) grid.children[prev].classList.add('is-focused');
   }
   reset();
   return {
-    el: h('div.game-wrap', {}, h('div.game-hud', {}, h('span', {}, 'Coups ', moves$), h('span', {}, 'Record ', best$), h('div.game-actions', { 'data-group': '' }, button('Nouvelle partie', { ico: 'refresh', onClick: () => { grid.replaceChildren(); reset(); } }))), grid),
+    el: h('div.game-wrap', {}, h('div.game-hud', {}, h('span', {}, t('Coups') + ' ', moves$), h('span', {}, t('Record') + ' ', best$), h('div.game-actions', { 'data-group': '' }, button(t('Nouvelle partie'), { ico: 'refresh', onClick: () => { grid.replaceChildren(); reset(); } }))), grid),
     key() { return false; },
     stop() {},
   };
 }
 
 const GAMES = [
-  { id: 'snake', name: 'Serpent', ico: 'snake', desc: 'Le classique, en vert et orange.', make: snake, grad: 'var(--grad-green)', arrows: true },
-  { id: 'blocks', name: 'Blocs', ico: 'blocks', desc: 'Rangez les pièces, effacez les lignes.', make: blocks, grad: 'linear-gradient(140deg,#7fc8ff,#3f6fd1)', arrows: true },
-  { id: 'memory', name: 'Memory', ico: 'sparkle', desc: 'Retrouvez les paires.', make: memory, grad: 'linear-gradient(140deg,#8c9dff,#4b56c4)' },
-  { id: 'solitaire', name: 'Solitaire', ico: 'cards', desc: 'Le Klondike, carte par carte.', make: () => solitaire({ best, setBest }), grad: 'var(--grad-orange)', arrows: true },
-  { id: 'bouquetin', name: 'Bouquetin', ico: 'mountain', desc: 'Courez dans la montagne, le plus loin possible.', make: () => bouquetin({ best, setBest }), grad: 'linear-gradient(140deg,#9ed8e8,#3f8f73)', arrows: true },
-  { id: 'etincelle', name: 'Étincelle', ico: 'bolt', desc: 'Sautez en rythme, trois parcours en musique.', make: () => etincelle({ best, setBest }), grad: 'linear-gradient(140deg,#ffb35c,#6b4aa0)', arrows: true },
+  { id: 'snake', name: t('Serpent'), ico: 'snake', desc: t('Le classique, en vert et orange.'), make: snake, grad: 'var(--grad-green)', arrows: true },
+  { id: 'blocks', name: t('Blocs'), ico: 'blocks', desc: t('Rangez les pièces, effacez les lignes.'), make: blocks, grad: 'linear-gradient(140deg,#7fc8ff,#3f6fd1)', arrows: true },
+  { id: 'memory', name: t('Memory'), ico: 'sparkle', desc: t('Retrouvez les paires.'), make: memory, grad: 'linear-gradient(140deg,#8c9dff,#4b56c4)' },
+  { id: 'solitaire', name: t('Solitaire'), ico: 'cards', desc: t('Le Klondike, carte par carte.'), make: () => solitaire({ best, setBest }), grad: 'var(--grad-orange)', arrows: true },
+  { id: 'bouquetin', name: t('Bouquetin'), ico: 'mountain', desc: t('Courez dans la montagne, le plus loin possible.'), make: () => bouquetin({ best, setBest }), grad: 'linear-gradient(140deg,#9ed8e8,#3f8f73)', arrows: true },
+  { id: 'etincelle', name: t('Étincelle'), ico: 'bolt', desc: t('Sautez en rythme, trois parcours en musique.'), make: () => etincelle({ best, setBest }), grad: 'linear-gradient(140deg,#ffb35c,#6b4aa0)', arrows: true },
 ];
 
 os.register({
-  id: 'games', name: 'Jeux', icon: 'gamepad', order: 11,
+  id: 'games', name: t('Jeux'), icon: 'gamepad', order: 11,
   tile: 'linear-gradient(140deg,#c79bff 0%,#9a6bf0 45%,#6e44c9 100%)', shadow: 'rgba(110,68,201,.3)',
   create(ctx) {
     let game = null, gameArrows = false;
     // jeux aux flèches : le téléphone affiche les flèches même en mode pavé tactile
     const arrows = (on) => { if (!!os.state.arrows !== on) { os.state.arrows = on; send({ type: 'shell_state', merge: true, state: { arrows: on } }); } };
-    ctx.setSub('Jouez avec la télécommande');
+    ctx.setSub(t('Jouez avec la télécommande'));
     const soundBtn = h('button.btn.f', { onclick: () => { setSound(!soundOn()); soundLabel(); } });
-    const soundLabel = () => { soundBtn.textContent = soundOn() ? 'Sons des jeux : activés' : 'Sons des jeux : coupés'; };
+    const soundLabel = () => { soundBtn.textContent = soundOn() ? t('Sons des jeux : activés') : t('Sons des jeux : coupés'); };
     soundLabel();
     // un seul bloc : ouvrir un jeu cache la vue précédente, pas ses voisines
     ctx.body.append(h('div', {}, h('div.grid.c3.games-menu', {}, GAMES.map((gm) => h('button.game-card.glass.f.lift', { onclick: () => {
@@ -255,7 +256,7 @@ os.register({
       gameArrows = !!gm.arrows;
       arrows(gameArrows);
     } }, h('div.gc-art', { style: { background: gm.grad }, html: icon(gm.ico) }), h('div.t', { text: gm.name }), h('div.s.muted', { text: gm.desc }),
-    h('div.badge.green', { text: best(gm.id) ? `Record : ${best(gm.id)}` : 'Nouveau' })))),
+    h('div.badge.green', { text: best(gm.id) ? t('Record : {score}', { score: best(gm.id) }) : t('Nouveau') })))),
     h('div.games-sound', {}, soundBtn)));
     return {
       onShow: () => { if (game && ctx.depth()) { sfxStart(); arrows(gameArrows); } },

@@ -13,12 +13,13 @@ from pathlib import Path
 
 from . import __version__
 from .system import run
+from .langues import N_
 
 TOOL = "/usr/local/bin/chablais-update"
 STATE = Path("/run/chablais-update/status.json")
 ASK_FULL = Path("/var/lib/chablais/maj-complete")     # lu par chablais-update --apply
-DEV_STEPS = ["Recherche des mises à jour Debian", "Installation des mises à jour Debian",
-             "Téléchargement de Chablais OS", "Installation de Chablais OS", "Vérification"]
+DEV_STEPS = [N_("Recherche des mises à jour Debian"), N_("Installation des mises à jour Debian"),
+             N_("Téléchargement de Chablais OS"), N_("Installation de Chablais OS"), N_("Vérification")]
 
 
 class Updater:
@@ -34,7 +35,7 @@ class Updater:
             return json.loads(out.strip().splitlines()[-1])
         except (ValueError, IndexError):
             return {"ok": False, "current": __version__, "latest": None, "available": False,
-                    "error": "Vérification impossible"}
+                    "error": N_("Vérification impossible")}
 
     async def status(self) -> dict:
         if self.dev:
@@ -42,7 +43,7 @@ class Updater:
                 return {"state": "idle"}
             n = int((time.time() - self._dev_start) / 2)
             if n >= len(DEV_STEPS):
-                return {"state": "done", "pct": 100, "step": "Système à jour", "version": "0.9.0", "packages": 12}
+                return {"state": "done", "pct": 100, "step": N_("Système à jour"), "version": "0.9.0", "packages": 12}
             return {"state": "running", "pct": 5 + n * 20, "step": DEV_STEPS[n]}
         try:
             st = json.loads(STATE.read_text("utf-8"))
@@ -52,7 +53,7 @@ class Updater:
         if st.get("state") == "running" and await self._gone():
             st = json.loads(STATE.read_text("utf-8"))
             if st.get("state") == "running":
-                st.update(state="error", step="La mise à jour s'est interrompue")
+                st.update(state="error", step=N_("La mise à jour s'est interrompue"))
         return st
 
     async def _unit(self) -> str:
@@ -90,7 +91,7 @@ class Updater:
             self._dev_start = time.time()
             return {"ok": True}
         if await self._active():
-            return {"ok": True, "message": "Mise à jour déjà en cours"}
+            return {"ok": True, "message": N_("Mise à jour déjà en cours")}
         if full:
             ASK_FULL.touch()
         else:
@@ -98,7 +99,7 @@ class Updater:
         since = time.time()
         code, out = await run("sudo", "-n", TOOL, "--apply", timeout=20)
         if code:
-            return {"ok": False, "message": "La mise à jour n'a pas pu démarrer"}
+            return {"ok": False, "message": N_("La mise à jour n'a pas pu démarrer")}
         # le résultat d'une mise à jour précédente ne doit pas passer pour celui-ci
         for _ in range(40):
             try:

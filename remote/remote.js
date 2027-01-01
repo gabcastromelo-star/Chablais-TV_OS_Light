@@ -1,14 +1,15 @@
 // Télécommande Chablais OS pour téléphone : navigation, médias, volume, texte,
 // lancement d'apps, alimentation, personnalisation synchronisée avec la TV.
 import { icon } from '/js/core/icons.js';
+import { t, tx, rich, esc, chosen } from '/js/core/i18n.js';
 
 const $ = (s) => document.querySelector(s);
 let ws, cfg = null, shell = {}, retry = 0, vol = null;
 
 const ALL_APPS = [
   ['youtube', 'YouTube', 'play', 'linear-gradient(140deg,#ff7a6b,#c92a2a)'], ['tv', 'TV', 'tv', 'linear-gradient(140deg,#6fdca0,#16804a)'],
-  ['radio', 'Radio', 'radio', 'linear-gradient(140deg,#ff9f6b,#e04a2e)'], ['music', 'Musique', 'music', 'linear-gradient(140deg,#ffb070,#e2601a)'],
-  ['photos', 'Photos', 'image', 'linear-gradient(140deg,#ffd36e,#f2852a)'], ['weather', 'Météo', 'sun', 'linear-gradient(140deg,#8fdcff,#2f95d6)'],
+  ['radio', t('Radio'), 'radio', 'linear-gradient(140deg,#ff9f6b,#e04a2e)'], ['music', t('Musique'), 'music', 'linear-gradient(140deg,#ffb070,#e2601a)'],
+  ['photos', t('Photos'), 'image', 'linear-gradient(140deg,#ffd36e,#f2852a)'], ['weather', t('Météo'), 'sun', 'linear-gradient(140deg,#8fdcff,#2f95d6)'],
 ];
 const apps = () => (shell.apps && shell.apps.length ? shell.apps : ALL_APPS.map(([id, name, ic, tile]) => ({ id, name, icon: ic, tile })));
 
@@ -19,11 +20,13 @@ function connect() {
   ws.onclose = async () => {
     setStatus(false);
     // code changé sur la TV : on le redemande au lieu de réessayer en boucle
-    try { const st = await (await fetch('/api/pair/status')).json(); if (!st.paired) { if (!document.querySelector('.pin-screen')) askPin('Le code de la TV a changé. Saisissez le nouveau code.'); return; } } catch { /* hors ligne */ }
+    try { const st = await (await fetch('/api/pair/status')).json(); if (!st.paired) { if (!document.querySelector('.pin-screen')) askPin(t('Le code de la TV a changé. Saisissez le nouveau code.')); return; } } catch { /* hors ligne */ }
     setTimeout(connect, Math.min(6000, 400 * 2 ** retry++));
   };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
+    // langue changée sur la TV (ou son fichier enfin arrivé) : le téléphone suit
+    if (((m.type === 'hello' || m.type === 'config') && m.config.language && m.config.language !== chosen) || (m.type === 'language' && m.lang === chosen)) { location.reload(); return; }
     if (m.type === 'hello') { cfg = m.config.remote; canSuspend = m.config.suspend_button !== false; $('#device').textContent = m.config.device_name; shell = m.shell || {}; if (m.volume) vol = m.volume; render(); updateNp(); }
     if (m.type === 'remote_config') { cfg = m.config; render(); refreshEditor(); }
     if (m.type === 'config') { $('#device').textContent = m.config.device_name; canSuspend = m.config.suspend_button !== false; }
@@ -38,20 +41,20 @@ function connect() {
     // QR code de l'app Projection : ouvre directement la feuille « Projeter sur la TV »
     if (m.type === 'hello' && wantCast) { wantCast = false; openCast(); }
     if (m.type === 'hello') fetch('/api/cast/status').then((r) => r.json()).then((s) => { casting = !!(s.airplay && s.airplay.active); render(); }).catch(() => {});
-    if (m.type === 'buzz') { buzz(200); toastMsg('Signal reçu depuis la TV 👋'); }
+    if (m.type === 'buzz') { buzz(200); toastMsg(t('Signal reçu depuis la TV 👋')); }
   };
 }
 const send = (msg) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); };
-function setStatus(ok) { $('#status').innerHTML = `<span class="dot ${ok ? 'on' : ''}"></span> ${ok ? 'Connecté' : 'Reconnexion…'}`; }
+function setStatus(ok) { $('#status').innerHTML = `<span class="dot ${ok ? 'on' : ''}"></span> ${ok ? tx('Connecté') : tx('Reconnexion…')}`; }
 function buzz(ms = 12) { if (cfg?.haptics && navigator.vibrate) navigator.vibrate(ms); }
 function key(k) { buzz(); send({ type: 'key', key: k }); }
 
 function updateNp() {
   const p = shell.playing;
   $('#np').classList.toggle('hidden', !p);
-  if (p) { $('#np-title').textContent = p.title || ''; $('#np-sub').textContent = p.paused ? 'En pause' : (p.artist || shell.appName || 'Lecture'); $('#np').classList.toggle('paused', !!p.paused); }
+  if (p) { $('#np-title').textContent = p.title || ''; $('#np-sub').textContent = p.paused ? t('En pause') : (p.artist || shell.appName || t('Lecture')); $('#np').classList.toggle('paused', !!p.paused); }
 }
-function volText(v) { return !v ? '–' : v.muted ? 'Muet' : v.level; }
+function volText(v) { return !v ? '–' : v.muted ? t('Muet') : v.level; }
 function updateVol(v) { vol = v; const el = $('#vol-val'); if (el) el.textContent = volText(v); }
 
 // ------------------------------------------------------------------ rendu
@@ -72,14 +75,14 @@ function navSection() {
     // jeu en cours sur la TV : la souris ne sert à rien, on affiche les flèches
     const note = document.createElement('div');
     note.className = 'game-note';
-    note.textContent = 'Jeu en cours : flèches et OK';
+    note.textContent = t('Jeu en cours : flèches et OK');
     wrap.append(note, dpad());
   } else if (cfg.layout === 'touchpad') {
     // pavé tactile = vraie souris de la TV : glisser déplace le pointeur, toucher clique,
     // glisser à deux doigts fait défiler ; bouton OK en bas à gauche = clic
     const pad = document.createElement('div');
     pad.className = 'pad mouse';
-    pad.innerHTML = '<span>Glissez pour déplacer la souris · touchez pour cliquer · deux doigts pour défiler</span>';
+    pad.innerHTML = `<span>${tx('Glissez pour déplacer la souris · touchez pour cliquer · deux doigts pour défiler')}</span>`;
     let lx = 0, ly = 0, st = 0, moved = 0, fingers = 0, accX = 0, accY = 0, scrollAcc = 0, raf = 0;
     const flush = () => {
       raf = 0;
@@ -90,15 +93,15 @@ function navSection() {
     const accel = (d) => d * (1.6 + Math.min(Math.abs(d) / 6, 2.4));
     pad.addEventListener('touchstart', (e) => {
       if (e.target.closest('.pad-ok')) return;
-      const t = e.touches[0]; lx = t.clientX; ly = t.clientY; st = Date.now(); moved = 0;
+      const p = e.touches[0]; lx = p.clientX; ly = p.clientY; st = Date.now(); moved = 0;
       fingers = Math.max(fingers, e.touches.length);
       if (e.touches.length === 1) fingers = 1;
     }, { passive: true });
     pad.addEventListener('touchmove', (e) => {
       if (e.target.closest('.pad-ok')) return;
       e.preventDefault();
-      const t = e.touches[0], dx = t.clientX - lx, dy = t.clientY - ly;
-      lx = t.clientX; ly = t.clientY; moved += Math.abs(dx) + Math.abs(dy);
+      const p = e.touches[0], dx = p.clientX - lx, dy = p.clientY - ly;
+      lx = p.clientX; ly = p.clientY; moved += Math.abs(dx) + Math.abs(dy);
       if (e.touches.length >= 2) {
         fingers = 2; scrollAcc += dy;
         if (Math.abs(scrollAcc) > 24) { send({ type: 'mouse', scroll: scrollAcc > 0 ? -1 : 1 }); scrollAcc = 0; }
@@ -119,14 +122,14 @@ function navSection() {
       const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY; moved += Math.abs(dx) + Math.abs(dy);
       queue(accel(dx), accel(dy));
     });
-    const ok = btn('pad-ok', 'OK', () => { buzz(); send({ type: 'mouse', click: 1 }); }, 'Clic');
+    const ok = btn('pad-ok', 'OK', () => { buzz(); send({ type: 'mouse', click: 1 }); }, t('Clic'));
     pad.append(ok);
     wrap.append(pad);
   } else wrap.append(dpad());
   wrap.append(row(
-    btn('round', icon('back'), () => key('back'), 'Retour'),
-    cfg.buttons.home ? btn('round', icon('home'), () => key('home'), 'Accueil') : null,
-    btn('round', icon('search'), () => { send({ type: 'launch', app: 'youtube', args: { search: true } }); openKeyboard(); }, 'Rechercher')));
+    btn('round', icon('back'), () => key('back'), t('Retour')),
+    cfg.buttons.home ? btn('round', icon('home'), () => key('home'), t('Accueil')) : null,
+    btn('round', icon('search'), () => { send({ type: 'launch', app: 'youtube', args: { search: true } }); openKeyboard(); }, t('Rechercher'))));
   return wrap;
 }
 
@@ -135,9 +138,9 @@ function dpad() {
     d.className = 'dpad';
     for (const [dir, ic] of [['up', 'arrowUp'], ['left', 'arrowLeft'], ['right', 'arrowRight'], ['down', 'arrowDown']]) {
       const b = btn('arrow ' + dir, icon(ic), () => {}, dir);
-      let t, iv;
-      const start = (e) => { e.preventDefault(); key(dir); b.classList.add('pressed'); t = setTimeout(() => { iv = setInterval(() => key(dir), 110); }, 380); };
-      const stop = () => { clearTimeout(t); clearInterval(iv); b.classList.remove('pressed'); };
+      let timer, iv;
+      const start = (e) => { e.preventDefault(); key(dir); b.classList.add('pressed'); timer = setTimeout(() => { iv = setInterval(() => key(dir), 110); }, 380); };
+      const stop = () => { clearTimeout(timer); clearInterval(iv); b.classList.remove('pressed'); };
       b.addEventListener('touchstart', start, { passive: false });
       b.addEventListener('touchend', stop); b.addEventListener('touchcancel', stop);
       b.addEventListener('mousedown', start); b.addEventListener('mouseup', stop); b.addEventListener('mouseleave', stop);
@@ -150,19 +153,19 @@ function dpad() {
 function mediaSection() {
   if (!cfg.buttons.media) return null;
   return section('media', row(
-    btn('round', icon('prev'), () => key('prev'), 'Précédent'),
-    btn('round big accent', icon('play') + icon('pause'), () => key('playpause'), 'Lecture/pause'),
-    btn('round', icon('next'), () => key('next'), 'Suivant')));
+    btn('round', icon('prev'), () => key('prev'), t('Précédent')),
+    btn('round big accent', icon('play') + icon('pause'), () => key('playpause'), t('Lecture/pause')),
+    btn('round', icon('next'), () => key('next'), t('Suivant'))));
 }
 
 function volumeSection() {
   if (!cfg.buttons.volume) return null;
   const val = document.createElement('b'); val.id = 'vol-val'; val.textContent = volText(vol);
   return section('volume', row(
-    btn('round', icon('minus'), () => { buzz(); send({ type: 'volume', delta: -5 }); }, 'Volume moins'),
+    btn('round', icon('minus'), () => { buzz(); send({ type: 'volume', delta: -5 }); }, t('Volume moins')),
     (() => { const d = document.createElement('div'); d.className = 'vol'; d.innerHTML = icon('volume'); d.append(val); return d; })(),
-    btn('round', icon('mute'), () => { buzz(); send({ type: 'volume', toggle_mute: true }); }, 'Muet'),
-    btn('round', icon('plus'), () => { buzz(); send({ type: 'volume', delta: 5 }); }, 'Volume plus')));
+    btn('round', icon('mute'), () => { buzz(); send({ type: 'volume', toggle_mute: true }); }, t('Muet')),
+    btn('round', icon('plus'), () => { buzz(); send({ type: 'volume', delta: 5 }); }, t('Volume plus'))));
 }
 
 function appsSection() {
@@ -171,7 +174,7 @@ function appsSection() {
   const map = Object.fromEntries(apps().map((a) => [a.id, a]));
   for (const id of cfg.shortcuts || []) {
     const a = map[id]; if (!a) continue;
-    const b = btn('app', `<span class="ai" style="background:${a.tile}">${icon(a.icon)}</span><small>${a.name}</small>`, () => { buzz(); send({ type: 'launch', app: a.id }); }, a.name);
+    const b = btn('app', `<span class="ai" style="background:${a.tile}">${icon(a.icon)}</span><small>${esc(a.name)}</small>`, () => { buzz(); send({ type: 'launch', app: a.id }); }, a.name);
     grid.append(b);
   }
   return section('apps-card', grid);
@@ -179,15 +182,15 @@ function appsSection() {
 
 function keyboardSection() {
   if (!cfg.buttons.keyboard) return null;
-  return section('kbd', btn('wide', icon('keyboard') + '<span>Écrire sur la TV</span>', openKeyboard));
+  return section('kbd', btn('wide', icon('keyboard') + `<span>${tx('Écrire sur la TV')}</span>`, openKeyboard));
 }
 
 let casting = false;   // recopie AirPlay en cours sur la TV
 function castSection() {
-  const go = btn('wide', icon('tv') + '<span>Projeter sur la TV</span>', openCast);
+  const go = btn('wide', icon('tv') + `<span>${tx('Projeter sur la TV')}</span>`, openCast);
   if (!casting) return section('cast', go);
   const box = document.createElement('div'); box.className = 'cast-stack';
-  box.append(btn('wide danger', icon('close') + '<span>Arrêter la recopie sur la TV</span>', async () => {
+  box.append(btn('wide danger', icon('close') + `<span>${tx('Arrêter la recopie sur la TV')}</span>`, async () => {
     buzz();
     await fetch('/api/cast/stop', { method: 'POST' }).catch(() => null);
   }), go);
@@ -203,7 +206,7 @@ function numbersSection() {
 
 function powerSection() {
   if (!cfg.buttons.power) return null;
-  return section('power', btn('wide danger', icon('power') + '<span>Alimentation</span>', openPower));
+  return section('power', btn('wide danger', icon('power') + `<span>${tx('Alimentation')}</span>`, openPower));
 }
 
 function render() {
@@ -239,9 +242,9 @@ function closeSheet() {
 $('#scrim').addEventListener('click', closeSheet);
 
 function openKeyboard() {
-  openSheet(`<h3>Écrire sur la TV</h3><p class="muted">Le texte apparaît en direct dans le champ sélectionné.</p>
-    <input id="kb" autocomplete="off" autocapitalize="off" placeholder="Tapez ici…" enterkeyhint="send">
-    <div class="row"><button class="b wide" id="kb-bs">${icon('backspace')}<span>Effacer</span></button><button class="b wide accent" id="kb-go">${icon('check')}<span>Valider</span></button></div>`, (sh) => {
+  openSheet(`<h3>${tx('Écrire sur la TV')}</h3><p class="muted">${tx('Le texte apparaît en direct dans le champ sélectionné.')}</p>
+    <input id="kb" autocomplete="off" autocapitalize="off" placeholder="${tx('Tapez ici…')}" enterkeyhint="send">
+    <div class="row"><button class="b wide" id="kb-bs">${icon('backspace')}<span>${tx('Effacer')}</span></button><button class="b wide accent" id="kb-go">${icon('check')}<span>${tx('Valider')}</span></button></div>`, (sh) => {
     const inp = sh.querySelector('#kb');
     // tout le texte est envoyé à chaque frappe et remplace la requête de la TV (pas d'ajout à l'ancienne)
     const push = () => send({ type: 'text', text: inp.value, replace: true });
@@ -260,15 +263,15 @@ async function openCast() {
   const ap = st.airplay || {};
   const apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
   const airplay = ap.available && st.enabled
-    ? `<div class="cast-air ${apple ? 'hl' : ''}">${icon('tv')}<div><b>iPhone, iPad ou Mac : recopie de l'écran</b>
-        <small>Centre de contrôle › Recopie de l'écran › « ${ap.name || 'Chablais TV'} »</small></div></div>`
+    ? `<div class="cast-air ${apple ? 'hl' : ''}">${icon('tv')}<div><b>${tx('iPhone, iPad ou Mac : recopie de l\'écran')}</b>
+        <small>${tx('Centre de contrôle › Recopie de l\'écran › « {nom} »', { nom: ap.name || 'Chablais TV' })}</small></div></div>`
     : '';
-  openSheet(`<h3>Projeter sur la TV</h3>${airplay}
-    <label class="b wide accent cast-pick">${icon('image')}<span>Envoyer des photos ou une vidéo</span>
+  openSheet(`<h3>${tx('Projeter sur la TV')}</h3>${airplay}
+    <label class="b wide accent cast-pick">${icon('image')}<span>${tx('Envoyer des photos ou une vidéo')}</span>
       <input type="file" accept="image/*,video/*" multiple hidden></label>
     <div class="cast-prog hidden"><div class="bar"><i></i></div><small></small></div>
-    <p class="muted">Les fichiers s'affichent tout de suite et restent dans Photos › Téléphone.</p>
-    <div class="cast-link"><input type="url" placeholder="Coller un lien (YouTube, article…)" enterkeyhint="send">
+    <p class="muted">${tx('Les fichiers s\'affichent tout de suite et restent dans Photos › Téléphone.')}</p>
+    <div class="cast-link"><input type="url" placeholder="${tx('Coller un lien (YouTube, article…)')}" enterkeyhint="send">
       <button class="b round accent">${icon('external')}</button></div>`, (sh) => {
     const input = sh.querySelector('input[type=file]');
     const prog = sh.querySelector('.cast-prog'), bar = prog.querySelector('i'), txt = prog.querySelector('small');
@@ -279,15 +282,15 @@ async function openCast() {
       files.forEach((f) => fd.append('file', f, f.name));
       const xhr = new XMLHttpRequest();
       prog.classList.remove('hidden');
-      txt.textContent = files.length > 1 ? `Envoi de ${files.length} fichiers…` : 'Envoi…';
+      txt.textContent = files.length > 1 ? t('Envoi de {n} fichiers…', { n: files.length }) : t('Envoi…');
       xhr.upload.onprogress = (e) => { if (e.lengthComputable) bar.style.width = (e.loaded / e.total * 100) + '%'; };
       xhr.onload = () => {
         const ok = xhr.status === 200;
         buzz(ok ? 40 : 200);
-        toastMsg(ok ? 'Affiché sur la TV' : 'Fichier non reconnu');
+        toastMsg(ok ? t('Affiché sur la TV') : t('Fichier non reconnu'));
         if (ok) closeSheet(); else prog.classList.add('hidden');
       };
-      xhr.onerror = () => { toastMsg('Envoi interrompu'); prog.classList.add('hidden'); };
+      xhr.onerror = () => { toastMsg(t('Envoi interrompu')); prog.classList.add('hidden'); };
       xhr.open('POST', '/api/cast/upload');
       xhr.send(fd);
     };
@@ -296,7 +299,7 @@ async function openCast() {
       const url = link.value.trim();
       if (!url) return;
       const r = await fetch('/api/cast/link', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) }).catch(() => null);
-      buzz(40); toastMsg(r && r.ok ? 'Ouvert sur la TV' : 'Lien invalide');
+      buzz(40); toastMsg(r && r.ok ? t('Ouvert sur la TV') : t('Lien invalide'));
       if (r && r.ok) closeSheet();
     };
     sh.querySelector('.cast-link button').onclick = sendLink;
@@ -306,41 +309,41 @@ async function openCast() {
 
 let canSuspend = true;             // réglage « Bouton Mise en veille » de la TV
 function openPower() {
-  openSheet(`<h3>Alimentation</h3><div class="pgrid">
-    <button class="b tile" data-a="restart_shell">${icon('refresh')}<span>Relancer l'interface</span></button>
-    ${canSuspend ? `<button class="b tile" data-a="suspend">${icon('moon')}<span>Mise en veille</span></button>` : ''}
-    <button class="b tile warn" data-a="reboot">${icon('restart')}<span>Redémarrer</span></button>
-    <button class="b tile warn" data-a="poweroff">${icon('power')}<span>Éteindre</span></button></div>`, (sh) => {
+  openSheet(`<h3>${tx('Alimentation')}</h3><div class="pgrid">
+    <button class="b tile" data-a="restart_shell">${icon('refresh')}<span>${tx('Relancer l\'interface')}</span></button>
+    ${canSuspend ? `<button class="b tile" data-a="suspend">${icon('moon')}<span>${tx('Mise en veille')}</span></button>` : ''}
+    <button class="b tile warn" data-a="reboot">${icon('restart')}<span>${tx('Redémarrer')}</span></button>
+    <button class="b tile warn" data-a="poweroff">${icon('power')}<span>${tx('Éteindre')}</span></button></div>`, (sh) => {
     sh.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => {
       const a = b.dataset.a;
-      if ((a === 'poweroff' || a === 'reboot') && !confirm(a === 'poweroff' ? 'Éteindre la TV ?' : 'Redémarrer la TV ?')) return;
-      send({ type: 'power', action: a }); buzz(40); closeSheet(); toastMsg('Commande envoyée');
+      if ((a === 'poweroff' || a === 'reboot') && !confirm(a === 'poweroff' ? t('Éteindre la TV ?') : t('Redémarrer la TV ?'))) return;
+      send({ type: 'power', action: a }); buzz(40); closeSheet(); toastMsg(t('Commande envoyée'));
     });
   });
 }
 
 const SW = ['#2fb36b', '#ff8a3d', '#1d9152', '#3fb6a8', '#6a78e8', '#e04a2e', '#9a6bf0', '#18261e'];
-const BTN = [['home', 'Bouton Accueil'], ['volume', 'Volume'], ['media', 'Lecture / pistes'], ['keyboard', 'Clavier texte'], ['apps', 'Raccourcis d\'apps'], ['power', 'Alimentation'], ['numbers', 'Pavé numérique']];
-const SECTION_NAMES = { nav: 'Navigation', media: 'Médias', volume: 'Volume', apps: 'Applications', keyboard: 'Clavier' };
+const BTN = [['home', t('Bouton Accueil')], ['volume', t('Volume')], ['media', t('Lecture / pistes')], ['keyboard', t('Clavier texte')], ['apps', t('Raccourcis d\'apps')], ['power', t('Alimentation')], ['numbers', t('Pavé numérique')]];
+const SECTION_NAMES = { nav: t('Navigation'), media: t('Médias'), volume: t('Volume'), apps: t('Applications'), keyboard: t('Clavier') };
 
 function update(patch) { cfg = { ...cfg, ...patch }; send({ type: 'remote_config', config: patch }); render(); }
 
 function openEditor() {
   const tog = (on) => `<span class="tg ${on ? 'on' : ''}"></span>`;
   const order = [...new Set([...(cfg.order || []), 'nav', 'media', 'volume', 'apps', 'keyboard'])];
-  openSheet(`<h3>Personnaliser</h3><p class="muted">Synchronisé avec l'app « Télécommande » de la TV.</p>
-    <h4>Disposition</h4><div class="seg"><button data-l="dpad" class="${cfg.layout === 'dpad' ? 'on' : ''}">Croix</button><button data-l="touchpad" class="${cfg.layout === 'touchpad' ? 'on' : ''}">Pavé tactile</button></div>
-    <h4>Couleur principale</h4><div class="sw" data-k="accent">${SW.map((c) => `<button style="background:${c}" data-c="${c}" class="${cfg.accent === c ? 'on' : ''}"></button>`).join('')}</div>
-    <h4>Couleur secondaire</h4><div class="sw" data-k="secondary">${SW.map((c) => `<button style="background:${c}" data-c="${c}" class="${cfg.secondary === c ? 'on' : ''}"></button>`).join('')}</div>
-    <h4>Options</h4>
-    <button class="opt" data-t="theme">Thème sombre ${tog(cfg.theme === 'dark')}</button>
-    <button class="opt" data-t="haptics">Vibrations ${tog(cfg.haptics)}</button>
-    ${BTN.map(([k, l]) => `<button class="opt" data-b="${k}">${l} ${tog(cfg.buttons[k])}</button>`).join('')}
-    <h4>Ordre des blocs</h4>
-    ${order.map((id, i) => `<div class="opt ord"><span>${SECTION_NAMES[id]}</span><span><button data-up="${i}" ${i ? '' : 'disabled'}>${icon('arrowUp')}</button><button data-dn="${i}" ${i < order.length - 1 ? '' : 'disabled'}>${icon('arrowDown')}</button></span></div>`).join('')}
-    <h4>Raccourcis (6 max)</h4>
-    <div class="appsel">${apps().filter((a) => a.id !== 'remote').map((a) => `<button data-app="${a.id}" class="${(cfg.shortcuts || []).includes(a.id) ? 'on' : ''}"><span class="ai" style="background:${a.tile}">${icon(a.icon)}</span><small>${a.name}</small></button>`).join('')}</div>
-    <button class="b wide" id="done">${icon('check')}<span>Terminé</span></button>`, (sh) => {
+  openSheet(`<h3>${tx('Personnaliser')}</h3><p class="muted">${tx('Synchronisé avec l\'app « Télécommande » de la TV.')}</p>
+    <h4>${tx('Disposition')}</h4><div class="seg"><button data-l="dpad" class="${cfg.layout === 'dpad' ? 'on' : ''}">${tx('Croix')}</button><button data-l="touchpad" class="${cfg.layout === 'touchpad' ? 'on' : ''}">${tx('Pavé tactile')}</button></div>
+    <h4>${tx('Couleur principale')}</h4><div class="sw" data-k="accent">${SW.map((c) => `<button style="background:${c}" data-c="${c}" class="${cfg.accent === c ? 'on' : ''}"></button>`).join('')}</div>
+    <h4>${tx('Couleur secondaire')}</h4><div class="sw" data-k="secondary">${SW.map((c) => `<button style="background:${c}" data-c="${c}" class="${cfg.secondary === c ? 'on' : ''}"></button>`).join('')}</div>
+    <h4>${tx('Options')}</h4>
+    <button class="opt" data-t="theme">${tx('Thème sombre')} ${tog(cfg.theme === 'dark')}</button>
+    <button class="opt" data-t="haptics">${tx('Vibrations')} ${tog(cfg.haptics)}</button>
+    ${BTN.map(([k, l]) => `<button class="opt" data-b="${k}">${esc(l)} ${tog(cfg.buttons[k])}</button>`).join('')}
+    <h4>${tx('Ordre des blocs')}</h4>
+    ${order.map((id, i) => `<div class="opt ord"><span>${esc(SECTION_NAMES[id])}</span><span><button data-up="${i}" ${i ? '' : 'disabled'}>${icon('arrowUp')}</button><button data-dn="${i}" ${i < order.length - 1 ? '' : 'disabled'}>${icon('arrowDown')}</button></span></div>`).join('')}
+    <h4>${tx('Raccourcis (6 max)')}</h4>
+    <div class="appsel">${apps().filter((a) => a.id !== 'remote').map((a) => `<button data-app="${a.id}" class="${(cfg.shortcuts || []).includes(a.id) ? 'on' : ''}"><span class="ai" style="background:${a.tile}">${icon(a.icon)}</span><small>${esc(a.name)}</small></button>`).join('')}</div>
+    <button class="b wide" id="done">${icon('check')}<span>${tx('Terminé')}</span></button>`, (sh) => {
     const re = () => { const y = sh.scrollTop; openEditor(); $('#sheet').scrollTop = y; };
     sh.querySelectorAll('[data-l]').forEach((b) => b.onclick = () => { update({ layout: b.dataset.l }); re(); });
     sh.querySelectorAll('.sw button').forEach((b) => b.onclick = () => { update({ [b.parentElement.dataset.k]: b.dataset.c }); re(); });
@@ -365,8 +368,8 @@ function refreshEditor() {
 }
 $('#edit').addEventListener('click', openEditor);
 
-function toastMsg(t) {
-  const d = document.createElement('div'); d.className = 'toast'; d.textContent = t;
+function toastMsg(text) {
+  const d = document.createElement('div'); d.className = 'toast'; d.textContent = text;
   document.body.append(d); setTimeout(() => d.remove(), 2200);
 }
 
@@ -397,10 +400,11 @@ async function tryPin(pin) {
 function askPin(msg) {
   const box = document.createElement('div');
   box.className = 'pin-screen';
-  box.innerHTML = `<div class="pin-card"><div class="pin-ico">${icon('lock')}</div><h2>Code de la TV</h2>
-    <p class="muted">${msg || 'Saisissez le code à 4 chiffres affiché sur la TV, dans <b>Télécommande</b> ou <b>Projection</b>.'}</p>
+  box.innerHTML = `<div class="pin-card"><div class="pin-ico">${icon('lock')}</div><h2>${tx('Code de la TV')}</h2>
+    <p class="muted"></p>
     <div class="pin-dots"><i></i><i></i><i></i><i></i></div>
     <div class="nums pin-pad"></div></div>`;
+  box.querySelector('p').replaceChildren(...rich(msg || t('Saisissez le code à 4 chiffres affiché sur la TV, dans <b>Télécommande</b> ou <b>Projection</b>.')));
   document.body.append(box);
   let code = '';
   const dots = box.querySelectorAll('.pin-dots i');
@@ -414,7 +418,7 @@ function askPin(msg) {
     if (code.length === 4) {
       const ok = await tryPin(code);
       if (ok === true) { box.remove(); start(); return; }
-      box.querySelector('p').innerHTML = ok === 'wait' ? 'Trop d\'essais. Patientez une minute.' : 'Code incorrect, réessayez.';
+      box.querySelector('p').textContent = ok === 'wait' ? t('Trop d\'essais. Patientez une minute.') : t('Code incorrect, réessayez.');
       box.querySelector('.pin-card').classList.add('shake');
       setTimeout(() => box.querySelector('.pin-card').classList.remove('shake'), 500);
       code = ''; show();
@@ -427,4 +431,7 @@ function askPin(msg) {
     pad.append(b);
   });
 }
+document.title = t('Télécommande Chablais');
+$('#status').innerHTML = `<span class="dot"></span> ${tx('Connexion…')}`;
+$('#edit').setAttribute('aria-label', t('Personnaliser'));
 pairThenConnect();

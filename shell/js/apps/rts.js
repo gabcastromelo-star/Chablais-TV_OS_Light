@@ -8,6 +8,7 @@ import { focus } from '../core/nav.js';
 import { tabs, spinner, empty, button, openKeyboard, toast } from '../core/ui.js';
 import { mediaCard, row, skeletonRow, historyStore, fmtDate, ico } from './_broadcast.js';
 import { playRtsEmbed, openRtsSite } from '../core/rtsplayer.js';
+import { t, tr, locale } from '../core/i18n.js';
 
 const hist = historyStore('rts.history');
 
@@ -16,13 +17,13 @@ export async function playRts(m, known) {
   let r = known;
   try { r ||= await api.get('/api/rts/resolve', { urn: m.urn }); }
   catch (e) { r = { error: e.message }; }
-  if (r.error) { toast(r.error, { kind: 'warn', ico: 'info' }); return; }
+  if (r.error) { toast(tr(r.error), { kind: 'warn', ico: 'info' }); return; }
   if (!m.live) {
     hist.save({ id: m.urn, urn: m.urn, title: m.title, show: m.show, show_urn: m.show_urn, thumb: m.thumb, thumb_hq: m.thumb_hq,
       date: m.date, duration: m.duration });
   }
   if (r.embed) playRtsEmbed({ urn: m.urn, title: m.title, live: m.live || r.live, web: r.web });
-  else { toast('Cette vidéo s\'ouvre sur Play RTS', { ico: 'external' }); openRtsSite(r.web); }
+  else { toast(t('Cette vidéo s\'ouvre sur Play RTS'), { ico: 'external' }); openRtsSite(r.web); }
 }
 
 os.register({
@@ -33,10 +34,10 @@ os.register({
     const views = {};
     let tab = 'home';
     const tabBar = tabs([
-      { id: 'home', label: 'Accueil', icon: 'home' },
-      { id: 'shows', label: 'Émissions', icon: 'list' },
-      { id: 'topics', label: 'Thèmes', icon: 'grid' },
-      { id: 'search', label: 'Rechercher', icon: 'search' },
+      { id: 'home', label: t('Accueil'), icon: 'home' },
+      { id: 'shows', label: t('Émissions'), icon: 'list' },
+      { id: 'topics', label: t('Thèmes'), icon: 'grid' },
+      { id: 'search', label: t('Rechercher'), icon: 'search' },
     ], 'home', (id) => show(id));
     ctx.slot.append(tabBar);
     const container = h('div.yt-views');
@@ -49,29 +50,29 @@ os.register({
       for (const [k, v] of Object.entries(views)) v.classList.toggle('hidden', k !== id);
       if (!views[id]) { views[id] = builders[id](); container.append(views[id]); }
       else views[id].refresh?.();
-      ctx.setSub({ home: 'Radio Télévision Suisse', shows: 'Toutes les émissions', topics: 'Par thème', search: 'Recherche' }[id]);
+      ctx.setSub({ home: 'Radio Télévision Suisse', shows: t('Toutes les émissions'), topics: t('Par thème'), search: t('Recherche') }[id]);
       requestAnimationFrame(() => { const f = views[id].querySelector('.f[data-autofocus]') || views[id].querySelector('.f'); f && focus(f); });
     }
 
     const openMedia = (m) => (m.live ? playRts(m) : ctx.push(detail(m), { title: m.show || 'Play RTS' }));
-    const openShow = (s) => ctx.push(showPage(s), { title: s.title || 'Émission' });
+    const openShow = (s) => ctx.push(showPage(s), { title: s.title || t('Émission') });
     const openTopic = (t) => ctx.push(topicPage(t), { title: t.title });
 
     const builders = {
       home() {
         const el = h('div.yt-page');
         const load = async () => {
-          el.replaceChildren(skeletonRow('En direct', 4), skeletonRow('À la une'));
+          el.replaceChildren(skeletonRow(t('En direct'), 4), skeletonRow(t('À la une')));
           let d;
           try { d = await api.get('/api/rts/home'); }
-          catch (e) { el.replaceChildren(empty('wifiOff', 'Play RTS indisponible', e.message, button('Réessayer', { ico: 'refresh', onClick: load }))); return; }
+          catch (e) { el.replaceChildren(empty('wifiOff', t('Play RTS indisponible'), e.message, button(t('Réessayer'), { ico: 'refresh', onClick: load }))); return; }
           el.replaceChildren();
           const seen = hist.list();
-          if (d.live?.length) el.append(row('En direct', d.live.map((m) => mediaCard({ ...m, live: true, locked: m.site }, openMedia, { sub: (x) => x.locked ? 'S\'ouvre sur Play RTS' : 'Direct' }))));
-          if (seen.length) el.append(row('Vus récemment', seen.slice(0, 12).map((m) => mediaCard({ ...m, position: 0 }, openMedia))));
-          for (const r of d.rows) el.append(row(r.title, r.items.map((m) => mediaCard(m, openMedia))));
+          if (d.live?.length) el.append(row(t('En direct'), d.live.map((m) => mediaCard({ ...m, live: true, locked: m.site }, openMedia, { sub: (x) => x.locked ? t('S\'ouvre sur Play RTS') : t('Direct') }))));
+          if (seen.length) el.append(row(t('Vus récemment'), seen.slice(0, 12).map((m) => mediaCard({ ...m, position: 0 }, openMedia))));
+          for (const r of d.rows) el.append(row(tr(r.title), r.items.map((m) => mediaCard(m, openMedia))));
           if (d.topics?.length) {
-            el.append(h('section.yt-row', {}, h('div.section', { text: 'Thèmes' }),
+            el.append(h('section.yt-row', {}, h('div.section', { text: t('Thèmes') }),
               h('div.row.yt-chips', { 'data-group': '' }, d.topics.map((t) => h('button.chip.f', { onclick: () => openTopic(t) }, t.title)))));
           }
           if (!ctx.depth()) { const f = el.querySelector('.f'); f && focus(f); }
@@ -83,7 +84,7 @@ os.register({
       shows() {
         const el = h('div.yt-page', {}, spinner());
         api.get('/api/rts/shows').then((list) => {
-          if (list.error) throw new Error(list.error);
+          if (list.error) throw new Error(tr(list.error));
           const letters = [...new Set(list.map((s) => (s.title[0] || '#').toUpperCase().normalize('NFD')[0]))].filter((c) => /[A-Z0-9]/.test(c));
           const grid = h('div.grid.c5.bc-shows');
           const render = (letter) => {
@@ -92,12 +93,12 @@ os.register({
               h('div.thumb', {}, imgEl(s.thumb)), h('div.body', {}, h('div.t.ellipsis', { text: s.title })))));
           };
           const chips = h('div.row.yt-chips.bc-letters', { 'data-group': '' },
-            h('button.chip.f.active', { onclick: (e) => pick(e, null) }, 'Tout'),
+            h('button.chip.f.active', { onclick: (e) => pick(e, null) }, t('Tout')),
             letters.map((l) => h('button.chip.f', { onclick: (e) => pick(e, l) }, l)));
           const pick = (e, l) => { chips.querySelectorAll('.chip').forEach((c) => c.classList.toggle('active', c === e.currentTarget)); render(l); };
           render(null);
           el.replaceChildren(chips, grid);
-        }).catch((e) => el.replaceChildren(empty('wifiOff', 'Émissions indisponibles', e.message)));
+        }).catch((e) => el.replaceChildren(empty('wifiOff', t('Émissions indisponibles'), e.message)));
         return el;
       },
 
@@ -112,16 +113,16 @@ os.register({
             api.get('/api/rts/topic', { id: t.id }).then((items) => holder.replaceWith(row(t.title, items.slice(0, 16).map((m) => mediaCard(m, openMedia)))))
               .catch(() => holder.remove());
           }
-        }).catch((e) => el.replaceChildren(empty('wifiOff', 'Thèmes indisponibles', e.message)));
+        }).catch((e) => el.replaceChildren(empty('wifiOff', t('Thèmes indisponibles'), e.message)));
         return el;
       },
 
       search() {
-        const input = h('input', { placeholder: 'Émission, sujet, personnalité…' });
+        const input = h('input', { placeholder: t('Émission, sujet, personnalité…') });
         const field = h('div.field.glass.f', { 'data-autofocus': '', onclick: () => openKeyboard(input, { label: 'Play RTS' }) }, ico('search'), input);
         const results = h('div.grid.c4.yt-grid');
         const ideas = ['19h30', 'Météo', 'Temps présent', 'Passe-moi les jumelles', 'Couleurs locales', 'Ski alpin'];
-        const chips = h('div.row.yt-chips', { 'data-group': '' }, h('span.muted', { text: 'Idées' }), ideas.map((q) => h('button.chip.f', { onclick: () => run(q) }, q)));
+        const chips = h('div.row.yt-chips', { 'data-group': '' }, h('span.muted', { text: t('Idées') }), ideas.map((q) => h('button.chip.f', { onclick: () => run(q) }, q)));
         const run = async (q) => {
           q = (q ?? input.value).trim();
           if (!q) return;
@@ -132,9 +133,9 @@ os.register({
             const list = await api.get('/api/rts/search', { q });
             results.style.display = '';
             results.replaceChildren(...list.map((m) => mediaCard(m, openMedia)));
-            if (!list.length) { results.style.display = 'block'; results.replaceChildren(empty('search', 'Aucun résultat', `Rien trouvé pour « ${q} »`)); }
+            if (!list.length) { results.style.display = 'block'; results.replaceChildren(empty('search', t('Aucun résultat'), t('Rien trouvé pour « {recherche} »', { recherche: q }))); }
             const f = results.querySelector('.f'); f && focus(f);
-          } catch (e) { results.replaceChildren(empty('wifiOff', 'Recherche impossible', e.message)); }
+          } catch (e) { results.replaceChildren(empty('wifiOff', t('Recherche impossible'), e.message)); }
         };
         input.addEventListener('submit', () => run());
         return h('div.yt-page', {}, h('div.row.yt-searchbar', { 'data-group': '' }, field), chips, results);
@@ -145,12 +146,12 @@ os.register({
     function detail(m) {
       // où la vidéo va s'ouvrir : dit avant d'appuyer
       let how = null;
-      const label = h('span', { text: 'Lire' });
+      const label = h('span', { text: t('Lire') });
       const where = h('div.muted', { style: { marginTop: '.8rem' } });
       api.get('/api/rts/resolve', { urn: m.urn }).then((r) => {
         how = r;
-        if (r.error) where.textContent = r.error;
-        else if (!r.embed) { label.textContent = 'Regarder sur Play RTS'; where.textContent = 'La RTS réserve cette vidéo à son site : elle s\'ouvre en plein écran.'; }
+        if (r.error) where.textContent = tr(r.error);
+        else if (!r.embed) { label.textContent = t('Regarder sur Play RTS'); where.textContent = t('La RTS réserve cette vidéo à son site : elle s\'ouvre en plein écran.'); }
       }).catch(() => {});
       return h('div.yt-detail', {},
         h('div.yt-hero', {},
@@ -158,10 +159,10 @@ os.register({
           h('div.yt-info', {},
             h('h2', { text: m.title }),
             h('div.yt-meta', {}, h('span.badge.red', { text: 'RTS' }), m.show ? h('span', { text: m.show }) : null,
-              m.date ? h('span', { text: fmtDate(m.date) }) : null, m.valid_to ? h('span.muted', { text: 'jusqu\'au ' + new Date(m.valid_to).toLocaleDateString('fr-FR') }) : null),
+              m.date ? h('span', { text: fmtDate(m.date) }) : null, m.valid_to ? h('span.muted', { text: t('jusqu\'au {date}', { date: new Date(m.valid_to).toLocaleDateString(locale) }) }) : null),
             h('div.row.yt-actions', { 'data-group': '' },
               h('button.btn.f.lg.primary', { 'data-autofocus': '', onclick: () => playRts(m, how) }, ico('play'), label),
-              m.show_urn ? h('button.btn.f.lg', { onclick: () => openShow({ urn: m.show_urn, title: m.show }) }, ico('list'), 'Tous les épisodes') : null),
+              m.show_urn ? h('button.btn.f.lg', { onclick: () => openShow({ urn: m.show_urn, title: m.show }) }, ico('list'), t('Tous les épisodes')) : null),
             where,
             m.description ? h('div.yt-desc.clamp3.muted', { text: m.description }) : null)));
     }
@@ -169,23 +170,23 @@ os.register({
     function showPage(s) {
       const el = h('div.yt-page', {}, spinner());
       api.get('/api/rts/show', { urn: s.urn }).then((d) => {
-        if (d.error) throw new Error(d.error);
+        if (d.error) throw new Error(tr(d.error));
         el.replaceChildren(
           h('div.bc-banner.glass', {}, d.banner ? imgEl(d.banner) : null,
             h('div.bc-banner-txt', {}, h('h2', { text: d.title }), d.description ? h('p.clamp2', { text: d.description }) : null)),
           d.items.length ? h('div.grid.c4.yt-grid', { 'data-group': '' }, d.items.map((m) => mediaCard(m, openMedia, { sub: (x) => fmtDate(x.date) })))
-            : empty('film', 'Aucun épisode disponible', 'Cette émission n\'a pas d\'épisode en ligne pour le moment.'));
+            : empty('film', t('Aucun épisode disponible'), t('Cette émission n\'a pas d\'épisode en ligne pour le moment.')));
         const f = el.querySelector('.grid .f'); f && focus(f);
-      }).catch((e) => el.replaceChildren(empty('wifiOff', 'Émission indisponible', e.message)));
+      }).catch((e) => el.replaceChildren(empty('wifiOff', t('Émission indisponible'), e.message)));
       return el;
     }
 
-    function topicPage(t) {
+    function topicPage(topic) {
       const el = h('div.yt-page', {}, spinner());
-      api.get('/api/rts/topic', { id: t.id }).then((items) => {
+      api.get('/api/rts/topic', { id: topic.id }).then((items) => {
         el.replaceChildren(h('div.grid.c4.yt-grid', { 'data-group': '' }, items.map((m) => mediaCard(m, openMedia))));
         const f = el.querySelector('.f'); f && focus(f);
-      }).catch((e) => el.replaceChildren(empty('wifiOff', 'Thème indisponible', e.message)));
+      }).catch((e) => el.replaceChildren(empty('wifiOff', t('Thème indisponible'), e.message)));
       return el;
     }
 

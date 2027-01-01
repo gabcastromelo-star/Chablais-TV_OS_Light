@@ -30,6 +30,7 @@ from .updater import Updater
 from .audio import Audio
 from .cast import AirPlay, Uploads
 from .boottime import BootTimes
+from .langues import CODES, Languages, N_
 
 log = logging.getLogger("chablais")
 ROOT = Path(__file__).resolve().parents[2]          # repository / install root
@@ -71,8 +72,15 @@ def finish_reset(data_dir: Path):
     flag = data_dir / "reinitialiser"
     if not flag.exists():
         return
+    # la langue choisie survit : sinon les textes ne seraient plus lisibles après la remise à zéro
+    try:
+        language = json.loads((data_dir / "settings.json").read_text("utf-8")).get("language")
+    except (OSError, ValueError, AttributeError):
+        language = None
     for f in RESET_FILES:
         (data_dir / f).unlink(missing_ok=True)
+    if language in CODES:
+        (data_dir / "settings.json").write_text(json.dumps({"language": language}), "utf-8")
     flag.unlink(missing_ok=True)
     log.info("TV réinitialisée")
 
@@ -98,7 +106,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         "music": [home / "Musique", home / "Music"],
         "photos": [home / "Images", home / "Pictures"],
     }
-    browse = [("Dossier personnel", home), ("Clés USB & disques", Path("/media"))]
+    browse = [(N_("Dossier personnel"), home), (N_("Clés USB & disques"), Path("/media"))]
     for kind in roots:
         roots[kind].append(Path("/media"))
 
@@ -114,6 +122,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         await hub.broadcast({"type": "browser_closed"}, role="shell")
 
     browser = ExternalBrowser(dev, on_browser_closed)
+    browser.lang = lambda: cfg.data.get("language", "fr")
     pointer = Pointer(dev)
     local_search = LocalSearch(data_dir, dev)
     boot_times = BootTimes(data_dir, dev)
@@ -189,6 +198,10 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         app_["volume_task"] = asyncio.create_task(read_volume())
         media_keys.start()
         await installer.resume()
+        # mise à jour complète : la langue du système installé, lue sur sa partition
+        if installer.auto and (old := languages.adopt(Path("/run/live/findiso/var/lib/chablais"))):
+            cfg.set("language", old)
+        app_["lang_task"] = asyncio.create_task(languages.keep_fresh(lambda: cfg.data.get("language"), http))
         if installer.auto:
             app_["maj_task"] = asyncio.create_task(installer.run_auto(lambda: system.power("reboot")))
         start_extras(180)     # sur un disque lent, rien ne doit se charger en même temps que l'accueil
@@ -216,6 +229,8 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
             app["extras_task"].cancel()
 
     async def cleanup(app_):
+        if app_.get("lang_task"):
+            app_["lang_task"].cancel()
         await app_["http"].close()
         # tout en même temps : l'extinction attend la fin de ce ménage
         await asyncio.gather(airplay.stop(), media_keys.stop(), browser.shutdown(), local_search.stop(), return_exceptions=True)
@@ -285,16 +300,16 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         now = time.time()
         recent = [t for t in attempts.get(ip, []) if now - t < 60]
         if len(recent) >= 5:
-            return J({"ok": False, "message": "Trop d'essais, patientez une minute"}, status=429)
+            return J({"ok": False, "message": N_("Trop d'essais, patientez une minute")}, status=429)
         pin = str((await body(req)).get("pin") or "").strip()
         if not secrets.compare_digest(pin, str(cfg.data.get("remote_pin"))):
             attempts[ip] = recent + [now]
-            return J({"ok": False, "message": "Code incorrect"}, status=403)
+            return J({"ok": False, "message": N_("Code incorrect")}, status=403)
         attempts.pop(ip, None)
         tok = secrets.token_urlsafe(24)
         tokens.add(tok)
         save_tokens()
-        await hub.broadcast({"type": "toast", "text": "Nouveau téléphone autorisé", "icon": "phone"}, role="shell")
+        await hub.broadcast({"type": "toast", "text": N_("Nouveau téléphone autorisé"), "icon": "phone"}, role="shell")
         resp = J({"ok": True})
         resp.set_cookie(COOKIE, tok, max_age=10 * 365 * 86400, httponly=True, samesite="Lax", path="/")
         return resp
@@ -349,6 +364,37 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     async def api_shell_ready_get(req):
         return web.Response(text=str(int(state["shell_ready"])))
 
+    # ---------------------------------------------------------------- langues
+    async def language_ready(code):
+        await hub.broadcast({"type": "language", "lang": code})
+
+    languages = Languages(data_dir, _find_dir("shell"), ROOT, dev, __version__, language_ready)
+
+    @routes.get("/api/i18n")
+    async def i18n(req):
+        return J(languages.bundle(req.query.get("lang") or cfg.data.get("language", "fr")))
+
+    @routes.post("/api/i18n/download")
+    async def i18n_download(req):
+        # l'installateur prépare la langue de la TV sans changer celle de la session en cours
+        code = (await body(req)).get("lang")
+        if code not in CODES:
+            return J({"ok": False}, status=400)
+        return J({"ok": languages.has(code) and not languages.stale(code) or await languages.download(http(), code)})
+
+    @routes.post("/api/language")
+    async def language_set(req):
+        """Changement de langue depuis les réglages : rien ne change si elle ne peut pas être obtenue."""
+        code = (await body(req)).get("lang")
+        if code not in CODES:
+            return J({"ok": False, "message": N_("Langue inconnue")}, status=400)
+        if not languages.has(code) and not await languages.download(http(), code):
+            return J({"ok": False, "message": N_("Téléchargement de la langue impossible : vérifiez la connexion à Internet")})
+        cfg.update({"language": code})
+        languages.wake.set()
+        await hub.broadcast({"type": "config", "config": cfg.data})
+        return J({"ok": True})
+
     @routes.get("/api/config")
     async def api_config(req):
         return J(cfg.data)
@@ -356,9 +402,13 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     @routes.post("/api/config")
     async def api_config_set(req):
         patch = await body(req)
+        if "language" in patch and patch["language"] not in CODES:
+            del patch["language"]
         if "remote" in patch:
             await hub.broadcast({"type": "remote_config", "config": {**cfg.data["remote"], **patch["remote"]}})
         data = cfg.update(patch)
+        if "language" in patch:
+            languages.wake.set()
         await hub.broadcast({"type": "config", "config": data})
         if "keyboard" in patch:
             await apply_keyboard()
@@ -423,7 +473,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
                 if it:
                     items.append(it)
         if not items:
-            return J({"ok": False, "message": "Aucune photo ni vidéo reconnue"}, status=400)
+            return J({"ok": False, "message": N_("Aucune photo ni vidéo reconnue")}, status=400)
         await hub.broadcast({"type": "cast_media", "items": items}, role="shell")
         return J({"ok": True, "count": len(items)})
 
@@ -432,7 +482,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         url = str((await body(req)).get("url") or "").strip()
         m = re.search(r"https?://\S+", url)
         if not m:
-            return J({"ok": False, "message": "Lien invalide"}, status=400)
+            return J({"ok": False, "message": N_("Lien invalide")}, status=400)
         await hub.broadcast({"type": "cast_link", "url": m.group(0)}, role="shell")
         return J({"ok": True})
 
@@ -454,7 +504,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         if not is_local(req):
             raise web.HTTPForbidden()
         if installer.status["state"] == "running" or (await updater.status()).get("state") == "running":
-            return J({"ok": False, "message": "Attendez la fin de l'installation ou de la mise à jour"})
+            return J({"ok": False, "message": N_("Attendez la fin de l'installation ou de la mise à jour")})
         if not dev:
             profiles = Path.home() / ".local/share/chablais"
             profiles.mkdir(parents=True, exist_ok=True)
@@ -474,10 +524,10 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         b = await body(req)
         action, t, kept = b.get("action"), sleep_test.test, False
         if not sleep_test.available():
-            return J({"ok": False, "message": "Test inutile sur cet ordinateur"})
+            return J({"ok": False, "message": N_("Test inutile sur cet ordinateur")})
         if action == "start":
             if installer.status["state"] == "running" or (await updater.status()).get("state") == "running":
-                return J({"ok": False, "message": "Attendez la fin de l'installation ou de la mise à jour"})
+                return J({"ok": False, "message": N_("Attendez la fin de l'installation ou de la mise à jour")})
             sleep_test.start()
         elif action == "sleep" and t and t["phase"] == "ready":
             await asyncio.shield(sleep_test.sleep(lambda: apply_power("suspend")))
@@ -488,7 +538,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         elif action == "stop":
             sleep_test.stop()
         else:
-            return J({**sleep_test.status(), "ok": False, "message": "Action impossible"})
+            return J({**sleep_test.status(), "ok": False, "message": N_("Action impossible")})
         return J({**sleep_test.status(), "kept": kept})
 
     @routes.get("/api/qr.svg")
@@ -604,7 +654,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         if not is_local(req):
             raise web.HTTPForbidden()
         if installer.live and not dev:
-            return J({"ok": False, "message": "Installez d'abord Chablais OS sur le disque"})
+            return J({"ok": False, "message": N_("Installez d'abord Chablais OS sur le disque")})
         return J(await updater.start(full=bool((await body(req)).get("full"))))
 
     # effets « Complets » retirés : retour au choix automatique
@@ -628,7 +678,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     @routes.get("/api/files/list")
     async def files_list(req):
         res = media.list_dir(req.query.get("path", ""))
-        return J(res) if res else J({"error": "Accès refusé"}, status=403)
+        return J(res) if res else J({"error": N_("Accès refusé")}, status=403)
 
     @routes.get("/api/files/raw")
     async def files_raw(req):
@@ -658,12 +708,12 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         async def wrapper(req):
             # rien ne part chez YouTube tant que la page de confidentialité n'est pas acceptée
             if not ytlib.get("consent"):
-                return J({"error": "Acceptez d'abord les conditions dans l'application YouTube", "consent": False}, status=403)
+                return J({"error": N_("Acceptez d'abord les conditions dans l'application YouTube"), "consent": False}, status=403)
             try:
                 return await fn(req)
             except Exception as exc:
                 log.warning("youtube error: %s", exc)
-                return J({"error": (str(exc).splitlines() or ["YouTube ne répond pas"])[0][:300]}, status=502)
+                return J({"error": (str(exc).splitlines() or [N_("YouTube ne répond pas")])[0][:300]}, status=502)
         return wrapper
 
     def yt_channels() -> list[str]:
@@ -715,7 +765,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     async def yt_channel(req):
         cid = channel_id(req.query.get("id", ""))
         if not cid:
-            return J({"error": "Il faut l'identifiant de la chaîne (il commence par UC) ou un lien youtube.com/channel/UC…"}, status=400)
+            return J({"error": N_("Il faut l'identifiant de la chaîne (il commence par UC) ou un lien youtube.com/channel/UC…")}, status=400)
         return J(await yt.channel(http(), cid))
 
     @routes.get("/api/yt/video")
@@ -768,6 +818,12 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     @routes.post("/api/install/start")
     async def inst_start(req):
         b = await body(req)
+        # langue choisie dans l'assistant : copiée avec les réglages sur le système installé
+        if b.get("language") in CODES and installer.status["state"] != "running":
+            cfg.set("language", b["language"])
+            languages.wake.set()
+        else:
+            b.pop("language", None)
         return J(await installer.start(b.get("disk", ""), b))
 
     # ------------------------------------------------------------ RTS
@@ -795,7 +851,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
 
     @routes.get("/api/geocode")
     async def geocode(req):
-        return J(await feeds.geocode(http(), req.query.get("q", "")))
+        return J(await feeds.geocode(http(), req.query.get("q", ""), cfg.data.get("language", "fr")))
 
     @routes.get("/api/radio/top")
     async def radio_top(req):
@@ -828,7 +884,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
             if not url and pid:
                 url = await feeds.podcast_lookup(http(), pid)
             if not url:
-                return J({"error": "Flux introuvable"}, status=404)
+                return J({"error": N_("Flux introuvable")}, status=404)
             return J(await feeds.podcast_feed(http(), url))
         except Exception as exc:
             return J({"error": str(exc)[:200]}, status=502)
@@ -846,7 +902,8 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
 
     @routes.get("/api/browser/search")
     async def br_search(req):
-        return J(await feeds.web_search(http(), req.query.get("q", ""), search_store.get("key", ""), local_search))
+        return J(await feeds.web_search(http(), req.query.get("q", ""), search_store.get("key", ""), local_search,
+                                        cfg.data.get("language", "fr")))
 
     @routes.post("/api/browser/prepare")
     async def br_prepare(req):
@@ -872,7 +929,7 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     @routes.get("/api/browser/read")
     async def br_read(req):
         try:
-            return J(await feeds.read_page(http(), req.query.get("url", "")))
+            return J(await feeds.read_page(http(), req.query.get("url", ""), cfg.data.get("language", "fr")))
         except Exception as exc:
             return J({"error": str(exc)[:200]}, status=502)
 
@@ -975,9 +1032,19 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
     async def remote_redirect(req):
         raise web.HTTPFound("/remote/")
 
+    async def remote_manifest(req):
+        data = json.loads((remote_dir / "manifest.webmanifest").read_text("utf-8"))
+        words = languages.bundle(cfg.data.get("language", "fr"))["dict"]
+        for key in ("name", "short_name", "description"):
+            if key in data:
+                data[key] = words.get(data[key], data[key])
+        return web.json_response(data, content_type="application/manifest+json",
+                                 dumps=lambda d: json.dumps(d, ensure_ascii=False))
+
     app.router.add_get("/", index)
     app.router.add_get("/remote", remote_redirect)
     app.router.add_get("/remote/", remote_index)
+    app.router.add_get("/remote/manifest.webmanifest", remote_manifest)
     app.router.add_static("/remote/", remote_dir)
     app.router.add_static("/", shell_dir)
 
@@ -988,9 +1055,10 @@ def create_app(dev: bool = False, port: int = 8080) -> web.Application:
         # l'interface de la TV ne s'ouvre que sur la TV : un autre appareil qui tape son adresse, même
         # relié, arrive sur la télécommande
         if not is_local(req) and (".." in p or not (
-                p.startswith(("/remote", "/api/", "/assets/")) or p in ("/ws", "/js/core/icons.js"))):
+                p.startswith(("/remote", "/api/", "/assets/")) or p in ("/ws", "/js/core/icons.js", "/js/core/i18n.js"))):
             raise web.HTTPFound("/remote/")
-        if (p.startswith(("/remote", "/api/pair", "/assets/")) or p == "/js/core/icons.js") and p != "/api/pair/reset" or paired(req):
+        if (p.startswith(("/remote", "/api/pair", "/assets/")) or p in ("/js/core/icons.js", "/js/core/i18n.js", "/api/i18n")) \
+                and p != "/api/pair/reset" or paired(req):
             return await handler(req)
         if p == "/ws":
             raise web.HTTPUnauthorized(text="code requis")

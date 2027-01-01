@@ -2,6 +2,7 @@
 // Le mouvement est calculé par pas fixes de 1/120 s : identique sur un ordinateur lent, seul l'affichage saute.
 import { h } from '../core/dom.js';
 import { sfx, tones } from '../core/sfx.js';
+import { t } from '../core/i18n.js';
 
 const W = 980, H = 560, GROUND = 440, DT = 1 / 120, X = 170;
 const FONT = 'Inter, Segoe UI, sans-serif';
@@ -18,7 +19,7 @@ function stage({ step, draw, hud, onKey, message }) {
     g.fillStyle = 'rgba(12,20,30,.55)'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#fff'; g.textAlign = 'center';
     g.font = `700 58px ${FONT}`; g.fillText(m[0], W / 2, H / 2 - 14);
-    g.font = `500 27px ${FONT}`; m.slice(1).forEach((t, i) => g.fillText(t, W / 2, H / 2 + 34 + i * 38));
+    g.font = `500 27px ${FONT}`; m.slice(1).forEach((line, i) => g.fillText(line, W / 2, H / 2 + 34 + i * 38));
   };
   const loop = (now) => {
     acc += Math.min(0.1, (now - last) / 1000); last = now;
@@ -89,7 +90,7 @@ export function bouquetin({ best, setBest }) {
     g.lineTo(W, GROUND); g.fill();
   };
   const st = stage({
-    hud: [h('span', {}, 'Mètres ', score$), h('span', {}, 'Record ', best$), h('span.muted', { text: 'OK ou ↑ sauter · ↓ se baisser' })],
+    hud: [h('span', {}, t('Mètres') + ' ', score$), h('span', {}, t('Record') + ' ', best$), h('span.muted', { text: t('OK ou ↑ sauter · ↓ se baisser') })],
     step() {
       const before = score();
       if (goatStep(s)) {
@@ -125,7 +126,7 @@ export function bouquetin({ best, setBest }) {
       drawGoat(g, s);
       score$.textContent = score(); best$.textContent = best('bouquetin') || '—';
     },
-    message: () => (over ? [record ? 'Nouveau record !' : 'Aïe !', `${score()} mètres`, 'OK pour rejouer'] : started ? ['Pause', 'OK pour reprendre'] : ['Bouquetin', 'Sautez les rochers et les sapins, évitez les aigles', 'OK pour commencer']),
+    message: () => (over ? [record ? t('Nouveau record !') : t('Aïe !'), t('{n} mètres', { n: score() }), t('OK pour rejouer')] : started ? [t('Pause'), t('OK pour reprendre')] : [t('Bouquetin'), t('Sautez les rochers et les sapins, évitez les aigles'), t('OK pour commencer')]),
     onKey: (a) => key(a),
   });
   function key(a) {
@@ -147,9 +148,9 @@ export function bouquetin({ best, setBest }) {
 // Un caractère par temps de la musique : . rien · c cristal · C grand cristal · o trou · m marche
 // (plusieurs m = une longue plateforme) · M plateforme avec un cristal dessus
 export const LEVELS = [
-  { name: 'Lac', bpm: 112, sky: ['#14324a', '#2b6f7f'], c: '#7fe3d0', map: '....c...c...c.c...o...c...mm..c...mmm...c.c...o...o...mm..mm...c.C...c...mmMmm...c.c.c...o.c...mm....' },
-  { name: 'Forêt', bpm: 124, sky: ['#1b2a1f', '#3f6b45'], c: '#ffd166', map: '...c..c.c..o..c.c..mm.c..mmMm..c.o.c..C..c..mmm.c.c..o.o..mmMmMmm..c.C.c..o.c..mm..mm..c.c.c..o.C.c..mmMm..c.o.c....' },
-  { name: 'Glacier', bpm: 138, sky: ['#241a45', '#6b4aa0'], c: '#ff8fb8', map: '...c.c.o.c..mmMm.c.C.c.o.o.c..mmMmMm..c.c.c.o.C..mm.c.mm.c.o.c.C.c..mmMmMmMm..o.c.o.c.C.c.c..mm.o.mm.c.o.C.c.c..mmMmm.c.o.c....' },
+  { name: t('Lac'), bpm: 112, sky: ['#14324a', '#2b6f7f'], c: '#7fe3d0', map: '....c...c...c.c...o...c...mm..c...mmm...c.c...o...o...mm..mm...c.C...c...mmMmm...c.c.c...o.c...mm....' },
+  { name: t('Forêt'), bpm: 124, sky: ['#1b2a1f', '#3f6b45'], c: '#ffd166', map: '...c..c.c..o..c.c..mm.c..mmMm..c.o.c..C..c..mmm.c.c..o.o..mmMmMmm..c.C.c..o.c..mm..mm..c.c.c..o.C.c..mmMm..c.o.c....' },
+  { name: t('Glacier'), bpm: 138, sky: ['#241a45', '#6b4aa0'], c: '#ff8fb8', map: '...c.c.o.c..mmMm.c.C.c.o.o.c..mmMmMm..c.c.c.o.C..mm.c.mm.c.o.c.C.c..mmMmMmMm..o.c.o.c.C.c.c..mm.o.mm.c.o.C.c.c..mmMmm.c.o.c....' },
 ];
 const SP = 370, R = 20, STEP_H = 46;
 const beatPx = (lv) => (SP * 60) / lv.bpm;
@@ -204,7 +205,7 @@ export function etincelle({ best, setBest }) {
   const lvl$ = h('b'), pct$ = h('b'), best$ = h('b'), try$ = h('b');
   const load = (i) => { n = (i + LEVELS.length) % LEVELS.length; s = sparkNew(LEVELS[n]); started = false; tries = 1; st.paint(); };
   const st = stage({
-    hud: [h('span', {}, 'Parcours ', lvl$), h('span', {}, 'Avancée ', pct$), h('span', {}, 'Record ', best$), h('span', {}, 'Essai ', try$), h('span.muted', { text: 'OK ou ↑ sauter' })],
+    hud: [h('span', {}, t('Parcours') + ' ', lvl$), h('span', {}, t('Avancée') + ' ', pct$), h('span', {}, t('Record') + ' ', best$), h('span', {}, t('Essai') + ' ', try$), h('span.muted', { text: t('OK ou ↑ sauter') })],
     step() {
       const go = sparkStep(s), b = Math.floor(s.x / beatPx(s.lv));
       if (b !== beat) { beat = b; if (go) playBeat(b, s.lv.bpm); }
@@ -247,9 +248,9 @@ export function etincelle({ best, setBest }) {
       g.fillStyle = lv.c; g.fillRect(190, 24, (W - 380) * Math.min(1, s.x / map.len), 8);
       lvl$.textContent = `${n + 1}/${LEVELS.length} ${lv.name}`; pct$.textContent = pct() + ' %'; best$.textContent = rec(n) + ' %'; try$.textContent = tries;
     },
-    message: () => (s.won ? ['Parcours réussi !', n + 1 < LEVELS.length ? 'OK pour le suivant' : 'Bravo, les trois parcours sont finis', '← → changer de parcours']
-      : s.dead ? [`${pct()} %`, record ? 'Nouveau record ! OK pour réessayer' : 'OK pour réessayer', '← → changer de parcours']
-        : started ? ['Pause', 'OK pour reprendre'] : [LEVELS[n].name, 'Sautez en rythme : OK pour commencer', '← → changer de parcours']),
+    message: () => (s.won ? [t('Parcours réussi !'), n + 1 < LEVELS.length ? t('OK pour le suivant') : t('Bravo, les trois parcours sont finis'), t('← → changer de parcours')]
+      : s.dead ? [`${pct()} %`, record ? t('Nouveau record ! OK pour réessayer') : t('OK pour réessayer'), t('← → changer de parcours')]
+        : started ? [t('Pause'), t('OK pour reprendre')] : [LEVELS[n].name, t('Sautez en rythme : OK pour commencer'), t('← → changer de parcours')]),
     onKey: (a) => key(a),
   });
   function key(a) {

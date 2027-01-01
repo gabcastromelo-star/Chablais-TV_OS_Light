@@ -1,4 +1,5 @@
 // Accès au serveur embarqué : REST + WebSocket temps réel avec reconnexion.
+import { t, tr } from './i18n.js';
 const listeners = new Map();
 
 export const bus = {
@@ -22,7 +23,7 @@ async function request(method, url, body) {
   });
   let data = null;
   try { data = await res.json(); } catch { /* vide */ }
-  if (!res.ok) throw new Error((data && data.error) || `Erreur ${res.status}`);
+  if (!res.ok) throw new Error(data && data.error ? tr(data.error) : t('Erreur {code}', { code: res.status }));
   return data;
 }
 

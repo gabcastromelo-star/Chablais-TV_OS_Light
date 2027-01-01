@@ -3,6 +3,7 @@ import { h, $ } from './dom.js';
 import { icon } from './icons.js';
 import { pushLayer, popLayer, focus, focused } from './nav.js';
 import { bus, api } from './api.js';
+import { t } from './i18n.js';
 
 const overlays = () => $('#overlays');
 
@@ -71,7 +72,7 @@ export function modal(content, { wide = false, onClose, cls = '' } = {}) {
   return { close, box, layer };
 }
 
-export function confirm(title, text, { ok = 'Confirmer', cancel = 'Annuler', danger = false } = {}) {
+export function confirm(title, text, { ok = t('Confirmer'), cancel = t('Annuler'), danger = false } = {}) {
   return new Promise((resolve) => {
     let m;
     const content = h('div', {}, h('h2', { text: title }), text ? h('p', { text }) : null,
@@ -110,17 +111,17 @@ const ROWS = {
 // (seule, avec Maj, avec Alt Gr, avec les deux), car « Dead » ne dit pas de quel accent il s'agit.
 const CH = { Minus: '  ´', Equal: '^`~', BracketRight: '¨', Semicolon: '  ´' };
 export const KEYBOARDS = {
-  'ch-fr-mac': ['Suisse romand (Mac)', 'qwertz', { Equal: '^`´', BracketRight: '¨', KeyN: '  ~' }],
-  'ch-fr': ['Suisse romand (PC)', 'qwertz', CH],
-  'ch-de': ['Suisse allemand', 'qwertz', CH],
-  'fr-mac': ['Français AZERTY (Mac)', 'azerty', { BracketLeft: '^¨', Backslash: '`', KeyN: '  ~', Digit1: '   ´' }],
-  fr: ['Français AZERTY (PC)', 'azerty', { BracketLeft: '^¨¨', Quote: '  ^', Backslash: '  `', KeyM: '  ´' }],
-  de: ['Allemand', 'qwertz', { Equal: '´`', BracketLeft: '  ¨', Quote: '  ^', Backquote: '^' }],
-  pt: ['Portugais', 'qwerty', { BracketLeft: '  ¨', BracketRight: '´`~', Semicolon: '  ´', Quote: '  ^', Backslash: '~^`' }],
-  es: ['Espagnol', 'qwerty', { BracketLeft: '`^', Semicolon: '  ~', Quote: '´¨' }],
-  it: ['Italien', 'qwerty', { Digit3: '   ~', Equal: '   ^', Backslash: '  `', Comma: '  ´', Period: '   ¨' }],
-  gb: ['Anglais (Royaume-Uni)', 'qwerty', { BracketLeft: '  ¨', BracketRight: '  ~', Semicolon: '  ´', Quote: '  ^', Backslash: '  `' }],
-  us: ['Anglais (États-Unis)', 'qwerty', {}],
+  'ch-fr-mac': [t('Suisse romand (Mac)'), 'qwertz', { Equal: '^`´', BracketRight: '¨', KeyN: '  ~' }],
+  'ch-fr': [t('Suisse romand (PC)'), 'qwertz', CH],
+  'ch-de': [t('Suisse allemand'), 'qwertz', CH],
+  'fr-mac': [t('Français AZERTY (Mac)'), 'azerty', { BracketLeft: '^¨', Backslash: '`', KeyN: '  ~', Digit1: '   ´' }],
+  fr: [t('Français AZERTY (PC)'), 'azerty', { BracketLeft: '^¨¨', Quote: '  ^', Backslash: '  `', KeyM: '  ´' }],
+  de: [t('Allemand'), 'qwertz', { Equal: '´`', BracketLeft: '  ¨', Quote: '  ^', Backquote: '^' }],
+  pt: [t('Portugais'), 'qwerty', { BracketLeft: '  ¨', BracketRight: '´`~', Semicolon: '  ´', Quote: '  ^', Backslash: '~^`' }],
+  es: [t('Espagnol'), 'qwerty', { BracketLeft: '`^', Semicolon: '  ~', Quote: '´¨' }],
+  it: [t('Italien'), 'qwerty', { Digit3: '   ~', Equal: '   ^', Backslash: '  `', Comma: '  ´', Period: '   ¨' }],
+  gb: [t('Anglais (Royaume-Uni)'), 'qwerty', { BracketLeft: '  ¨', BracketRight: '  ~', Semicolon: '  ´', Quote: '  ^', Backslash: '  `' }],
+  us: [t('Anglais (États-Unis)'), 'qwerty', {}],
 };
 let kbd = {};
 export const setKeyboard = (k) => { kbd = k || {}; };
@@ -160,7 +161,7 @@ export function openKeyboard(input, { label, onSubmit, suggest } = {}) {
       h('button.key.f.mod.w2', { onclick: () => { upper = 1 - upper; build(); } , html: icon('shift') }),
       h('button.key.f.w4', { onclick: () => setVal(input.value + ' '), html: icon('space') }),
       h('button.key.f.mod.w2', { onclick: () => setVal(input.value.slice(0, -1)), html: icon('backspace') }),
-      h('button.key.f.mod.w2', { onclick: () => setVal(''), text: 'Effacer' }),
+      h('button.key.f.mod.w2', { onclick: () => setVal(''), text: t('Effacer') }),
       h('button.key.f.go.w2', { onclick: () => submit(), html: icon('check') }),
     );
   };
@@ -237,7 +238,7 @@ bus.on('osk:open', (input) => openKeyboard(input, { label: input.dataset.label |
 // ------------------------------------------------------------------ OSD volume
 let osdTimer;
 export function showVolume(vol) {
-  if ($('.player.yt:not(.failed)')) { bus.emit('player:note', vol.muted ? 'Son coupé' : `Volume ${vol.level}`); return; }
+  if ($('.player.yt:not(.failed)')) { bus.emit('player:note', vol.muted ? t('Son coupé') : t('Volume {niveau}', { niveau: vol.level })); return; }
   let el = $('.osd-volume');
   if (!el) {
     el = h('div.osd-volume.glass.glass-strong', {}, h('div.ico'), h('div.track', {}, h('i')), h('div.v'));
@@ -245,7 +246,7 @@ export function showVolume(vol) {
   }
   el.querySelector('.ico').innerHTML = icon(vol.muted || vol.level === 0 ? 'mute' : vol.level < 45 ? 'volumeLow' : 'volume');
   el.querySelector('.track i').style.height = (vol.muted ? 0 : vol.level) + '%';
-  el.querySelector('.v').textContent = vol.muted ? 'Muet' : vol.level;
+  el.querySelector('.v').textContent = vol.muted ? t('Muet') : vol.level;
   el.classList.add('show');
   clearTimeout(osdTimer);
   osdTimer = setTimeout(() => el.classList.remove('show'), 1800);
@@ -261,17 +262,17 @@ export function powerMenu() {
   const act = async (action, label) => {
     m.close();
     const r = await api.post('/api/system/power', { action });
-    toast(r.simulated ? `${label} (simulation en mode dev)` : label, { ico: 'power' });
+    toast(r.simulated ? t('{action} (simulation en mode dev)', { action: label }) : label, { ico: 'power' });
   };
   const btn = (ico, label, action, off) => h('button.pbtn.f' + (off ? '.off' : ''), { onclick: () => act(action, label) },
     h('div.pi', { html: icon(ico) }), h('span', { text: label }));
   m = modal(h('div', {},
-    h('h2', { text: 'Alimentation' }), h('p', { text: 'Que voulez-vous faire ?' }),
+    h('h2', { text: t('Alimentation') }), h('p', { text: t('Que voulez-vous faire ?') }),
     h('div.power-grid' + (suspend ? '.five' : ''), { 'data-group': '' },
-      btn('tv', 'Éteindre l\'écran', 'screen_off'),
-      suspend ? btn('moon', 'Mise en veille', 'suspend') : null,
-      btn('refresh', 'Relancer l\'interface', 'restart_shell'),
-      btn('restart', 'Redémarrer', 'reboot', true),
-      btn('power', 'Éteindre', 'poweroff', true))), { wide: true, onClose: () => { powerOpen = null; } });
+      btn('tv', t('Éteindre l\'écran'), 'screen_off'),
+      suspend ? btn('moon', t('Mise en veille'), 'suspend') : null,
+      btn('refresh', t('Relancer l\'interface'), 'restart_shell'),
+      btn('restart', t('Redémarrer'), 'reboot', true),
+      btn('power', t('Éteindre'), 'poweroff', true))), { wide: true, onClose: () => { powerOpen = null; } });
   powerOpen = m;
 }

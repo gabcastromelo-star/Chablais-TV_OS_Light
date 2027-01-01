@@ -9,29 +9,30 @@ import { api, bus, send } from './api.js';
 import { choose } from './ui.js';
 import { os } from './os.js';
 import { claimPlayer, releasePlayer } from './player.js';
+import { t, tr, lang, locale } from './i18n.js';
 
 let apiReady = null;
 function loadApi() {
   apiReady ||= new Promise((ok, ko) => {
-    const lost = () => { apiReady = null; s.remove(); ko(new Error('YouTube ne répond pas. Vérifiez la connexion Internet.')); };
+    const lost = () => { apiReady = null; s.remove(); ko(new Error(t('YouTube ne répond pas. Vérifiez la connexion Internet.'))); };
     const s = h('script', { src: 'https://www.youtube.com/iframe_api' });
-    const t = setTimeout(lost, 15000);
-    s.addEventListener('error', () => { clearTimeout(t); lost(); });
-    window.onYouTubeIframeAPIReady = () => { clearTimeout(t); ok(window.YT); };
+    const timer = setTimeout(lost, 15000);
+    s.addEventListener('error', () => { clearTimeout(timer); lost(); });
+    window.onYouTubeIframeAPIReady = () => { clearTimeout(timer); ok(window.YT); };
     document.head.append(s);
   });
   return apiReady;
 }
 
 const ERRORS = {
-  2: 'L\'adresse de cette vidéo n\'est pas valable.',
-  5: 'Le lecteur de YouTube n\'a pas pu lire cette vidéo.',
-  100: 'Cette vidéo a été supprimée ou rendue privée.',
-  101: 'Cette vidéo n\'est pas lisible ici : son auteur la réserve au site de YouTube, ou elle n\'existe plus.',
+  2: t('L\'adresse de cette vidéo n\'est pas valable.'),
+  5: t('Le lecteur de YouTube n\'a pas pu lire cette vidéo.'),
+  100: t('Cette vidéo a été supprimée ou rendue privée.'),
+  101: t('Cette vidéo n\'est pas lisible ici : son auteur la réserve au site de YouTube, ou elle n\'existe plus.'),
 };
 ERRORS[150] = ERRORS[101];
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
-const fmtSpeed = (r) => String(r).replace('.', ',') + '×';
+const fmtSpeed = (r) => r.toLocaleString(locale) + '×';
 const LANGS = ['fr', 'en', 'de', 'it', 'es', 'pt'];
 
 /**
@@ -41,21 +42,21 @@ const LANGS = ['fr', 'en', 'de', 'it', 'es', 'pt'];
 export function playEmbed(opts) {
   const lbl = (ico, text) => [h('span', { html: icon(ico), style: { display: 'contents' } }), h('span.lbl', { text })];
   const title = h('div.ttl', { text: opts.title || '' });
-  const subBtn = h('button.btn.f.hidden', { onclick: () => pickSub() }, lbl('subtitles', 'Sous-titres'));
-  const speedBtn = h('button.btn.f', { onclick: () => pickSpeed() }, h('span.lbl', { text: 'Vitesse 1×' }));
-  const closeBtn = h('button.btn.f', { onclick: () => close(), 'data-autofocus': '' }, lbl('close', 'Fermer'));
-  const relBtn = opts.related && !opts.vertical ? h('button.btn.f', { onclick: () => showRelated() }, lbl('list', 'De la même chaîne')) : null;
+  const subBtn = h('button.btn.f.hidden', { onclick: () => pickSub() }, lbl('subtitles', t('Sous-titres')));
+  const speedBtn = h('button.btn.f', { onclick: () => pickSpeed() }, h('span.lbl', { text: t('Vitesse {vitesse}', { vitesse: '1×' }) }));
+  const closeBtn = h('button.btn.f', { onclick: () => close(), 'data-autofocus': '' }, lbl('close', t('Fermer')));
+  const relBtn = opts.related && !opts.vertical ? h('button.btn.f', { onclick: () => showRelated() }, lbl('list', t('De la même chaîne'))) : null;
   const rel = h('div.yt-rel.hscroll.hidden', { 'data-group': '' });
   const note = h('div.yt-note');
   const tools = h('div.yt-tools', { 'data-group': '' }, closeBtn, title, note, relBtn, subBtn, speedBtn,
-    opts.next ? h('button.btn.f', { onclick: () => go(opts.next) }, lbl('next', 'Suivant')) : null);
-  const vars = { enablejsapi: 1, autoplay: 1, controls: 1, disablekb: 1, fs: 0, rel: 0, playsinline: 1, hl: 'fr', origin: location.origin,
+    opts.next ? h('button.btn.f', { onclick: () => go(opts.next) }, lbl('next', t('Suivant'))) : null);
+  const vars = { enablejsapi: 1, autoplay: 1, controls: 1, disablekb: 1, fs: 0, rel: 0, playsinline: 1, hl: lang === 'zh' ? 'zh-CN' : lang === 'pt' ? 'pt-PT' : lang, origin: location.origin,
     start: Math.round(opts.start || 0), ...(LANGS.includes(os.config.subtitles?.auto) ? { cc_load_policy: 1, cc_lang_pref: os.config.subtitles.auto } : {}) };
   // sandbox sans « allow-popups » ni « allow-top-navigation » : un clic sur le logo, le titre ou une annonce
   // n'ouvre rien, sinon on sortirait de la TV sans moyen simple d'y revenir
   const mount = h('iframe', { src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(opts.id)}?${new URLSearchParams(vars)}`,
     sandbox: 'allow-scripts allow-same-origin allow-presentation', allow: 'autoplay; encrypted-media; picture-in-picture',
-    referrerpolicy: 'strict-origin-when-cross-origin', title: 'Lecteur YouTube' });
+    referrerpolicy: 'strict-origin-when-cross-origin', title: t('Lecteur YouTube') });
   const box = h('div.yt-box', {}, mount);
   const stage = h('div.yt-stage', {}, box);
   const root = h('div.player.yt.idle', {}, tools, rel, stage);
@@ -94,7 +95,7 @@ export function playEmbed(opts) {
     wake();
     const cards = await opts.related((fn) => go(fn)).catch(() => []);
     if (closed || rel.classList.contains('hidden')) return;
-    rel.replaceChildren(...(cards.length ? cards : [h('div', { text: 'Aucune vidéo proposée pour le moment.' })]));
+    rel.replaceChildren(...(cards.length ? cards : [h('div', { text: t('Aucune vidéo proposée pour le moment.') })]));
     if (cards.length) focus(cards[0]);
   }
   // volume et messages : dans la barre, jamais sur la vidéo
@@ -124,12 +125,12 @@ export function playEmbed(opts) {
 
   async function pickSpeed() {
     if (!ready) return;
-    const v = await choose('Vitesse de lecture', SPEEDS.map((r) => ({ value: r, label: r === 1 ? 'Normale (1×)' : fmtSpeed(r) })), { current: yt.getPlaybackRate() });
+    const v = await choose(t('Vitesse de lecture'), SPEEDS.map((r) => ({ value: r, label: r === 1 ? t('Normale (1×)') : fmtSpeed(r) })), { current: yt.getPlaybackRate() });
     if (closed) return;
     focus(speedBtn);
     if (v == null) return;
     yt.setPlaybackRate(v);
-    speedBtn.querySelector('.lbl').textContent = 'Vitesse ' + fmtSpeed(v);
+    speedBtn.querySelector('.lbl').textContent = t('Vitesse {vitesse}', { vitesse: fmtSpeed(v) });
   }
   const subTracks = () => {
     let list = [];
@@ -137,7 +138,7 @@ export function playEmbed(opts) {
     const rank = (t) => { const i = LANGS.indexOf(t.languageCode.split('-')[0]); return i < 0 ? 99 : i; };
     return [...list].sort((a, b) => rank(a) - rank(b));
   };
-  const subLabel = (t) => { subBtn.querySelector('.lbl').textContent = t ? `Sous-titres · ${t.languageCode.split('-')[0]}` : 'Sous-titres'; };
+  const subLabel = (s) => { subBtn.querySelector('.lbl').textContent = s ? `${t('Sous-titres')} · ${s.languageCode.split('-')[0]}` : t('Sous-titres'); };
   function syncSubs() {
     const list = subTracks();
     subBtn.classList.toggle('hidden', !list.length);
@@ -163,8 +164,8 @@ export function playEmbed(opts) {
   async function pickSub() {
     const list = subTracks();
     if (!list.length) return;
-    const v = await choose('Sous-titres', [{ value: -1, label: 'Désactivés', icon: 'close' },
-      ...list.map((t, i) => ({ value: i, label: t.displayName || t.languageName || t.languageCode, icon: 'subtitles' }))], { current: sub });
+    const v = await choose(t('Sous-titres'), [{ value: -1, label: t('Désactivés'), icon: 'close' },
+      ...list.map((s, i) => ({ value: i, label: s.displayName || s.languageName || s.languageCode, icon: 'subtitles' }))], { current: sub });
     if (closed) return;
     focus(subBtn);
     if (v == null) return;
@@ -187,12 +188,12 @@ export function playEmbed(opts) {
         close();
         const r = await api.post('/api/browser/open', { url }).catch(() => ({}));
         if (!r.ok) window.open(url, '_blank');
-      } }, lbl('external', 'Ouvrir sur YouTube')) : null,
-      opts.next ? h('button.btn.f', { onclick: () => go(opts.next) }, lbl('next', 'Suivant')) : null,
-      h('button.btn.f', { onclick: () => close() }, 'Fermer'));
+      } }, lbl('external', t('Ouvrir sur YouTube'))) : null,
+      opts.next ? h('button.btn.f', { onclick: () => go(opts.next) }, lbl('next', t('Suivant'))) : null,
+      h('button.btn.f', { onclick: () => close() }, t('Fermer')));
     stage.replaceChildren(h('div.err', {}, h('div.box.glass.glass-strong', {},
-      h('div', { style: { fontWeight: 700, fontSize: '1.5rem', marginBottom: '.5rem' }, text: 'Lecture impossible' }),
-      h('div', { text: reason }), row)));
+      h('div', { style: { fontWeight: 700, fontSize: '1.5rem', marginBottom: '.5rem' }, text: t('Lecture impossible') }),
+      h('div', { text: tr(reason) }), row)));
     requestAnimationFrame(() => focus(row.querySelector('.btn')));
   }
 
@@ -244,7 +245,7 @@ export function playEmbed(opts) {
 
   loadApi().then((YT) => {
     if (closed) return;
-    waitT = setTimeout(() => fail('YouTube ne répond pas. Vérifiez la connexion Internet.'), 20000);
+    waitT = setTimeout(() => fail(t('YouTube ne répond pas. Vérifiez la connexion Internet.')), 20000);
     yt = new YT.Player(mount, {
       events: {
         onReady: () => {
@@ -266,7 +267,7 @@ export function playEmbed(opts) {
           report();
         },
         onApiChange: syncSubs,
-        onError: ({ data }) => fail(ERRORS[data] || 'YouTube refuse de lire cette vidéo ici.', data !== 2 && data !== 100),
+        onError: ({ data }) => fail(ERRORS[data] || t('YouTube refuse de lire cette vidéo ici.'), data !== 2 && data !== 100),
       },
     });
   }).catch((e) => fail(e.message));

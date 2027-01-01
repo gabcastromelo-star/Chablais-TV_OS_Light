@@ -80,6 +80,7 @@ class ExternalBrowser:
     PROFILE = os.path.expanduser("~/.local/share/chablais/browser")
 
     def __init__(self, dev: bool, on_closed=None):
+        self.lang = lambda: "fr"          # langue de la TV (posée par app.py)
         self.dev = dev
         self.proc = None
         self.corner = None
@@ -107,15 +108,21 @@ class ExternalBrowser:
                 "--window-position=0,0", f"--window-size={w},{h}", "--force-device-scale-factor=1",
                 "--no-first-run", "--no-default-browser-check", "--disable-infobars",
                 "--disable-session-crashed-bubble", "--autoplay-policy=no-user-gesture-required",
-                "--password-store=basic", "--lang=fr", "--hide-scrollbars",
+                "--password-store=basic", f"--lang={self._locale()}", "--hide-scrollbars",
                 "--enable-features=VaapiVideoDecoder",
                 # pas de traduction ni de modèles téléchargés (traduction locale, IA embarquée)
                 "--disable-features=Translate,TranslateUI,TranslationAPI,LanguageDetectionAPI,"
                 "OptimizationGuideModelDownloading,OptimizationHintsFetching,OnDeviceModelService,MediaRouter"]
 
-    @staticmethod
-    def _env() -> dict:
-        return {**os.environ, "DISPLAY": os.environ.get("DISPLAY", ":0")}
+    def _locale(self) -> str:
+        code = self.lang()
+        return {"zh": "zh-CN", "pt": "pt-PT"}.get(code, code)
+
+    def _env(self) -> dict:
+        env = {**os.environ, "DISPLAY": os.environ.get("DISPLAY", ":0")}
+        if self.lang() != "fr":              # sous Linux, Chrome suit LANGUAGE plutôt que --lang
+            env["LANGUAGE"] = self._locale().replace("-", "_")
+        return env
 
     # ------------------------------------------------------------ Chrome prêt à l'emploi
     async def warm(self):

@@ -1,4 +1,5 @@
 // Petits utilitaires DOM sans framework.
+import { t, lang, locale, num } from './i18n.js';
 export function h(tag, attrs = {}, ...children) {
   let id = null;
   const hashAt = tag.indexOf('#');
@@ -40,30 +41,31 @@ export function fmtDuration(sec) {
   return hh ? `${hh}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${mm}:${String(ss).padStart(2, '0')}`;
 }
 
-export function fmtCount(n, unit = 'vues') {
+export function fmtCount(n) {
   if (n == null) return '';
-  if (n >= 1e9) return `${(n / 1e9).toFixed(1).replace('.', ',')} Md ${unit}`;
-  if (n >= 1e6) return `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.', ',')} M ${unit}`;
-  if (n >= 1e3) return `${Math.round(n / 1e3)} k ${unit}`;
-  return `${n} ${unit}`;
+  if (lang !== 'fr') return t('{n} vues', { n: new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(n) });
+  const count = n >= 1e9 ? `${(n / 1e9).toFixed(1).replace('.', ',')} Md`
+    : n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.', ',')} M`
+      : n >= 1e3 ? `${Math.round(n / 1e3)} k` : n;
+  return t('{n} vues', { n: count });
 }
 
 export function fmtBytes(b) {
   if (b == null) return '';
-  const u = ['o', 'Ko', 'Mo', 'Go', 'To'];
+  const u = lang === 'fr' ? ['o', 'Ko', 'Mo', 'Go', 'To'] : ['B', 'KB', 'MB', 'GB', 'TB'];
   let i = 0;
   while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
-  return `${b.toFixed(b < 10 && i ? 1 : 0).replace('.', ',')} ${u[i]}`;
+  return `${num(b, b < 10 && i ? 1 : 0)} ${u[i]}`;
 }
 
 export function fmtRelative(date) {
   const d = typeof date === 'number' ? new Date(date) : new Date(date);
   if (isNaN(d)) return '';
   const diff = (Date.now() - d.getTime()) / 1000;
-  if (diff < 3600) return `il y a ${Math.max(1, Math.round(diff / 60))} min`;
-  if (diff < 86400) return `il y a ${Math.round(diff / 3600)} h`;
-  if (diff < 86400 * 30) return `il y a ${Math.round(diff / 86400)} j`;
-  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+  if (diff < 3600) return t('il y a {n} min', { n: Math.max(1, Math.round(diff / 60)) });
+  if (diff < 86400) return t('il y a {n} h', { n: Math.round(diff / 3600) });
+  if (diff < 86400 * 30) return t('il y a {n} j', { n: Math.round(diff / 86400) });
+  return d.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export function debounce(fn, ms) {

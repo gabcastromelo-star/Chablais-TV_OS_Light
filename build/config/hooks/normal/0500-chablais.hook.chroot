@@ -87,6 +87,7 @@ find /usr/share/doc -mindepth 1 ! -type d ! -name copyright -delete 2>/dev/null 
 find /usr/share/doc -mindepth 1 -type d -empty -delete 2>/dev/null || true
 find /usr/share/man /usr/share/info /usr/share/lintian /usr/share/help -mindepth 1 -delete 2>/dev/null || true
 find /usr/share/locale -mindepth 1 -maxdepth 1 -type d ! -name fr ! -name pt ! -name en ! -name de ! -name it \
+  ! -name es ! -name 'es_ES' ! -name nl ! -name 'pt_PT' ! -name 'zh_CN' \
   -exec rm -r {} + 2>/dev/null || true
 sed -n 's/^path-exclude //p' "$ALLEGE" | grep -vE '^/usr/share/(doc|man|info|lintian|locale)/' | while read -r motif; do
   for f in $motif; do if [ -e "$f" ] || [ -L "$f" ]; then rm -rf "$f"; fi; done
@@ -95,7 +96,7 @@ for m in /lib/modules/*; do depmod "${m##*/}"; done
 # traductions de Chromium : on garde celles de l'interface
 if [ -d /usr/lib/chromium/locales ]; then
   find /usr/lib/chromium/locales -name '*.pak' ! -name 'fr.pak' ! -name 'pt-PT.pak' ! -name 'en-US.pak' \
-    ! -name 'de.pak' ! -name 'it.pak' -delete
+    ! -name 'de.pak' ! -name 'it.pak' ! -name 'es.pak' ! -name 'nl.pak' ! -name 'zh-CN.pak' -delete
 fi
 # caches
 find /opt/chablais -name '__pycache__' -type d -prune -exec rm -r {} + 2>/dev/null || true

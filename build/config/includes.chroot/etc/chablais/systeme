@@ -1,3 +1,3 @@
-3
+4
 # Niveau du système. À augmenter de 1 quand une version change ce que le bouton de mise à jour ne remplace
 # pas : GRUB, noyau, initramfs, /etc hors services chablais-*. Les TV proposent alors la mise à jour complète.

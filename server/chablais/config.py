@@ -14,6 +14,7 @@ OLD_IPTV = "https://iptv-org.github.io/iptv/countries/fr.m3u"
 
 DEFAULTS: dict = {
     "device_name": "Chablais TV",
+    "language": "fr",               # voir CODES (langues.py)
     "location": {"name": "Thonon-les-Bains", "lat": 46.3705, "lon": 6.4793, "country": "France"},
     "clock_24h": True,
     "world_clocks": ["Europe/Paris", "America/New_York", "Asia/Tokyo"],

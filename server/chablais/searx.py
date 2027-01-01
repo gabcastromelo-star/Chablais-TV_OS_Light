@@ -108,11 +108,11 @@ class LocalSearch:
             await asyncio.sleep(0.25)
         raise RuntimeError("SearXNG ne répond pas")
 
-    async def search(self, session, q: str) -> list[dict]:
+    async def search(self, session, q: str, lang: str = "fr") -> list[dict]:
         """Résultats bruts de SearXNG (title, url, content), déjà classés et sans doublons."""
         await self.start()
         await self._ready(session)
-        async with session.get(f"{self.url}/search", params={"q": q, "format": "json", "language": "fr"}, timeout=15) as r:
+        async with session.get(f"{self.url}/search", params={"q": q, "format": "json", "language": {"zh": "zh-CN", "pt": "pt-PT"}.get(lang, lang)}, timeout=15) as r:
             r.raise_for_status()
             d = await r.json()
         if not d.get("results") and d.get("unresponsive_engines"):

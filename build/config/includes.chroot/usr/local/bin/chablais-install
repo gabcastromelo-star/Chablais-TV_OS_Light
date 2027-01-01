@@ -5,6 +5,7 @@
 #   sudo chablais-install /dev/sda        # disque cible explicite
 #   options : --yes (sans confirmation) · --refind (menu rEFInd) · --locale fr_CH.UTF-8
 #             --hostname nom · --progress (lignes @@ pour l'interface)
+#             --language de (langue de la TV : fr en de it es pt nl zh)
 #             --detach (lance l'installation comme service systemd et rend la main)
 #             --update (met à jour un Chablais OS déjà installé sans rien effacer :
 #                       réglages, Wi-Fi, fichiers et préférences sont conservés)
@@ -30,7 +31,7 @@ readonly FINDISO=/run/live/findiso
 readonly GRUBDIR="$MNT/boot/grub"
 MAJ=0; if grep -qw 'chablais.maj=1' /proc/cmdline && mountpoint -q "$FINDISO"; then MAJ=1; fi
 
-TARGET=""; REFIND=0; YES=0; PROGRESS=0; DETACH=0; UPDATE=0; LOCALE="fr_CH.UTF-8"; HOST="chablais"
+TARGET=""; REFIND=0; YES=0; PROGRESS=0; DETACH=0; UPDATE=0; LOCALE="fr_CH.UTF-8"; HOST="chablais"; TVLANG=""
 ARGS=("$@")
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -40,15 +41,17 @@ while [ $# -gt 0 ]; do
     --detach) DETACH=1 ;;
     --update) UPDATE=1 ;;
     --locale) LOCALE="${2:-}"; shift ;;
+    --language) TVLANG="${2:-}"; shift ;;
     --hostname) HOST="$(printf '%s' "${2:-}" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9-' | cut -c1-40)"; shift ;;
     /dev/*) TARGET="$1" ;;
-    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
     *) echo "Option inconnue : $1" >&2; exit 2 ;;
   esac
   shift
 done
 HOST="${HOST:-chablais}"
 case "$LOCALE" in [a-z][a-z]_[A-Z][A-Z].UTF-8) ;; *) LOCALE="fr_CH.UTF-8" ;; esac
+case "$TVLANG" in fr|en|de|it|es|pt|nl|zh) ;; *) TVLANG="" ;; esac
 
 # ------------------------------------------------------------------ affichage
 CURSTEP="préparation"
@@ -249,6 +252,37 @@ remove_hibernate() {
   rm -f "$MNT/swapfile" "$MNT/var/lib/chablais/rallumage.json"
 }
 
+# langue choisie dans l'assistant : écrite dans les réglages du système installé, avec le fichier
+# de langue s'il a déjà été téléchargé (sinon la TV affiche l'anglais et le récupère elle-même)
+set_language() {
+  [ -n "$TVLANG" ] || return 0
+  python3 - "$MNT/var/lib/chablais" "$TVLANG" <<'PY' || echo "Langue non enregistrée"
+import json, os, shutil, sys
+from pathlib import Path
+data, code = Path(sys.argv[1]), sys.argv[2]
+data.mkdir(parents=True, exist_ok=True)
+owner = data.stat()
+settings = data / "settings.json"
+try:
+    cfg = json.loads(settings.read_text("utf-8"))
+except (OSError, ValueError):
+    cfg = {}
+new = not settings.exists()
+cfg["language"] = code
+settings.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), "utf-8")
+if new:
+    os.chown(settings, owner.st_uid, owner.st_gid)
+pack = Path("/var/lib/chablais/langues") / f"{code}.json"
+if pack.is_file():
+    (data / "langues").mkdir(exist_ok=True)
+    os.chown(data / "langues", owner.st_uid, owner.st_gid)
+    for src in (pack, pack.with_suffix(".version")):
+        if src.is_file():
+            shutil.copyfile(src, data / "langues" / src.name)
+            os.chown(data / "langues" / src.name, owner.st_uid, owner.st_gid)
+PY
+}
+
 configure() {
   info "Nom de l'appareil, langue, réseau Wi-Fi et préférences"
   mkdir -p "$MNT/boot/efi"
@@ -273,6 +307,7 @@ EOF
   # réglages faits pendant la session live : Wi-Fi, préférences, télécommande
   if [ -d /var/lib/chablais ]; then mkdir -p "$MNT/var/lib/chablais"; cp -a /var/lib/chablais/. "$MNT/var/lib/chablais/"; fi
   cp -a /etc/NetworkManager/system-connections/. "$MNT/etc/NetworkManager/system-connections/" 2>/dev/null || true
+  set_language
 
   # identité propre à cette machine : générée au premier démarrage
   : > "$MNT/etc/machine-id"
@@ -418,6 +453,7 @@ configure_update() {
   info "Mise à jour des réglages de démarrage"
   mkdir -p "$MNT/boot/efi"
   mount "$ESP" "$MNT/boot/efi"
+  set_language
   grub_defaults
   for d in dev proc sys run; do mount --rbind "/$d" "$MNT/$d"; mount --make-rslave "$MNT/$d"; done
   chroot "$MNT" locale-gen >/dev/null 2>&1 || true

@@ -81,6 +81,14 @@ L'accueil affiche l'heure, la météo, la reprise de la dernière vidéo, les ap
 Le bouton **Éteindre**, en haut à droite de toutes les pages, ouvre le menu Alimentation : éteindre l'écran, mettre
 en veille, relancer l'interface, redémarrer ou éteindre. Le bouton d'alimentation de l'ordinateur ouvre le même menu.
 
+## Langues
+
+Chablais OS existe en français, anglais, allemand, italien, espagnol, portugais (Portugal), néerlandais et
+chinois simplifié. La langue de la TV se choisit à l'installation, puis dans Paramètres › Région ; la
+télécommande du téléphone la suit. Le français et l'anglais sont livrés avec le système ; les autres sont
+téléchargées (site du projet, sinon GitHub) et restent utilisables hors ligne. L'installateur est en français
+ou en anglais. Les contenus de la RTS, de RTP Play et de 20 Minutes restent dans leur langue.
+
 ## Démarrage rapide
 
 ### Essayer sous Windows (mode développement)

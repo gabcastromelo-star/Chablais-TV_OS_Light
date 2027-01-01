@@ -7,6 +7,7 @@ import { audio } from './audio.js';
 import { toast, choose } from './ui.js';
 import { os } from './os.js';
 import { loadHls, hlsPossible } from './hls.js';
+import { t, tr, lang, locale } from './i18n.js';
 
 let active = null;
 /** Un seul lecteur à la fois : le nouveau ferme l'ancien et arrête la radio. */
@@ -38,10 +39,10 @@ function playHtml5(opts) {
   const playBtn = h('button.btn.f.xl.icon.primary', { onclick: () => toggle(), html: icon('pause'), 'data-autofocus': '' });
   const hint = h('div.seek-hint.glass.glass-strong');
   // sous-titres (pistes fournies par l'app ou intégrées au flux HLS ; bouton caché s'il n'y en a pas) et vitesse de lecture
-  const subBtn = h('button.btn.f.lg.hidden', { onclick: () => pickSubs() }, h('span', { html: icon('subtitles'), style: { display: 'contents' } }), h('span.lbl', { text: 'Sous-titres' }));
+  const subBtn = h('button.btn.f.lg.hidden', { onclick: () => pickSubs() }, h('span', { html: icon('subtitles'), style: { display: 'contents' } }), h('span.lbl', { text: t('Sous-titres') }));
   // langue du son : pistes audio du flux HLS (bouton caché s'il n'y a pas le choix)
-  const audBtn = h('button.btn.f.lg.hidden', { onclick: () => pickAudio() }, h('span', { html: icon('volume'), style: { display: 'contents' } }), h('span.lbl', { text: 'Audio' }));
-  const speedBtn = h('button.btn.f.lg', { onclick: () => pickSpeed() }, h('span.lbl', { text: 'Vitesse 1×' }));
+  const audBtn = h('button.btn.f.lg.hidden', { onclick: () => pickAudio() }, h('span', { html: icon('volume'), style: { display: 'contents' } }), h('span.lbl', { text: t('Audio') }));
+  const speedBtn = h('button.btn.f.lg', { onclick: () => pickSpeed() }, h('span.lbl', { text: t('Vitesse {vitesse}', { vitesse: '1×' }) }));
   const ctrls = h('div.controls', { 'data-group': '' },
     h('button.btn.f.lg.icon', { onclick: () => seek(-10), html: icon('back10') }),
     playBtn,
@@ -49,12 +50,12 @@ function playHtml5(opts) {
     time,
     h('div.grow'),
     audBtn, subBtn, speedBtn,
-    opts.next ? h('button.btn.f.lg', { onclick: () => { close(); opts.next(); } }, h('span', { html: icon('next'), style: { display: 'contents' } }), 'Suivant') : null,
+    opts.next ? h('button.btn.f.lg', { onclick: () => { close(); opts.next(); } }, h('span', { html: icon('next'), style: { display: 'contents' } }), t('Suivant')) : null,
     h('button.btn.f.lg.icon', { onclick: () => close(), html: icon('close') }),
   );
   const top = h('div.top', {},
     h('div.grow', {}, h('div.ttl', { text: opts.title || '' }), opts.subtitle ? h('div.sub', { text: opts.subtitle }) : null),
-    opts.live ? h('div.tag', { text: 'EN DIRECT' }) : null);
+    opts.live ? h('div.tag', { text: t('EN DIRECT') }) : null);
   const ui = h('div.ui', {}, top, h('div.bottom.glass', {}, bar, ctrls));
   const cues = h('div.cues');
   const root = h('div.player', {}, video, poster, spin, cues, ui, hint);
@@ -80,15 +81,15 @@ function playHtml5(opts) {
     wake();
   };
   const update = () => {
-    const d = video.duration, t = video.currentTime;
+    const d = video.duration, at = video.currentTime;
     // commandes cachées : on ne touche pas au DOM (chaque changement repeint la barre en verre)
-    if (root.classList.contains('idle')) { opts.onProgress && opts.onProgress(t, d); return; }
-    const p = isFinite(d) && d > 0 ? (t / d) * 100 : 0;
+    if (root.classList.contains('idle')) { opts.onProgress && opts.onProgress(at, d); return; }
+    const p = isFinite(d) && d > 0 ? (at / d) * 100 : 0;
     pos.style.width = p + '%';
     knob.style.left = p + '%';
     if (video.buffered.length && isFinite(d)) buf.style.width = (video.buffered.end(video.buffered.length - 1) / d) * 100 + '%';
-    time.textContent = opts.live ? 'En direct' : `${fmtDuration(t)} / ${fmtDuration(d)}`;
-    opts.onProgress && opts.onProgress(t, d);
+    time.textContent = opts.live ? t('En direct') : `${fmtDuration(at)} / ${fmtDuration(d)}`;
+    opts.onProgress && opts.onProgress(at, d);
   };
   video.addEventListener('timeupdate', update);
   video.addEventListener('loadedmetadata', () => {
@@ -111,26 +112,26 @@ function playHtml5(opts) {
     if (closed || root.querySelector('.err')) return;
     spin.classList.add('hidden');
     const actions = h('div.row', { style: { justifyContent: 'center', marginTop: '1.2rem' }, 'data-group': '' },
-      h('button.btn.f', { onclick: () => close(), 'data-autofocus': '' }, 'Fermer'));
+      h('button.btn.f', { onclick: () => close(), 'data-autofocus': '' }, t('Fermer')));
     if (extra.web) {
       actions.prepend(h('button.btn.f.primary', { onclick: async () => {
         close();
         const r = await api.post('/api/browser/open', { url: extra.web }).catch(() => ({}));
         if (!r.ok) window.open(extra.web, '_blank');
-      } }, h('span', { html: icon('external'), style: { display: 'contents' } }), 'Ouvrir sur le site'));
+      } }, h('span', { html: icon('external'), style: { display: 'contents' } }), t('Ouvrir sur le site')));
     }
     if (extra.plain) {
       time.textContent = '';
       root.classList.add('failed');
       root.append(h('div.err', {}, h('div.box.glass.glass-strong', {},
-        h('div', { style: { fontWeight: 700, fontSize: '1.5rem', marginBottom: '.5rem' }, text: extra.heading || 'Indisponible' }),
-        h('div', { text: reason }), actions)));
+        h('div', { style: { fontWeight: 700, fontSize: '1.5rem', marginBottom: '.5rem' }, text: tr(extra.heading) || t('Indisponible') }),
+        h('div', { text: tr(reason) }), actions)));
       requestAnimationFrame(() => focus(actions.querySelector('.btn')));
       return;
     }
     root.append(h('div.err', {}, h('div.box.glass.glass-strong', {},
-      h('div', { style: { fontWeight: 700, fontSize: '1.5rem', marginBottom: '.5rem' }, text: 'Lecture impossible' }),
-      h('div', { text: (typeof reason === 'string' ? reason + ' — ' : '') + 'Ce format n\'est pas pris en charge par le lecteur.' }),
+      h('div', { style: { fontWeight: 700, fontSize: '1.5rem', marginBottom: '.5rem' }, text: t('Lecture impossible') }),
+      h('div', { text: (typeof reason === 'string' ? tr(reason) + ' — ' : '') + t('Ce format n\'est pas pris en charge par le lecteur.') }),
       actions)));
     requestAnimationFrame(() => focus(actions.querySelector('[data-autofocus]')));
   }
@@ -158,7 +159,7 @@ function playHtml5(opts) {
       const ok = await fetch(el.src).then((r) => r.ok, () => false);
       if (closed) return;
       if (!ok) {
-        if (!quiet) showHint('Sous-titres indisponibles pour l\'instant', 3500);
+        if (!quiet) showHint(t('Sous-titres indisponibles pour l\'instant'), 3500);
         return;
       }
     }
@@ -168,15 +169,15 @@ function playHtml5(opts) {
     const list = tracks();
     if (hlsjs && hlsjs.subtitleTracks?.length && !list.length) {
       const cur = hlsjs.subtitleTrack;
-      const v = await choose('Sous-titres', [{ value: -1, label: 'Désactivés', icon: 'close' },
-        ...hlsjs.subtitleTracks.map((t, i) => ({ value: i, label: t.name || t.lang || `Piste ${i + 1}`, icon: 'subtitles' }))], { current: cur });
-      if (v != null) { hlsjs.subtitleTrack = v; hlsjs.subtitleDisplay = v >= 0; subBtn.querySelector('.lbl').textContent = v >= 0 ? 'Sous-titres ✓' : 'Sous-titres'; }
+      const v = await choose(t('Sous-titres'), [{ value: -1, label: t('Désactivés'), icon: 'close' },
+        ...hlsjs.subtitleTracks.map((s, i) => ({ value: i, label: s.name || s.lang || t('Piste {n}', { n: i + 1 }), icon: 'subtitles' }))], { current: cur });
+      if (v != null) { hlsjs.subtitleTrack = v; hlsjs.subtitleDisplay = v >= 0; subBtn.querySelector('.lbl').textContent = v >= 0 ? t('Sous-titres ✓') : t('Sous-titres'); }
       focus(subBtn); return;
     }
     if (!list.length) return;
     const cur = list.findIndex((t) => t.mode !== 'disabled');
-    const v = await choose('Sous-titres', [{ value: -1, label: 'Désactivés', icon: 'close' },
-      ...list.map((t, i) => ({ value: i, label: t.label || t.language || `Piste ${i + 1}`, icon: 'subtitles' }))], { current: cur });
+    const v = await choose(t('Sous-titres'), [{ value: -1, label: t('Désactivés'), icon: 'close' },
+      ...list.map((s, i) => ({ value: i, label: s.label || s.language || t('Piste {n}', { n: i + 1 }), icon: 'subtitles' }))], { current: cur });
     focus(subBtn);
     if (v != null) showSub(v);
   }
@@ -185,16 +186,16 @@ function playHtml5(opts) {
   let subTrack = null;
   const drawCues = () => cues.replaceChildren(...[...(subTrack?.activeCues || [])].map((c) => h('div', {}, h('span', {}, c.getCueAsHTML()))));
   const syncSubs = () => {
-    const t = tracks().find((x) => x.mode !== 'disabled') || null;
-    if (t?.mode === 'showing') t.mode = 'hidden';
-    if (t !== subTrack) {
+    const on = tracks().find((x) => x.mode !== 'disabled') || null;
+    if (on?.mode === 'showing') on.mode = 'hidden';
+    if (on !== subTrack) {
       subTrack?.removeEventListener('cuechange', drawCues);
-      subTrack = t;
-      t?.addEventListener('cuechange', drawCues);
+      subTrack = on;
+      on?.addEventListener('cuechange', drawCues);
       drawCues();
     }
     subBtn.classList.toggle('hidden', !tracks().length && !hlsjs?.subtitleTracks?.length);
-    subBtn.querySelector('.lbl').textContent = t ? `Sous-titres · ${t.language || t.label}` : 'Sous-titres';
+    subBtn.querySelector('.lbl').textContent = on ? `${t('Sous-titres')} · ${on.language || on.label}` : t('Sous-titres');
   };
   video.textTracks.addEventListener('change', syncSubs);
   video.textTracks.addEventListener('addtrack', syncSubs);
@@ -202,8 +203,8 @@ function playHtml5(opts) {
   const langName = (code) => {
     const c = String(code || '').replace(/-desc$/, '');
     let n = c;
-    try { n = new Intl.DisplayNames(['fr'], { type: 'language' }).of(c) || c; } catch { /* code inconnu */ }
-    return (n ? n[0].toUpperCase() + n.slice(1) : 'Piste') + (/-desc$/.test(code) ? ' (audiodescription)' : '');
+    try { n = new Intl.DisplayNames([locale], { type: 'language' }).of(c) || c; } catch { /* code inconnu */ }
+    return (n ? n[0].toUpperCase() + n.slice(1) : t('Piste')) + (/-desc$/.test(code) ? ' ' + t('(audiodescription)') : '');
   };
   const audioList = () => (hlsjs ? hlsjs.audioTracks.map((t, i) => ({ value: i, lang: t.lang, label: t.name || langName(t.lang) })) : []);
   function syncAudio() {
@@ -212,11 +213,11 @@ function playHtml5(opts) {
     audBtn.querySelector('.lbl').textContent = cur?.lang ? `Audio · ${cur.lang.split('-')[0]}` : 'Audio';
   }
   async function pickAudio() {
-    // le français, puis l'ordre alphabétique
-    const rank = (t) => (/^fr/.test(t.lang || '') ? 0 : 1);
-    const list = audioList().sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label, 'fr'));
+    // la langue de la TV, puis l'ordre alphabétique
+    const rank = (a) => ((a.lang || '').startsWith(lang) ? 0 : 1);
+    const list = audioList().sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label, locale));
     const cur = hlsjs?.audioTrack;
-    const v = await choose('Langue du son', list.map((t) => ({ value: t.value, label: t.label, icon: 'volume' })), { current: cur });
+    const v = await choose(t('Langue du son'), list.map((t) => ({ value: t.value, label: t.label, icon: 'volume' })), { current: cur });
     focus(audBtn);
     if (v == null || v === cur || closed || !hlsjs) return;
     hlsjs.audioTrack = v;
@@ -224,17 +225,17 @@ function playHtml5(opts) {
   }
   // ---- vitesse
   const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
-  const fmtSpeed = (r) => String(r).replace('.', ',') + '×';
+  const fmtSpeed = (r) => r.toLocaleString(locale) + '×';
   async function pickSpeed() {
-    const v = await choose('Vitesse de lecture', SPEEDS.map((r) => ({ value: r, label: r === 1 ? 'Normale (1×)' : fmtSpeed(r) })), { current: video.playbackRate });
+    const v = await choose(t('Vitesse de lecture'), SPEEDS.map((r) => ({ value: r, label: r === 1 ? t('Normale (1×)') : fmtSpeed(r) })), { current: video.playbackRate });
     if (v != null) setSpeed(v);
     focus(speedBtn);
   }
   function setSpeed(r) {
     video.playbackRate = r;
     video.preservesPitch = true;
-    speedBtn.querySelector('.lbl').textContent = 'Vitesse ' + fmtSpeed(r);
-    showHint('Vitesse ' + fmtSpeed(r));
+    speedBtn.querySelector('.lbl').textContent = t('Vitesse {vitesse}', { vitesse: fmtSpeed(r) });
+    showHint(t('Vitesse {vitesse}', { vitesse: fmtSpeed(r) }));
   }
   if (opts.live) speedBtn.classList.add('hidden');
 
@@ -346,7 +347,7 @@ function playHtml5(opts) {
     video.play().catch(() => {});
   }
   if (opts.resolve) {
-    time.textContent = 'Préparation de la vidéo…';
+    time.textContent = t('Préparation de la vidéo…');
     opts.resolve().then((r) => {
       if (closed) return;
       Object.assign(opts, r);
@@ -364,7 +365,7 @@ function playHtml5(opts) {
 
 bus.on('ws:power', (m) => { if (m.action !== 'screen_off' && active) active.close(); });
 bus.on('player:close', () => { if (active) active.close(); });
-bus.on('player:error', (e) => toast(e, { kind: 'warn' }));
+bus.on('player:error', (e) => toast(tr(e), { kind: 'warn' }));
 
 // Pendant une lecture, l'interface (barre en verre flouté, accueil, widgets) est masquée :
 // sinon chaque petite mise à jour en dessous (horloge…) force Chromium à la redessiner

@@ -8,13 +8,14 @@ import asyncio
 import json
 import secrets
 from pathlib import Path
+from .langues import N_
 
 FIXES = {
-    "registres": "Réglages de la dalle remis",
-    "mode": "Sortie écran reprogrammée",
-    "puce": "Carte graphique réinitialisée",
-    "bios": "Programme de la carte relancé",
-    "legere": "Veille légère",
+    "registres": N_("Réglages de la dalle remis"),
+    "mode": N_("Sortie écran reprogrammée"),
+    "puce": N_("Carte graphique réinitialisée"),
+    "bios": N_("Programme de la carte relancé"),
+    "legere": N_("Veille légère"),
 }
 MAX_SECONDS = 3
 RESULT = Path("/run/chablais-veille.json")
@@ -31,7 +32,7 @@ class SleepTest:
         t = self.test
         # l'ordinateur a redémarré sans réponse : il est resté bloqué, ou l'écran était illisible
         if t and t.get("phase") in ("sleeping", "asked") and t.get("boot") != self._boot():
-            self._record(False, "Pas de réponse : l'ordinateur a redémarré")
+            self._record(False, N_("Pas de réponse : l'ordinateur a redémarré"))
 
     @property
     def test(self):
@@ -109,7 +110,7 @@ class SleepTest:
         t = self.test
         s, fix = t.get("seconds"), t["fix"]
         kept = bool(good and t.get("slept") and s is not None and s <= MAX_SECONDS)
-        self._record(bool(good and t.get("slept")), "" if t.get("slept") else "L'ordinateur ne s'est pas endormi")
+        self._record(bool(good and t.get("slept")), "" if t.get("slept") else N_("L'ordinateur ne s'est pas endormi"))
         if kept:
             self.data["fix"] = fix
             self.stop()

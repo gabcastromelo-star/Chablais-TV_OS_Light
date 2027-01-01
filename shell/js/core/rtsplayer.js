@@ -7,6 +7,7 @@ import { pushLayer, popLayer, focus } from './nav.js';
 import { api, bus, send } from './api.js';
 import { os } from './os.js';
 import { claimPlayer, releasePlayer } from './player.js';
+import { t } from './i18n.js';
 
 /** Ouvre la page Play RTS en plein écran (films, séries, directs protégés). */
 export async function openRtsSite(url) {
@@ -18,14 +19,14 @@ export async function openRtsSite(url) {
 export function playRtsEmbed(opts) {
   const lbl = (ico, text) => [h('span', { html: icon(ico), style: { display: 'contents' } }), h('span.lbl', { text })];
   const note = h('div.yt-note');
-  const closeBtn = h('button.btn.f', { onclick: () => close(), 'data-autofocus': '' }, lbl('close', 'Fermer'));
+  const closeBtn = h('button.btn.f', { onclick: () => close(), 'data-autofocus': '' }, lbl('close', t('Fermer')));
   const tools = h('div.yt-tools', { 'data-group': '' }, closeBtn, h('div.ttl', { text: opts.title || '' }), note,
-    opts.web ? h('button.btn.f', { onclick: () => { close(); openRtsSite(opts.web); } }, lbl('external', 'Voir sur Play RTS')) : null);
+    opts.web ? h('button.btn.f', { onclick: () => { close(); openRtsSite(opts.web); } }, lbl('external', t('Voir sur Play RTS'))) : null);
   // sandbox sans « allow-popups » : un clic sur le logo ouvrirait une fenêtre dont la TV ne saurait pas
   // revenir ; « Voir sur Play RTS », dans la barre, ouvre la même page
   const frame = h('iframe', { src: 'https://www.rts.ch/play/embed?' + new URLSearchParams({ urn: opts.urn, subdivisions: 'false', autoPlay: 'true' }),
     sandbox: 'allow-scripts allow-same-origin allow-presentation', allow: 'autoplay; encrypted-media',
-    referrerpolicy: 'strict-origin-when-cross-origin', title: 'Lecteur Play RTS' });
+    referrerpolicy: 'strict-origin-when-cross-origin', title: t('Lecteur Play RTS') });
   const box = h('div.yt-box', {}, frame);
   const stage = h('div.yt-stage', {}, box);
   const root = h('div.player.yt.idle', {}, tools, stage);
@@ -68,7 +69,7 @@ export function playRtsEmbed(opts) {
       await new Promise((ok) => setTimeout(ok, 60));
       if (closed) return;
       takeBack();
-      if (!r.ok) say('Ici, utilisez la souris dans la vidéo', 3500);
+      if (!r.ok) say(t('Ici, utilisez la souris dans la vidéo'), 3500);
     }).catch(() => {}).finally(() => { waiting--; });
   }
 

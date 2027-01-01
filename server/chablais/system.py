@@ -14,6 +14,7 @@ import shutil
 import socket
 import time
 from pathlib import Path
+from .langues import N_
 
 
 def lan_ip() -> str:
@@ -101,7 +102,7 @@ class LinuxSystem(BaseSystem):
 
     # ---- info
     async def info(self) -> dict:
-        cpu = "Processeur inconnu"
+        cpu = N_("Processeur inconnu")
         try:
             for line in Path("/proc/cpuinfo").read_text().splitlines():
                 if line.startswith("model name"):
@@ -246,8 +247,8 @@ class LinuxSystem(BaseSystem):
         if ssid.replace(":", "\\:") not in known.splitlines():      # essai raté : ne pas le retenter tout seul ensuite
             await nmcli("connection", "delete", "id", ssid)
         if "No network with SSID" in out:
-            return {"ok": False, "message": "réseau hors de portée"}
-        return {"ok": False, "message": "mot de passe refusé, ou signal trop faible" if password else out.strip() or "pas de réponse"}
+            return {"ok": False, "message": N_("réseau hors de portée")}
+        return {"ok": False, "message": N_("mot de passe refusé, ou signal trop faible") if password else out.strip() or N_("pas de réponse")}
 
     # ---- display (xrandr)
     async def display_modes(self) -> dict:
@@ -266,7 +267,7 @@ class LinuxSystem(BaseSystem):
     async def set_display_mode(self, mode: str) -> dict:
         info = await self.display_modes()
         if mode not in info["modes"]:
-            return {"ok": False, "message": "Mode inconnu"}
+            return {"ok": False, "message": N_("Mode inconnu")}
         code, out = await run("xrandr", "--output", info["output"], "--mode", mode,
                               env={"DISPLAY": self._display})
         return {"ok": code == 0, "message": out.strip()}

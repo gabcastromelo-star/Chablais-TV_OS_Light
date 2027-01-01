@@ -16,6 +16,7 @@ import unicodedata
 import xml.etree.ElementTree as ET
 
 from aiohttp import ClientTimeout
+from .langues import N_
 
 FEED = "https://www.youtube.com/feeds/videos.xml"
 OEMBED = "https://www.youtube.com/oembed"
@@ -84,7 +85,7 @@ class YouTube:
     async def channel(self, session, cid: str) -> dict:
         """Les 15 dernières vidéos d'une chaîne, Shorts compris (YouTube n'en donne pas plus sans clé)."""
         if not CHANNEL.fullmatch(cid or ""):
-            raise ValueError("Cette chaîne n'est pas reconnue")
+            raise ValueError(N_("Cette chaîne n'est pas reconnue"))
         async with self._locks.setdefault(cid, asyncio.Lock()):
             hit = self._feeds.get(cid)
             if hit and time.time() - hit[0] < TTL:
@@ -92,7 +93,7 @@ class YouTube:
             try:
                 async with session.get(FEED, params={"channel_id": cid}, timeout=ClientTimeout(total=12)) as r:
                     if r.status == 404:
-                        raise ValueError("Cette chaîne n'existe pas")
+                        raise ValueError(N_("Cette chaîne n'existe pas"))
                     r.raise_for_status()
                     data = parse_feed(await r.text())
             except ValueError:
@@ -100,7 +101,7 @@ class YouTube:
             except Exception:
                 if hit:                 # YouTube ne répond pas : la dernière liste connue vaut mieux que rien
                     return hit[1]
-                raise RuntimeError("YouTube ne répond pas. Vérifiez la connexion Internet.") from None
+                raise RuntimeError(N_("YouTube ne répond pas. Vérifiez la connexion Internet.")) from None
             data["id"] = cid
             self._feeds[cid] = (time.time(), data)
             return data
@@ -131,7 +132,7 @@ class YouTube:
     async def video(self, session, vid: str) -> dict:
         """Fiche d'une vidéo : celle du flux de sa chaîne si on l'a, sinon titre et chaîne par oEmbed."""
         if not re.fullmatch(r"[\w-]{11}", vid or ""):
-            raise ValueError("Vidéo inconnue")
+            raise ValueError(N_("Vidéo inconnue"))
         for _, data in self._feeds.values():
             for v in data["items"]:
                 if v["id"] == vid:
@@ -140,7 +141,7 @@ class YouTube:
             async with session.get(OEMBED, params={"url": f"https://www.youtube.com/watch?v={vid}", "format": "json"},
                                    timeout=ClientTimeout(total=10)) as r:
                 if r.status != 200:
-                    raise ValueError("Vidéo privée ou supprimée")
+                    raise ValueError(N_("Vidéo privée ou supprimée"))
                 d = await r.json(content_type=None)
             self._links[vid] = {"id": vid, "title": d.get("title") or "", "channel": d.get("author_name") or "", "description": ""}
         return self._links[vid]

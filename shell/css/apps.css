@@ -322,6 +322,19 @@
 
 /* ------------------------------------------------------------ assistant d'installation */
 .inst-root .btn.off { opacity: .45; }
+.inst-langs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; width: 100%; }
+.inst-lang { justify-content: center; font-weight: 600; }
+.inst-lang b { flex: none; }
+.inst-lang svg { visibility: hidden; }
+.inst-lang.sel { border-color: var(--green); background: rgba(232,247,238,.9); }
+.inst-lang.sel svg { visibility: visible; }
+.inst-welcome { gap: .6rem; padding: 0; }
+.inst-welcome .inst-hero-logo svg { width: 4.6rem; height: 4.6rem; }
+.inst-uilang { display: flex; align-items: center; gap: .5rem; margin-right: auto; }
+.inst-uilang span { margin-right: .3rem; color: var(--ink-3); font-weight: 600; }
+.inst-uilang .btn { opacity: .6; }
+.inst-uilang .btn.sel { opacity: 1; box-shadow: inset 0 0 0 2px var(--green); }
+.inst-uilang .btn.sel.is-focused { box-shadow: 0 0 0 .22rem var(--orange); }
 .inst-root { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6rem;
   background: radial-gradient(60rem 40rem at 15% 10%, rgba(47,179,107,.35), transparent 60%), radial-gradient(50rem 36rem at 90% 95%, rgba(255,138,61,.32), transparent 60%), linear-gradient(160deg, #f4faf5, #fff6ee);
   animation: inst-in .5s var(--ease) both; }

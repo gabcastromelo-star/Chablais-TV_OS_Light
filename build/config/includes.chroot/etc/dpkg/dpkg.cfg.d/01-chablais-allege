@@ -14,6 +14,11 @@ path-include /usr/share/locale/pt/*
 path-include /usr/share/locale/en/*
 path-include /usr/share/locale/de/*
 path-include /usr/share/locale/it/*
+path-include /usr/share/locale/es/*
+path-include /usr/share/locale/es_ES/*
+path-include /usr/share/locale/nl/*
+path-include /usr/share/locale/pt_PT/*
+path-include /usr/share/locale/zh_CN/*
 path-include /usr/share/locale/locale.alias
 
 # --- composants jamais utilisés

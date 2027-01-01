@@ -4,6 +4,7 @@ import { installKeyboard } from './core/nav.js';
 import { bus } from './core/api.js';
 import { boot } from './core/os.js';
 import { buildHome } from './home.js';
+import { t } from './core/i18n.js';
 
 // Applications (chaque module s'enregistre auprès de l'OS)
 import './apps/youtube.js';
@@ -33,6 +34,9 @@ function ready() {
 }
 
 async function start() {
+  document.title = 'Chablais OS';
+  const off = document.querySelector('#boot .off-msg');
+  if (off) off.textContent = t('Extinction…');
   installKeyboard();
   connect('shell');
   try {
@@ -59,7 +63,10 @@ async function start() {
   document.getElementById('boot').classList.add('done');
   ready();
   if (osRef.state.sleep_test?.pending) import('./sleeptest.js').then((m) => m.resumeSleepTest());
-  if (app) {
+  // retour dans les réglages après un changement de langue
+  const section = sessionStorage.getItem('reopen');
+  if (section) { sessionStorage.removeItem('reopen'); setTimeout(() => osRef.launch('settings', { section }), 100); }
+  if (app && !section) {
     const { os } = await import('./core/os.js');
     setTimeout(() => os.launch(app), 100);
   }

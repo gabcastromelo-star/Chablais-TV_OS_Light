@@ -12,6 +12,7 @@ import { playYouTube } from './apps/youtube.js';
 import { playRts } from './apps/rts.js';
 import { openRtpLive } from './apps/streaming.js';
 import { articleCard, openArticle } from './apps/news20.js';
+import { t, tr, tx, locale, localeCH } from './core/i18n.js';
 
 // Widgets de l'accueil : ordre, visibilité et position (en haut « En direct » ou tout en bas)
 // raccourcis RTP : chacun ouvre sa page sur RTP Play
@@ -19,8 +20,8 @@ const RTP_TV = [['rtp1', 'RTP 1', '#1b6fd8'], ['rtp2', 'RTP 2', '#6b3fd1'], ['rt
   ['rtpmemoria', 'RTP Memória', '#8a6d3b'], ['rtpmundo', 'RTP Internacional', '#0e9f8a'], ['rtpafrica', 'RTP África', '#e08a1e']];
 const RTP_RADIO = [['antena1', 'Antena 1', '#2fb36b'], ['antena2', 'Antena 2', '#7a5af0'], ['antena3', 'Antena 3', '#ff8a3d'], ['antena1fado', 'Antena 1 Fado', '#a8325e']];
 
-export const WIDGETS = [['rts', 'RTS', 'Chaînes en direct et sujets à la une'], ['rtp', 'RTP', 'Télévision et radio portugaises'],
-  ['sport', 'Sport', 'Derniers résultats de football'], ['news20', '20 Minutes', 'Dernières actualités de 20min.ch']];
+export const WIDGETS = [['rts', 'RTS', t('Chaînes en direct et sujets à la une')], ['rtp', 'RTP', t('Télévision et radio portugaises')],
+  ['sport', t('Sport'), t('Derniers résultats de football')], ['news20', '20 Minutes', t('Dernières actualités de 20min.ch')]];
 export function homeWidgets(cfg) {
   const saved = Array.isArray(cfg?.home_widgets) ? cfg.home_widgets.filter((w) => WIDGETS.some(([id]) => id === w.id)) : [];
   const missing = WIDGETS.filter(([id]) => !saved.some((w) => w.id === id)).map(([id]) => ({ id, show: true, place: id === 'news20' ? 'bottom' : 'top' }));
@@ -49,7 +50,7 @@ function appTile(def) {
 
 function greeting(d) {
   const hr = d.getHours();
-  return hr < 5 ? 'Bonne nuit' : hr < 12 ? 'Bonjour' : hr < 18 ? 'Bon après-midi' : 'Bonsoir';
+  return hr < 5 ? t('Bonne nuit') : hr < 12 ? t('Bonjour') : hr < 18 ? t('Bon après-midi') : t('Bonsoir');
 }
 
 export function buildHome() {
@@ -65,10 +66,10 @@ export function buildHome() {
   const rows = h('div');
   const widgets = h('div.widgets', { 'data-group': '' });
   const widgetsBottom = h('div.widgets', { 'data-group': '' });
-  const topShelf = h('section.shelf', {}, h('div.shelf-title', {}, 'En direct', h('small', { text: 'Vos widgets · ordre réglable dans Paramètres › Accueil' })), widgets);
-  const bottomShelf = h('section.shelf', {}, h('div.shelf-title', {}, 'À lire', h('small', { text: 'Actualités' })), widgetsBottom);
+  const topShelf = h('section.shelf', {}, h('div.shelf-title', {}, t('En direct'), h('small', { text: t('Vos widgets · ordre réglable dans Paramètres › Accueil') })), widgets);
+  const bottomShelf = h('section.shelf', {}, h('div.shelf-title', {}, t('À lire'), h('small', { text: t('Actualités') })), widgetsBottom);
   const scroll = h('div.home-scroll', {}, hero,
-    h('section.shelf', {}, h('div.shelf-title', {}, 'Applications', h('small', { text: 'Ordre réglable dans Paramètres › Accueil' })), appsRow),
+    h('section.shelf', {}, h('div.shelf-title', {}, t('Applications'), h('small', { text: t('Ordre réglable dans Paramètres › Accueil') })), appsRow),
     topShelf, rows, bottomShelf);
   const root = h('section.layer.active#home', {}, scroll);
   $('#stage').append(root);
@@ -76,13 +77,13 @@ export function buildHome() {
   const renderApps = () => {
     appsRow.replaceChildren(...homeApps().map(appTile),
       h('button.app-tile.f', { onclick: powerMenu, style: { '--tile': 'linear-gradient(140deg,#8a9a90,#5d6e64)', '--tile-shadow': 'rgba(60,80,70,.25)' } },
-        h('div.icon', { html: icon('power') }), h('div.name', { text: 'Éteindre' })));
+        h('div.icon', { html: icon('power') }), h('div.name', { text: t('Éteindre') })));
   };
 
   const tick = (d) => {
     hello.textContent = greeting(d);
-    bigTime.textContent = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', hour12: !os.config.clock_24h });
-    date.textContent = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+    bigTime.textContent = d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: !os.config.clock_24h });
+    date.textContent = d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
   };
   bus.on('clock', tick);
   tick(new Date());
@@ -90,7 +91,7 @@ export function buildHome() {
   bus.on('weather', (w) => {
     wx.classList.remove('hidden');
     wx.innerHTML = wicon(w.current.icon, !w.current.is_day) +
-      `<span><b>${Math.round(w.current.temp)}°</b> · ${w.current.label} à ${w.location.name}</span>`;
+      `<span><b>${Math.round(w.current.temp)}°</b> · ${tx('{temps} à {lieu}', { temps: tr(w.current.label), lieu: w.location.name })}</span>`;
   });
 
   // carte « à la une » : lecture en cours > dernière vidéo YouTube > invitation
@@ -102,7 +103,7 @@ export function buildHome() {
       feature.onclick = () => os.launch(audio.current.kind === 'radio' ? 'radio' : audio.current.kind === 'podcast' ? 'radio' : 'music', audio.current.kind === 'podcast' ? { tab: 'podcasts' } : undefined);
       feature.append(h('div.bg', { style: { backgroundImage: audio.current.art ? `url("${audio.current.art}")` : 'none', background: audio.current.art ? undefined : 'var(--grad-mix)' } }),
         h('div.play', { html: icon(audio.el.paused ? 'play' : 'pause') }),
-        h('div.kicker', { text: 'En cours de lecture' }), h('div.ttl.ellipsis', { text: audio.current.title }),
+        h('div.kicker', { text: t('En cours de lecture') }), h('div.ttl.ellipsis', { text: audio.current.title }),
         h('div.meta', { text: audio.current.artist || '' }));
       return;
     }
@@ -112,7 +113,7 @@ export function buildHome() {
       const pct = last.position && last.duration ? Math.min(100, (last.position / last.duration) * 100) : 0;
       feature.append(h('div.bg', { style: { backgroundImage: `url("${last.thumb_hq || last.thumb}")` } }),
         h('div.play', { html: icon('play') }),
-        h('div.kicker', { text: 'Reprendre sur YouTube' }), h('div.ttl.clamp2', { text: last.title }),
+        h('div.kicker', { text: t('Reprendre sur YouTube') }), h('div.ttl.clamp2', { text: last.title }),
         h('div.meta', { text: `${last.channel || ''}${last.duration ? ' · ' + fmtDuration(last.duration) : ''}` }),
         pct ? h('div.meter.orange', { style: { marginTop: '.8rem', flex: 'none' } }, h('i', { style: { width: pct + '%' } })) : null);
       return;
@@ -121,8 +122,8 @@ export function buildHome() {
     feature.onclick = () => os.launch('remote');
     feature.append(h('div.bg'),
       h('div.row', {}, h('img', { src: '/api/qr.svg?ts=' + Date.now(), style: { width: '9rem', height: '9rem', borderRadius: '1rem', background: '#fff', padding: '.5rem' } }),
-        h('div', {}, h('div.kicker', { text: 'Télécommande', style: { color: 'var(--orange-d)' } }),
-          h('div.ttl', { text: 'Pilotez avec votre téléphone', style: { textShadow: 'none' } }),
+        h('div', {}, h('div.kicker', { text: t('Télécommande'), style: { color: 'var(--orange-d)' } }),
+          h('div.ttl', { text: t('Pilotez avec votre téléphone'), style: { textShadow: 'none' } }),
           h('div.meta', { text: os.state.remote_url }))));
   };
 
@@ -141,7 +142,7 @@ export function buildHome() {
     onclick: () => audio.play({ title: s.name, artist: s.tags, src: s.url, art: s.favicon, kind: 'radio', live: true }),
   }, h('div.thumb', { style: { display: 'grid', placeItems: 'center', background: 'var(--grad-orange)' } },
     s.favicon ? imgEl(s.favicon) : h('div', { html: icon('radio'), style: { width: '4rem', color: '#fff' } })),
-  h('div.body', {}, h('div.t.ellipsis', { text: s.name }), h('div.s.ellipsis', { text: s.tags || 'Radio' })));
+  h('div.body', {}, h('div.t.ellipsis', { text: s.name }), h('div.s.ellipsis', { text: s.tags || t('Radio') })));
 
   let lastKey = null, lastHistory = [], trendsLoaded = false;
   async function renderRows() {
@@ -156,9 +157,9 @@ export function buildHome() {
     lastKey = key;
     rows.querySelectorAll('.shelf:not(.trends)').forEach((n) => n.remove());
     const parts = [];
-    if (history.length > 1) parts.push(shelf('Reprendre', 'Vos dernières vidéos', history.slice(0, 12).map(ytCard)));
+    if (history.length > 1) parts.push(shelf(t('Reprendre'), t('Vos dernières vidéos'), history.slice(0, 12).map(ytCard)));
     const favs = os.config.radio_favorites || [];
-    if (favs.length) parts.push(shelf('Radios favorites', '', favs.map(radioCard)));
+    if (favs.length) parts.push(shelf(t('Radios favorites'), '', favs.map(radioCard)));
     rows.prepend(...parts);
     if (trendsLoaded) return;
     trendsLoaded = true;
@@ -168,7 +169,7 @@ export function buildHome() {
       try {
         const s = await api.get('/api/yt/latest');
         if (s.items?.length) {
-          const sh = shelf('Nouveautés YouTube', 'Vos chaînes', s.items.slice(0, 14).map(ytCard));
+          const sh = shelf(t('Nouveautés YouTube'), t('Vos chaînes'), s.items.slice(0, 14).map(ytCard));
           sh.classList.add('trends');
           rows.append(sh);
         }
@@ -197,45 +198,45 @@ export function buildHome() {
         card.lastChild.replaceChildren(
           h('div.wg-chips', {}, (d.live || []).slice(0, 4).map((c) => chip(c.title, '#e3001b', () => playRts({ ...c, live: true })))),
           h('div.wg-list', {}, top.slice(0, 3).map(newsItem)));
-      }).catch(() => card.lastChild.replaceChildren(errMsg('RTS indisponible pour le moment')));
+      }).catch(() => card.lastChild.replaceChildren(errMsg(t('RTS indisponible pour le moment'))));
       return card;
     },
     async rtp() {
       const card = cardOf('wg-rtp', wgHead('rtp', 'RTP', () => os.launch('rtp')));
       card.lastChild.replaceChildren(
-        h('div.wg-label', { text: 'Télévision' }),
+        h('div.wg-label', { text: t('Télévision') }),
         h('div.wg-chips', {}, RTP_TV.map(([id, name, color]) => chip(name, color, () => openRtpLive(id, name)))),
         h('div.wg-label', { text: 'Rádio' }),
         h('div.wg-chips', {}, RTP_RADIO.map(([id, name, color]) => chip(name, color, () => openRtpLive(id, name)))));
       return card;
     },
     async sport() {
-      const card = cardOf('wg-sport', plainHead('trophy', 'Sport', 'Derniers résultats'));
+      const card = cardOf('wg-sport', plainHead('trophy', t('Sport'), t('Derniers résultats')));
       let league = 0, data = null;
       const team = (name, logo) => h('span.wg-team', {}, logo ? imgEl(logo) : null, h('span.ellipsis', { text: name }));
-      const when = (m) => m.state === 'in' ? m.detail : m.state === 'pre'
-        ? new Date(m.date).toLocaleString('fr-CH', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
-        : new Date(m.date).toLocaleDateString('fr-CH', { day: 'numeric', month: 'short' });
+      const when = (m) => m.state === 'in' ? tr(m.detail) : m.state === 'pre'
+        ? new Date(m.date).toLocaleString(localeCH, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+        : new Date(m.date).toLocaleDateString(localeCH, { day: 'numeric', month: 'short' });
       const match = (m) => h('div.wg-match' + (m.state === 'in' ? '.live' : ''), {},
         team(m.home, m.home_logo),
-        h('b.wg-score', { text: m.state === 'pre' ? 'vs' : `${m.hs ?? '-'} – ${m.as ?? '-'}` }),
+        h('b.wg-score', { text: m.state === 'pre' ? t('vs') : `${m.hs ?? '-'} – ${m.as ?? '-'}` }),
         team(m.away, m.away_logo), h('small.wg-when', { text: when(m) }));
       const draw = () => {
         const L = data.leagues[league];
         card.lastChild.replaceChildren(
-          h('div.wg-chips', { 'data-group': '' }, data.leagues.map((l, i) => h('button.wg-tab.f' + (i === league ? '.on' : ''), { onclick: () => { league = i; draw(); focus(card.querySelector('.wg-tab.on')); } }, l.name))),
+          h('div.wg-chips', { 'data-group': '' }, data.leagues.map((l, i) => h('button.wg-tab.f' + (i === league ? '.on' : ''), { onclick: () => { league = i; draw(); focus(card.querySelector('.wg-tab.on')); } }, tr(l.name)))),
           h('div.wg-matches', {}, [...L.live, ...L.results].slice(0, 5).map(match),
             !L.live.length && !L.results.length ? L.next.map(match) : null));
       };
       api.get('/api/sports').then((d) => { data = d; if (!d.leagues?.length) throw new Error(); draw(); })
-        .catch(() => card.lastChild.replaceChildren(errMsg('Résultats indisponibles pour le moment')));
+        .catch(() => card.lastChild.replaceChildren(errMsg(t('Résultats indisponibles pour le moment'))));
       return card;
     },
     async news20() {
       const card = cardOf('wg-20min', wgHead('news20', '20 Minutes', () => os.launch('news20')));
       api.get('/api/news/20min').then((d) => card.lastChild.replaceChildren(h('div.wg-news20', { 'data-group': '' },
         d.items.slice(0, 6).map((n) => articleCard(n, openArticle)))))
-        .catch(() => card.lastChild.replaceChildren(errMsg('20 Minutes indisponible pour le moment')));
+        .catch(() => card.lastChild.replaceChildren(errMsg(t('20 Minutes indisponible pour le moment'))));
       return card;
     },
   };

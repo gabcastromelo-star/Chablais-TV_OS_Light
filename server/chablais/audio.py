@@ -12,17 +12,18 @@ import json
 import shutil
 
 from .system import run
+from .langues import N_
 
 FULL = 65536                    # 100 % pour PulseAudio / PipeWire
 CHANNELS = {
-    "front-left": "Gauche", "front-right": "Droite", "mono": "Haut-parleur unique",
-    "front-center": "Centre", "lfe": "Caisson de basses",
-    "rear-left": "Arrière gauche", "rear-right": "Arrière droite", "rear-center": "Arrière centre",
-    "side-left": "Côté gauche", "side-right": "Côté droite",
+    "front-left": N_("Gauche"), "front-right": N_("Droite"), "mono": "Haut-parleur unique",
+    "front-center": N_("Centre"), "lfe": N_("Caisson de basses"),
+    "rear-left": N_("Arrière gauche"), "rear-right": N_("Arrière droite"), "rear-center": N_("Arrière centre"),
+    "side-left": N_("Côté gauche"), "side-right": N_("Côté droite"),
 }
-TYPES = {"speaker": "Haut-parleurs", "headphones": "Casque", "headset": "Casque", "hdmi": "HDMI (TV ou écran)",
-         "spdif": "Sortie numérique", "line": "Sortie ligne", "usb": "Audio USB", "bluetooth": "Bluetooth",
-         "analog": "Sortie analogique"}
+TYPES = {"speaker": "Haut-parleurs", "headphones": N_("Casque"), "headset": N_("Casque"), "hdmi": N_("HDMI (TV ou écran)"),
+         "spdif": N_("Sortie numérique"), "line": N_("Sortie ligne"), "usb": "Audio USB", "bluetooth": "Bluetooth",
+         "analog": N_("Sortie analogique")}
 
 
 def side(ch: str) -> int:
@@ -161,7 +162,7 @@ class Audio:
             return {"available": False, "volume": await self.get_volume()}
         if self.mock:
             key, chans, vol = self.mock_out, ["front-left", "front-right"], await self.system.get_volume()
-            outs = [{"id": f"dev|{k}", "name": TYPES[k], "sub": "Audio interne (simulation)", "current": key == f"dev|{k}",
+            outs = [{"id": f"dev|{k}", "name": TYPES[k], "sub": N_("Audio interne (simulation)"), "current": key == f"dev|{k}",
                      "plugged": k != "headphones"} for k in ("speaker", "headphones", "hdmi")]
         else:
             sink = await self._sink()
@@ -178,7 +179,7 @@ class Audio:
     async def set(self, b: dict) -> dict:
         """balance (−100 à 100), channel + on (couper ou rallumer un haut-parleur), output (changer de sortie)."""
         if not self.full:
-            return {"ok": False, "message": "Réglages du son indisponibles"}
+            return {"ok": False, "message": N_("Réglages du son indisponibles")}
         async with self.lock:
             if b.get("output"):
                 err = await self._select(str(b["output"]))
@@ -187,7 +188,7 @@ class Audio:
             if "balance" in b or "channel" in b:
                 sink = None if self.mock else await self._sink()
                 if not self.mock and not sink:
-                    return {"ok": False, "message": "Aucune sortie audio"}
+                    return {"ok": False, "message": N_("Aucune sortie audio")}
                 key = self.mock_out if self.mock else self._key(sink)
                 chans = ["front-left", "front-right"] if self.mock else self._channels(sink)
                 level = None if self.mock else self._volume(sink)["level"]      # avant de changer la répartition
@@ -197,7 +198,7 @@ class Audio:
                 if b.get("channel") in chans:
                     tune["off"] = [c for c in tune["off"] if c != b["channel"]] + ([] if b.get("on") else [b["channel"]])
                     if all(c in tune["off"] for c in chans):
-                        return {"ok": False, "message": "Il faut garder au moins un haut-parleur. Utilisez Muet pour tout couper."}
+                        return {"ok": False, "message": N_("Il faut garder au moins un haut-parleur. Utilisez Muet pour tout couper.")}
                 self.cfg.update({"audio": {key: tune}})
                 if sink:
                     await self._apply(sink, level)
@@ -212,12 +213,12 @@ class Audio:
         card = next((c for c in await self._json("cards") if c["name"] == card_name), None)
         info = ((card or {}).get("ports") or {}).get(port)
         if not info:
-            return "Cette sortie n'est plus branchée"
+            return N_("Cette sortie n'est plus branchée")
         active = card.get("active_profile") or ""
         if active not in (info.get("profiles") or []):
             prof = pick_profile(info.get("profiles") or [], card.get("profiles") or {}, active)
             if not prof or (await self._pactl("set-card-profile", card_name, prof))[0]:
-                return "Impossible d'activer cette sortie"
+                return N_("Impossible d'activer cette sortie")
         # la sortie met un instant à apparaître après un changement de profil
         for _ in range(20):
             sink = next((s for s in await self._json("sinks")
@@ -227,10 +228,10 @@ class Audio:
                 break
             await asyncio.sleep(0.15)
         else:
-            return "Cette sortie ne répond pas"
+            return N_("Cette sortie ne répond pas")
         await self._pactl("set-sink-port", sink["name"], port)
         if (await self._pactl("set-default-sink", sink["name"]))[0]:
-            return "Impossible d'utiliser cette sortie"
+            return N_("Impossible d'utiliser cette sortie")
         return None
 
     async def restore(self):

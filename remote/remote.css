@@ -1,7 +1,7 @@
 :root { --acc: #2fb36b; --sec: #ff8a3d; --bg: #f4f8f3; --card: rgba(255,255,255,.78); --ink: #18261e; --ink2: #5d6e64; --line: rgba(24,38,30,.08); --btn: rgba(24,38,30,.06); }
 [data-theme="dark"] { --bg: #0f1a14; --card: rgba(30,44,36,.82); --ink: #eef5f0; --ink2: #9fb2a6; --line: rgba(255,255,255,.08); --btn: rgba(255,255,255,.08); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif; -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--ink); font-family: Inter, "Segoe UI", system-ui, -apple-system, "WenQuanYi Micro Hei", sans-serif; -webkit-user-select: none; user-select: none; overscroll-behavior: none; }
 body { padding: max(14px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); max-width: 480px; margin: 0 auto; }
 svg { width: 24px; height: 24px; display: block; }
 .hidden { display: none !important; }

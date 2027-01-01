@@ -4,11 +4,12 @@ import { icon } from '../core/icons.js';
 import { api } from '../core/api.js';
 import { os } from '../core/os.js';
 import { spinner } from '../core/ui.js';
+import { t, tr } from '../core/i18n.js';
 
-const fmtUptime = (s) => { const d = Math.floor(s / 86400), hh = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60; return `${d ? d + ' j ' : ''}${hh} h ${String(m).padStart(2, '0')}`; };
+const fmtUptime = (s) => { const d = Math.floor(s / 86400), hh = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60; return `${d ? t('{n} j', { n: d }) + ' ' : ''}${hh} h ${String(m).padStart(2, '0')}`; };
 
 os.register({
-  id: 'sysinfo', name: 'Infos système', icon: 'info', order: 15,
+  id: 'sysinfo', name: t('Infos système'), icon: 'info', order: 15,
   tile: 'linear-gradient(140deg,#9ad46a 0%,#5fb84a 45%,#2f8a3a 100%)', shadow: 'rgba(47,138,58,.3)',
   create(ctx) {
     const content = h('div', {}, spinner());
@@ -24,29 +25,29 @@ os.register({
     async function build() {
       const info = await api.get('/api/system/info');
       ctx.setSub(`${info.model} · ${info.hostname}`);
-      const cpu = gauge('cpu', 'Processeur'), mem = gauge('memory', 'Mémoire'), tmp = gauge('thermo', 'Température', '.orange'), dsk = gauge('disk', 'Stockage');
+      const cpu = gauge('cpu', t('Processeur')), mem = gauge('memory', t('Mémoire')), tmp = gauge('thermo', t('Température'), '.orange'), dsk = gauge('disk', t('Stockage'));
       const canvas = h('canvas.si-chart', { width: 1200, height: 260 });
       const up = h('b');
       const { boot } = info.times || {};
       // compté depuis le menu de démarrage : ce que fait le Mac avant n'est pas mesurable
-      const bootTxt = boot ? `${boot.total ?? boot.system} s jusqu'à l'accueil` : null;
-      const rows = [['chip', 'Processeur', info.cpu], ['display', 'Carte graphique', info.gpu], ['memory', 'Cœurs', String(info.cores)], ['sparkle', 'Système', info.os],
-        ['settings', 'Noyau', `${info.kernel} (${info.arch})`], ['power', 'Démarrage', `EFI ${info.efi}`], ['wifi', 'Adresse IP', info.ip],
-        ['clock', 'Dernier démarrage', bootTxt]];
+      const bootTxt = boot ? t('{n} s jusqu\'à l\'accueil', { n: boot.total ?? boot.system }) : null;
+      const rows = [['chip', t('Processeur'), tr(info.cpu)], ['display', t('Carte graphique'), tr(info.gpu)], ['memory', t('Cœurs'), String(info.cores)], ['sparkle', t('Système'), info.os],
+        ['settings', t('Noyau'), `${info.kernel} (${info.arch})`], ['power', t('Démarrage'), `EFI ${info.efi}`], ['wifi', t('Adresse IP'), info.ip],
+        ['clock', t('Dernier démarrage'), bootTxt]];
       content.replaceChildren(
         h('div.grid.c4', { 'data-group': '' }, cpu, mem, tmp, dsk),
         h('div.si-split', {},
-          h('div.glass.si-chart-card', {}, h('div.row', {}, h('b', { text: 'Charge du processeur' }), h('div.grow'), h('span.muted', {}, 'Allumé depuis ', up)), canvas),
-          h('div.list', {}, rows.map(([ic, t, v]) => h('div.item.f.flat', {}, h('div.lead', { html: icon(ic) }), h('div.txt', {}, h('div.s', { text: t }), h('div.t', { text: v || '—' })))))));
+          h('div.glass.si-chart-card', {}, h('div.row', {}, h('b', { text: t('Charge du processeur') }), h('div.grow'), h('span.muted', {}, t('Allumé depuis') + ' ', up)), canvas),
+          h('div.list', {}, rows.map(([ic, label, v]) => h('div.item.f.flat', {}, h('div.lead', { html: icon(ic) }), h('div.txt', {}, h('div.s', { text: label }), h('div.t', { text: v || '—' })))))));
       const g = canvas.getContext('2d');
       const tick = async () => {
         const s = await api.get('/api/system/stats').catch(() => null);
         if (!s) return;
         hist.push(s.cpu); if (hist.length > 60) hist.shift();
-        cpu.set(s.cpu, `${Math.round(s.cpu)} %`, `Charge ${s.load.join(' · ')}`);
-        mem.set((s.mem_used / s.mem_total) * 100, fmtBytes(s.mem_used), `sur ${fmtBytes(s.mem_total)}`);
-        tmp.set(s.temp ? (s.temp / 100) * 100 : 0, s.temp ? `${Math.round(s.temp)} °C` : '—', s.temp > 80 ? 'Chaud !' : 'Normal');
-        dsk.set((s.disk_used / s.disk_total) * 100, fmtBytes(s.disk_used), `sur ${fmtBytes(s.disk_total)}`);
+        cpu.set(s.cpu, `${Math.round(s.cpu)} %`, t('Charge {valeurs}', { valeurs: s.load.join(' · ') }));
+        mem.set((s.mem_used / s.mem_total) * 100, fmtBytes(s.mem_used), t('sur {total}', { total: fmtBytes(s.mem_total) }));
+        tmp.set(s.temp ? (s.temp / 100) * 100 : 0, s.temp ? `${Math.round(s.temp)} °C` : '—', s.temp > 80 ? t('Chaud !') : t('Normal'));
+        dsk.set((s.disk_used / s.disk_total) * 100, fmtBytes(s.disk_used), t('sur {total}', { total: fmtBytes(s.disk_total) }));
         up.textContent = fmtUptime(s.uptime);
         const W = canvas.width, H = canvas.height;
         g.clearRect(0, 0, W, H);

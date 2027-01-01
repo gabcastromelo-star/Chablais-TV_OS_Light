@@ -41,7 +41,7 @@
   --t-fast: .16s;
   --t-med: .28s;
 
-  --font: "Inter", "Segoe UI Variable Display", "Segoe UI", "Cantarell", system-ui, sans-serif;
+  --font: "Inter", "Segoe UI Variable Display", "Segoe UI", "Cantarell", "WenQuanYi Micro Hei", system-ui, sans-serif;
 }
 
 /* 1rem = 16px à 1920 px de large, 14px à 1680 px : la même mise en page partout */

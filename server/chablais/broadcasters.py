@@ -8,6 +8,7 @@ import time
 from urllib.parse import quote
 
 import aiohttp
+from .langues import N_
 
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 
@@ -83,9 +84,9 @@ class SRG:
             return {
                 "live": ok(rows[0]),
                 "rows": [r for r in [
-                    {"id": "trending", "title": "À la une", "items": ok(rows[1])},
-                    {"id": "most", "title": "Les plus vus", "items": ok(rows[2])},
-                    {"id": "latest", "title": "Derniers épisodes", "items": ok(rows[3])},
+                    {"id": "trending", "title": N_("À la une"), "items": ok(rows[1])},
+                    {"id": "most", "title": N_("Les plus vus"), "items": ok(rows[2])},
+                    {"id": "latest", "title": N_("Derniers épisodes"), "items": ok(rows[3])},
                 ] if r["items"]],
                 "topics": topics,
             }
@@ -132,11 +133,11 @@ class SRG:
         ch = next((c for c in chapters if c.get("urn") == urn), chapters[0] if chapters else {})
         web_url = f"https://www.rts.ch/play/tv/-/video/-?urn={quote(urn)}"
         if ch.get("blockReason"):
-            reasons = {"GEOBLOCK": "Contenu réservé à la Suisse", "LEGAL": "Indisponible pour raisons légales",
-                       "STARTDATE": "Pas encore disponible", "ENDDATE": "N'est plus disponible", "AGERATING18": "Réservé aux adultes (le soir)"}
-            return {"error": reasons.get(ch["blockReason"], "Indisponible"), "web": web_url}
+            reasons = {"GEOBLOCK": N_("Contenu réservé à la Suisse"), "LEGAL": N_("Indisponible pour raisons légales"),
+                       "STARTDATE": N_("Pas encore disponible"), "ENDDATE": N_("N'est plus disponible"), "AGERATING18": N_("Réservé aux adultes (le soir)")}
+            return {"error": reasons.get(ch["blockReason"], N_("Indisponible")), "web": web_url}
         if not ch:
-            return {"error": "Cette vidéo n'est plus disponible", "web": web_url}
+            return {"error": N_("Cette vidéo n'est plus disponible"), "web": web_url}
         # noEmbed : la RTS réserve la vidéo à son site ; sinon elle passe par son lecteur à intégrer.
         # Aucune adresse de fichier vidéo n'est lue ni transmise.
         return {"embed": not ch.get("noEmbed", True), "web": web_url, "title": ch.get("title"),

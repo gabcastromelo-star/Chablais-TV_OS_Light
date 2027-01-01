@@ -5,11 +5,12 @@ import { os } from '../core/os.js';
 import { spinner, empty, button, tabs } from '../core/ui.js';
 import { focus } from '../core/nav.js';
 import { openExternal } from './_reader.js';
+import { t, tr } from '../core/i18n.js';
 
-const SECTIONS = [['', 'À la une'], ['suisse', 'Suisse'], ['monde', 'Monde'], ['economie', 'Économie'], ['sports', 'Sports'],
-  ['hi-tech', 'Hi-Tech'], ['sante', 'Santé'], ['lifestyle', 'Lifestyle'], ['faits-divers', 'Faits divers']];
+const SECTIONS = [['', t('À la une')], ['suisse', t('Suisse')], ['monde', t('Monde')], ['economie', t('Économie')], ['sports', t('Sports')],
+  ['hi-tech', t('Hi-Tech')], ['sante', t('Santé')], ['lifestyle', t('Lifestyle')], ['faits-divers', t('Faits divers')]];
 
-const MENTION = 'Titres de 20min.ch · les articles s\'ouvrent sur leur site · application non officielle';
+const MENTION = t('Titres de 20min.ch · les articles s\'ouvrent sur leur site · application non officielle');
 
 export const openArticle = (n) => openExternal(n.url, '20 Minutes', true);
 
@@ -36,9 +37,9 @@ os.register({
         if (section !== id) return;           // rubrique changée entre-temps
         list.replaceChildren(items.length
           ? h('div.n20-grid', { 'data-group': '' }, items.map((n, i) => articleCard(n, openArticle, i ? '' : '.lead')))
-          : empty('list', 'Aucun article', 'Cette rubrique est vide pour le moment.'));
+          : empty('list', t('Aucun article'), t('Cette rubrique est vide pour le moment.')));
         if (!ctx.depth() && !bar.querySelector('.is-focused')) focus(list.querySelector('.f'));
-      }).catch((e) => section === id && list.replaceChildren(empty('wifiOff', '20 Minutes indisponible', e.message, button('Réessayer', { ico: 'refresh', cls: 'primary', onClick: () => load(id) }))));
+      }).catch((e) => section === id && list.replaceChildren(empty('wifiOff', t('20 Minutes indisponible'), tr(e.message), button(t('Réessayer'), { ico: 'refresh', cls: 'primary', onClick: () => load(id) }))));
     }
     load('');
   },

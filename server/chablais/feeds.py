@@ -10,6 +10,7 @@ import unicodedata
 import urllib.parse
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
+from .langues import N_
 
 UA = {"User-Agent": "ChablaisOS/1.0 (TV shell)"}
 _cache: dict = {}
@@ -44,15 +45,15 @@ async def get_text(session, url, ttl=600):
 
 # ---------------------------------------------------------------- weather
 WMO = {
-    0: ("Ciel dégagé", "sun"), 1: ("Peu nuageux", "sun-cloud"), 2: ("Partiellement nuageux", "sun-cloud"),
-    3: ("Couvert", "cloud"), 45: ("Brouillard", "fog"), 48: ("Brouillard givrant", "fog"),
-    51: ("Bruine légère", "drizzle"), 53: ("Bruine", "drizzle"), 55: ("Bruine dense", "drizzle"),
-    61: ("Pluie faible", "rain"), 63: ("Pluie", "rain"), 65: ("Forte pluie", "rain"),
-    66: ("Pluie verglaçante", "rain"), 67: ("Pluie verglaçante", "rain"),
-    71: ("Neige faible", "snow"), 73: ("Neige", "snow"), 75: ("Forte neige", "snow"), 77: ("Grésil", "snow"),
-    80: ("Averses", "rain"), 81: ("Averses", "rain"), 82: ("Fortes averses", "rain"),
-    85: ("Averses de neige", "snow"), 86: ("Averses de neige", "snow"),
-    95: ("Orage", "storm"), 96: ("Orage et grêle", "storm"), 99: ("Orage et grêle", "storm"),
+    0: (N_("Ciel dégagé"), "sun"), 1: (N_("Peu nuageux"), "sun-cloud"), 2: (N_("Partiellement nuageux"), "sun-cloud"),
+    3: (N_("Couvert"), "cloud"), 45: (N_("Brouillard"), "fog"), 48: (N_("Brouillard givrant"), "fog"),
+    51: (N_("Bruine légère"), "drizzle"), 53: (N_("Bruine"), "drizzle"), 55: (N_("Bruine dense"), "drizzle"),
+    61: (N_("Pluie faible"), "rain"), 63: (N_("Pluie"), "rain"), 65: (N_("Forte pluie"), "rain"),
+    66: (N_("Pluie verglaçante"), "rain"), 67: (N_("Pluie verglaçante"), "rain"),
+    71: (N_("Neige faible"), "snow"), 73: (N_("Neige"), "snow"), 75: (N_("Forte neige"), "snow"), 77: (N_("Grésil"), "snow"),
+    80: (N_("Averses"), "rain"), 81: (N_("Averses"), "rain"), 82: (N_("Fortes averses"), "rain"),
+    85: (N_("Averses de neige"), "snow"), 86: (N_("Averses de neige"), "snow"),
+    95: (N_("Orage"), "storm"), 96: (N_("Orage et grêle"), "storm"), 99: (N_("Orage et grêle"), "storm"),
 }
 
 
@@ -112,8 +113,8 @@ def mock_weather(loc):
     }
 
 
-async def geocode(session, q: str) -> list[dict]:
-    url = ("https://geocoding-api.open-meteo.com/v1/search?count=8&language=fr&name="
+async def geocode(session, q: str, lang: str = "fr") -> list[dict]:
+    url = ("https://geocoding-api.open-meteo.com/v1/search?count=8&language=%s&name=" % lang
            + urllib.parse.quote(q))
     try:
         d = await get_json(session, url, ttl=86400)
@@ -193,7 +194,7 @@ def parse_m3u(text: str) -> list[dict]:
             attrs = dict(_ATTR.findall(line))
             name = line.rsplit(",", 1)[-1].strip()
             cur = {"name": attrs.get("tvg-name") or name, "logo": attrs.get("tvg-logo", ""),
-                   "group": (attrs.get("group-title") or "Autres").split(";")[0] or "Autres",
+                   "group": (attrs.get("group-title") or N_("Autres")).split(";")[0] or N_("Autres"),
                    "id": attrs.get("tvg-id") or name}
         elif line and not line.startswith("#") and cur:
             cur["url"] = line
@@ -386,10 +387,10 @@ def _page_links(p: _Reader, page_url: str) -> tuple[list[dict], bool]:
     return [{k: v for k, v in x.items() if k != "head"} for x in (long[:48] if portal else good[:12])], portal
 
 
-async def read_page(session, url):
+async def read_page(session, url, lang: str = "fr"):
     if not re.match(r"^https?://", url):
         url = "https://" + url
-    async with session.get(url, headers={**UA, "Accept-Language": "fr,en"}, timeout=15) as r:
+    async with session.get(url, headers={**UA, "Accept-Language": f"{lang},en"}, timeout=15) as r:
         raw = await r.read()
         final = str(r.url)
         text = raw.decode(r.charset or "utf-8", "replace")
@@ -424,10 +425,10 @@ def _result(title, url, snippet):
     return {"title": _clean(title) or host, "url": url, "site": host, "snippet": _clean(snippet)[:320]}
 
 
-async def _searxng(session, q: str, local) -> list[dict]:
+async def _searxng(session, q: str, local, lang: str) -> list[dict]:
     """Moteur installé sur la TV (SearXNG) : il interroge plusieurs moteurs et réunit leurs réponses."""
     out, per_site = [], {}
-    for x in await local.search(session, q):
+    for x in await local.search(session, q, lang):
         if re.match(r"https?://[^/]", str(x.get("url", ""))):
             r = _result(x.get("title"), x["url"], x.get("content"))
             per_site[r["site"]] = per_site.get(r["site"], 0) + 1
@@ -453,9 +454,9 @@ async def check_search_key(session, key: str) -> str:
     try:
         await _tavily(session, "Thonon-les-Bains", key, 1)
     except _Refused as e:
-        return "Clé refusée : vérifiez qu'elle est complète" if e.args[0] in (401, 403) else "Quota de la clé épuisé"
+        return N_("Clé refusée : vérifiez qu'elle est complète") if e.args[0] in (401, 403) else N_("Quota de la clé épuisé")
     except Exception:                                    # noqa: BLE001 — réseau, service en panne
-        return "Service de recherche injoignable"
+        return N_("Service de recherche injoignable")
     _paused.pop("Tavily", None)
     _found.clear()
     return ""
@@ -482,15 +483,15 @@ async def _duckduckgo(session, q: str) -> list[dict]:
     return out[:20]
 
 
-async def _wikipedia(session, q: str) -> list[dict]:
-    async with session.get("https://fr.wikipedia.org/w/api.php", params={
+async def _wikipedia(session, q: str, lang: str = "fr") -> list[dict]:
+    async with session.get(f"https://{lang}.wikipedia.org/w/api.php", params={
             "action": "query", "generator": "search", "gsrsearch": q, "gsrlimit": 8, "prop": "pageimages|extracts",
             "exintro": 1, "explaintext": 1, "exchars": 420, "exlimit": "max", "piprop": "thumbnail",
             "pithumbsize": 500, "format": "json"}, headers=UA, timeout=8) as r:
         r.raise_for_status()
         d = await r.json()
     pages = sorted(d.get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
-    return [{**_result(p["title"], "https://fr.wikipedia.org/wiki/" + urllib.parse.quote(p["title"].replace(" ", "_")), ""),
+    return [{**_result(p["title"], f"https://{lang}.wikipedia.org/wiki/" + urllib.parse.quote(p["title"].replace(" ", "_")), ""),
              "snippet": _clean(p.get("extract")), "image": (p.get("thumbnail") or {}).get("source")} for p in pages]
 
 
@@ -513,7 +514,7 @@ def _about(q: str, wiki: list[dict]) -> dict | None:
 _found: dict = {}
 
 
-async def web_search(session, q: str, key: str = "", local=None) -> dict:
+async def web_search(session, q: str, key: str = "", local=None, lang: str = "fr") -> dict:
     """Résultats affichés par l'interface de Chablais OS (jamais la page d'un moteur).
 
     `limited` : aucun moteur n'a répondu, il ne reste que les articles de Wikipédia ;
@@ -521,14 +522,14 @@ async def web_search(session, q: str, key: str = "", local=None) -> dict:
     q = (q or "").strip()[:200]
     if not q:
         return {"query": q, "results": [], "engine": "", "about": None, "limited": False, "installing": False}
-    hit = _found.get(q.lower())
+    hit = _found.get((lang, q.lower()))
     if hit and time.time() - hit[0] < 900:
         return hit[1]
 
     async def web():
         engines = []
         if local and local.available:
-            engines.append(("SearXNG", lambda: _searxng(session, q, local)))
+            engines.append(("SearXNG", lambda: _searxng(session, q, local, lang)))
         if key:
             engines.append(("Tavily", lambda: _tavily(session, q, key)))
         if not (local and local.available):              # SearXNG interroge déjà DuckDuckGo
@@ -549,7 +550,7 @@ async def web_search(session, q: str, key: str = "", local=None) -> dict:
 
     async def wikipedia():
         try:
-            return await _wikipedia(session, q)
+            return await _wikipedia(session, q, lang)
         except Exception:                                # noqa: BLE001
             return []
 
@@ -561,12 +562,12 @@ async def web_search(session, q: str, key: str = "", local=None) -> dict:
     if results:
         if len(_found) > 100:
             _found.clear()
-        _found[q.lower()] = (time.time(), out)
+        _found[(lang, q.lower())] = (time.time(), out)
     return out
 
 
 # --------------------------------------------------------------------------- sport et actualités
-SPORT_LEAGUES = [("sui.1", "Super League"), ("uefa.champions", "Ligue des champions"),
+SPORT_LEAGUES = [("sui.1", "Super League"), ("uefa.champions", N_("Ligue des champions")),
                  ("fra.1", "Ligue 1"), ("por.1", "Liga Portugal"), ("eng.1", "Premier League")]
 _cache: dict = {}
 
@@ -629,7 +630,7 @@ NEWS_20MIN_SECTIONS = {"", "suisse", "monde", "economie", "sports", "hi-tech", "
 async def news_20min(session, section: str = "", limit: int = 12) -> dict:
     """Dernières actualités de 20 Minutes (édition romande), flux RSS public par rubrique."""
     if section not in NEWS_20MIN_SECTIONS:
-        raise ValueError("Rubrique inconnue")
+        raise ValueError(N_("Rubrique inconnue"))
 
     async def make():
         async with session.get(f"https://partner-feeds.20min.ch/rss/20minutes/{section}".rstrip("/"), headers=UA, timeout=12) as r:

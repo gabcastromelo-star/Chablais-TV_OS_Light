@@ -5,11 +5,12 @@ import { h } from '../core/dom.js';
 import { os } from '../core/os.js';
 import { tabs } from '../core/ui.js';
 import { focus, focused } from '../core/nav.js';
+import { t } from '../core/i18n.js';
 
-const PARTS = [['music', 'Musique', 'music'], ['videos', 'Vidéos', 'film'], ['photos', 'Photos', 'image'], ['files', 'Fichiers', 'folder']];
+const PARTS = [['music', t('Musique'), 'music'], ['videos', t('Vidéos'), 'film'], ['photos', t('Photos'), 'image'], ['files', t('Fichiers'), 'folder']];
 
 os.register({
-  id: 'media', name: 'Médias', icon: 'film', order: 2,
+  id: 'media', name: t('Médias'), icon: 'film', order: 2,
   tile: 'linear-gradient(140deg,#ffb070 0%,#ff8a3d 45%,#e2601a 100%)', shadow: 'rgba(236,107,28,.32)',
   create(ctx) {
     const parts = {};

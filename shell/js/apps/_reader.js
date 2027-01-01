@@ -4,16 +4,17 @@ import { h, imgEl } from '../core/dom.js';
 import { api } from '../core/api.js';
 import { spinner, empty, button, toast } from '../core/ui.js';
 import { focus, focused } from '../core/nav.js';
+import { t } from '../core/i18n.js';
 
 export const favicon = (site) => imgEl(`https://www.google.com/s2/favicons?sz=64&domain=${site}`);
 
 /** `bar` : barre « Retour à Chablais » en bas de l'écran, sous le site. */
 export async function openExternal(url, name, bar = false) {
   const r = await api.post('/api/browser/open', { url, name, bar });
-  if (r.ok) toast(`${name || 'Site'} ouvert en plein écran — Accueil pour revenir`, { ico: 'globe' });
+  if (r.ok) toast(t('{nom} ouvert en plein écran — Accueil pour revenir', { nom: name || t('Site') }), { ico: 'globe' });
   else {
     window.open(url, '_blank');
-    toast('Mode dev : ouvert dans un nouvel onglet (fenêtre plein écran sur l\'iMac)', { ico: 'globe' });
+    toast(t('Mode dev : ouvert dans un nouvel onglet (fenêtre plein écran sur l\'iMac)'), { ico: 'globe' });
   }
 }
 
@@ -40,14 +41,14 @@ export function pushArticle(ctx, url) {
     el.replaceChildren(
       h('div.reader-head', { 'data-group': '' },
         h('div.grow', {}, p.portal ? null : h('div.badge.green', { text: p.site }), h('h1', { text: title })),
-        button('Page d\'origine', { ico: 'external', autofocus: !p.portal, onClick: () => openExternal(p.url, p.site) })),
+        button(t('Page d\'origine'), { ico: 'external', autofocus: !p.portal, onClick: () => openExternal(p.url, p.site) })),
       p.image && !p.portal ? h('figure.hero-img', {}, imgEl(p.image)) : null,
       p.description && !p.portal ? h('p.lead', { text: p.description }) : null,
       ...blocks,
-      links.length ? h('div.rd-more', {}, p.portal ? null : h('h2', { text: 'À voir aussi sur cette page' }), h('div.grid.c3', {}, links.map(linkCard))) : null,
-      blocks.length || links.length ? null : empty('reader', 'Cette page ne peut pas être mise en forme', 'Son contenu n\'apparaît que dans sa version d\'origine.'));
+      links.length ? h('div.rd-more', {}, p.portal ? null : h('h2', { text: t('À voir aussi sur cette page') }), h('div.grid.c3', {}, links.map(linkCard))) : null,
+      blocks.length || links.length ? null : empty('reader', t('Cette page ne peut pas être mise en forme'), t('Son contenu n\'apparaît que dans sa version d\'origine.')));
     if (el.isConnected && !el.classList.contains('hidden')) requestAnimationFrame(() => focus(el.querySelector(p.portal ? '.rd-link' : '[data-autofocus]')));
-  }).catch((e) => el.replaceChildren(empty('wifiOff', 'Page inaccessible', e.message, button('Page d\'origine', { ico: 'external', cls: 'primary', onClick: () => openExternal(url) }))));
+  }).catch((e) => el.replaceChildren(empty('wifiOff', t('Page inaccessible'), e.message, button(t('Page d\'origine'), { ico: 'external', cls: 'primary', onClick: () => openExternal(url) }))));
 }
 
 /** Haut/bas font défiler l'article ; tout en haut, « haut » remonte vers les boutons ; en bas, on passe aux liens. */

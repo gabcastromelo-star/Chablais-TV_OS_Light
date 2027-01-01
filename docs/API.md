@@ -55,6 +55,18 @@ En mode `--dev`, le système est simulé (`MockSystem`) : les routes système r�
 | POST | `/api/config` | objet partiel | fusionne et enregistre, diffuse `config` aux écrans |
 | POST | `/api/config/reset` | `{section}` | remet une section aux valeurs par défaut ; pour toute la TV, voir `/api/system/reset` |
 
+## Langues
+
+| Méthode | Route | Paramètres | Rôle |
+|---|---|---|---|
+| GET | `/api/i18n` | `lang` (facultatif) | `{lang, shown, ready, dict}` : traductions de la langue (complétées par l'anglais). Accessible sans appairage. |
+| POST | `/api/i18n/download` | `{lang}` | télécharge la langue sans la choisir (installateur) ; `{ok}` |
+| POST | `/api/language` | `{lang}` | la télécharge si besoin puis l'applique ; en cas d'échec `{ok: false, message}` et rien ne change |
+
+`lang` : `fr`, `en`, `de`, `it`, `es`, `pt`, `nl` ou `zh`. La langue choisie est le réglage `language` de la
+configuration ; un changement diffuse `config`, et le message `language` annonce qu'une langue qui
+manquait vient d'arriver.
+
 ## Système
 
 | Méthode | Route | Paramètres | Rôle |

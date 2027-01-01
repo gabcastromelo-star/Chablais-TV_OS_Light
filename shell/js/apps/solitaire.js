@@ -13,6 +13,7 @@
 import { h } from '../core/dom.js';
 import { button, toast } from '../core/ui.js';
 import { sfx } from '../core/sfx.js';
+import { t } from '../core/i18n.js';
 
 // ------------------------------------------------------------------ règles
 const SUITS = [{ s: '♠', red: false }, { s: '♥', red: true }, { s: '♦', red: true }, { s: '♣', red: false }];
@@ -123,7 +124,7 @@ export function solitaire({ best, setBest }) {
     won = true; finishing = false; clearInterval(timer); timer = null;
     const secs = Math.round((Date.now() - started) / 1000);
     const score = Math.max(1, 1000 - moves * 2 - secs);
-    toast(setBest('solitaire', score) ? `Nouveau record : ${score} points !` : `Gagné en ${moves} coups !`, { ico: 'trophy' });
+    toast(setBest('solitaire', score) ? t('Nouveau record : {score} points !', { score }) : t('Gagné en {n} coups !', { n: moves }), { ico: 'trophy' });
   }
 
   function deal() {
@@ -153,7 +154,7 @@ export function solitaire({ best, setBest }) {
     if (id === 'stock' && !held) { drawStock(); render(); return; }
     if (!held) { held = selection(id); if (held) sfx('tick'); render(); return; }
     if (held.from === id) { held = null; render(); return; }
-    if (!move(held, id)) { sfx('miss'); toast('Coup impossible', { kind: 'warn', ico: 'info', ms: 1200 }); }
+    if (!move(held, id)) { sfx('miss'); toast(t('Coup impossible'), { kind: 'warn', ico: 'info', ms: 1200 }); }
     held = null; cur.depth = 0; render();
   }
 
@@ -167,7 +168,7 @@ export function solitaire({ best, setBest }) {
     const s = Math.round((Date.now() - started) / 1000);
     moves$.textContent = moves;
     time$.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-    best$.textContent = best('solitaire') ? best('solitaire') + ' pts' : '—';
+    best$.textContent = best('solitaire') ? t('{n} pts', { n: best('solitaire') }) : '—';
   }
 
   function cardEl(c) {
@@ -220,7 +221,7 @@ export function solitaire({ best, setBest }) {
     const top = h('div.sol-row', {}, TOP.map((id) => (id ? pileEl(id) : h('div'))));
     const cols = h('div.sol-row', {}, COLS.map((id) => pileEl(id)));
     board.replaceChildren(top, cols);
-    if (won) board.append(h('div.sol-won.glass', {}, h('b', { text: 'Bravo !' }), h('span', { text: 'Cliquez ou OK pour une nouvelle partie' })));
+    if (won) board.append(h('div.sol-won.glass', {}, h('b', { text: t('Bravo !') }), h('span', { text: t('Cliquez ou OK pour une nouvelle partie') })));
   }
 
   // ---------------------------------------------------------------- souris : glisser-déposer
@@ -382,12 +383,12 @@ export function solitaire({ best, setBest }) {
   return {
     el: h('div.game-wrap', {},
       h('div.game-hud', {},
-        h('span', {}, 'Coups ', moves$), h('span', {}, 'Temps ', time$), h('span', {}, 'Record ', best$),
+        h('span', {}, t('Coups') + ' ', moves$), h('span', {}, t('Temps') + ' ', time$), h('span', {}, t('Record') + ' ', best$),
         h('div.game-actions', { 'data-group': '' },
-          button('Annuler', { ico: 'back', onClick: undo }),
-          button('Nouvelle partie', { ico: 'refresh', onClick: deal }))),
+          button(t('Annuler'), { ico: 'back', onClick: undo }),
+          button(t('Nouvelle partie'), { ico: 'refresh', onClick: deal }))),
       board,
-      h('div.sol-help.muted', { text: 'Souris : glisser-déposer · double-clic vers les fondations — Télécommande : ← → ↑ ↓ · OK prendre / poser · ▶‖ fondations · ⏮ annuler' })),
+      h('div.sol-help.muted', { text: t('Souris : glisser-déposer · double-clic vers les fondations — Télécommande : ← → ↑ ↓ · OK prendre / poser · ▶‖ fondations · ⏮ annuler') })),
     key,
     stop() { clearInterval(timer); timer = null; },
   };

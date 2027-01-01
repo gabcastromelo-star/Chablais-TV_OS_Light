@@ -5,6 +5,7 @@ import { api } from '../core/api.js';
 import { os } from '../core/os.js';
 import { spinner, empty, tabs, button } from '../core/ui.js';
 import { pushLayer, popLayer, focus } from '../core/nav.js';
+import { t, tx } from '../core/i18n.js';
 
 export function openViewer(list, index) {
   let i = index, slideshow = null, info = false;
@@ -32,9 +33,9 @@ export function openViewer(list, index) {
   const toggleShow = () => {
     if (slideshow) { clearInterval(slideshow); slideshow = null; root.classList.remove('ss'); }
     else { slideshow = setInterval(() => go(1), 6000); root.classList.add('ss'); show(); }
-    ssBtn.innerHTML = icon(slideshow ? 'pause' : 'play') + `<span>${slideshow ? 'Pause' : 'Diaporama'}</span>`;
+    ssBtn.innerHTML = icon(slideshow ? 'pause' : 'play') + `<span>${slideshow ? tx('Pause') : tx('Diaporama')}</span>`;
   };
-  ssBtn.innerHTML = icon('play') + '<span>Diaporama</span>';
+  ssBtn.innerHTML = icon('play') + `<span>${tx('Diaporama')}</span>`;
   const layer = pushLayer({
     root, media: true,
     onBack: () => close(),
@@ -53,25 +54,25 @@ export function openViewer(list, index) {
 }
 
 os.register({
-  id: 'photos', parent: 'media', name: 'Photos', icon: 'image', order: 4,
+  id: 'photos', parent: 'media', name: t('Photos'), icon: 'image', order: 4,
   tile: 'linear-gradient(140deg,#ffd36e 0%,#ffae42 45%,#f2852a 100%)', shadow: 'rgba(242,133,42,.3)',
   create(ctx) {
     let mode = 'all', items = [];
     const content = h('div');
     ctx.body.append(content);
-    ctx.slot.append(tabs([{ id: 'all', label: 'Toutes', icon: 'grid' }, { id: 'albums', label: 'Albums', icon: 'folder' }], mode, (m) => { ctx.reset(); mode = m; render(); }),
-      button('Diaporama', { ico: 'play', cls: 'accent', onClick: () => items.length && openViewer(items, 0).toggleShow() }));
+    ctx.slot.append(tabs([{ id: 'all', label: t('Toutes'), icon: 'grid' }, { id: 'albums', label: t('Albums'), icon: 'folder' }], mode, (m) => { ctx.reset(); mode = m; render(); }),
+      button(t('Diaporama'), { ico: 'play', cls: 'accent', onClick: () => items.length && openViewer(items, 0).toggleShow() }));
     const tile = (list, i) => h('button.photo-tile.f.scale', { onclick: () => openViewer(list, i) }, imgEl(api.raw(list[i].path), list[i].name));
     const render = () => {
-      if (!items.length) { content.replaceChildren(empty('image', 'Aucune photo', 'Déposez vos images dans « Images » ou branchez un appareil photo / une clé USB.')); return; }
-      ctx.setSub(`${items.length} photo${items.length > 1 ? 's' : ''}`);
+      if (!items.length) { content.replaceChildren(empty('image', t('Aucune photo'), t('Déposez vos images dans « Images » ou branchez un appareil photo / une clé USB.'))); return; }
+      ctx.setSub(items.length > 1 ? t('{n} photos', { n: items.length }) : t('{n} photo', { n: items.length }));
       if (mode === 'all') content.replaceChildren(h('div.photo-grid', {}, items.map((_, i) => tile(items, i))));
       else {
         const groups = {};
         items.forEach((it) => (groups[it.folder] ||= []).push(it));
         content.replaceChildren(h('div.grid.c4', {}, Object.entries(groups).map(([f, list]) => h('button.album-card.glass.f.lift', {
           onclick: () => ctx.push(h('div.photo-grid', {}, list.map((_, i) => tile(list, i))), { title: f }),
-        }, h('div.stack', {}, list.slice(0, 3).reverse().map((p) => imgEl(api.raw(p.path)))), h('div.body', {}, h('div.t', { text: f }), h('div.s.muted', { text: `${list.length} photos` }))))));
+        }, h('div.stack', {}, list.slice(0, 3).reverse().map((p) => imgEl(api.raw(p.path)))), h('div.body', {}, h('div.t', { text: f }), h('div.s.muted', { text: t('{n} photos', { n: list.length }) }))))));
       }
     };
     (async () => {

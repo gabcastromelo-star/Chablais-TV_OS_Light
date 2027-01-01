@@ -5,6 +5,7 @@ import mimetypes
 import os
 import time
 from pathlib import Path
+from .langues import N_
 
 try:
     import mutagen  # type: ignore
@@ -122,7 +123,7 @@ class Media:
         artist, title = ("", stem)
         if " - " in stem:
             artist, title = stem.split(" - ", 1)
-        res = {"title": title, "artist": artist or "Artiste inconnu", "album": path.parent.name,
+        res = {"title": title, "artist": artist or N_("Artiste inconnu"), "album": path.parent.name,
                "duration": None, "track": None, "has_cover": False}
         if mutagen:
             try:

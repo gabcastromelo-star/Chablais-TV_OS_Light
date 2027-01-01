@@ -86,6 +86,28 @@ build/
 docs/                     GUIDE, INSTALL, DESIGN, API
 ```
 
+## Langues
+
+Le français est la langue des sources : **la clé d'une traduction est le texte français**, avec des repères
+nommés (`t('{n} titres', { n })`). Quand un même mot a deux sens, la clé porte un contexte, retiré à
+l'affichage en français : `t('taille::Petite')`.
+
+- `shell/langues/en.json` : anglais, livré avec le système ;
+- `langues/<code>.json` (`de`, `it`, `es`, `pt`, `nl`, `zh`) : téléchargées par les TV, **jamais livrées
+  dans l'image**. Une correction poussée sur `main` arrive sur les TV au rafraîchissement suivant (au plus
+  une semaine, ou après une mise à jour). En mode dev, elles sont lues dans le dépôt.
+- ordre de recherche : langue choisie, puis anglais, puis le français.
+
+Dans le code : `t('…')` (ou `tx` pour du HTML, toujours échappé) avec un texte **littéral** ; `N_('…')` pour
+marquer un texte rangé dans un tableau ou produit par le serveur, que l'interface traduit avec `tr()`. Les
+messages de `chablais-install` et `chablais-update` restent en français dans les scripts : ajoutez-les à
+`shell/js/core/messages.js`. Dates et nombres suivent `locale` (de `i18n.js`), jamais `'fr-FR'` en dur.
+
+Pour ajouter ou corriger un texte, modifiez les 7 fichiers puis lancez `python build/verifier-langues.py` :
+il signale les clés manquantes ou inutilisées et les repères différents (`--cles` liste les clés).
+Les traductions sont affichées comme du texte : n'y mettez pas de HTML, sauf les `<b>` et `<br>` déjà
+présents dans la clé.
+
 ## Ajouter une application
 
 1. Créez `shell/js/apps/monapp.js` :

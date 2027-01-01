@@ -6,6 +6,7 @@ import { os } from '../core/os.js';
 import { spinner, empty, button, tabs } from '../core/ui.js';
 import { playVideo } from '../core/player.js';
 import { focus } from '../core/nav.js';
+import { t } from '../core/i18n.js';
 
 const HUES = [['#4fd08a', '#1d9152'], ['#ffb070', '#ec6b1c'], ['#7fd6c2', '#2a9d8f'], ['#f6c26b', '#e0892b'], ['#9ad46a', '#4f9b2f']];
 
@@ -33,28 +34,28 @@ function card(item, i) {
 }
 
 os.register({
-  id: 'videos', parent: 'media', name: 'Vidéos', icon: 'film', order: 2,
+  id: 'videos', parent: 'media', name: t('Vidéos'), icon: 'film', order: 2,
   tile: 'linear-gradient(140deg,#7fd6c2 0%,#2fb3a0 50%,#1d8a7a 100%)', shadow: 'rgba(30,140,120,.3)',
   create(ctx) {
     let mode = 'recent';
     let items = [];
     const content = h('div');
     ctx.body.append(content);
-    ctx.slot.append(tabs([{ id: 'recent', label: 'Récentes', icon: 'clock' }, { id: 'folders', label: 'Dossiers', icon: 'folder' }], mode, (m) => { ctx.reset(); mode = m; render(); }),
+    ctx.slot.append(tabs([{ id: 'recent', label: t('Récentes'), icon: 'clock' }, { id: 'folders', label: t('Dossiers'), icon: 'folder' }], mode, (m) => { ctx.reset(); mode = m; render(); }),
       button('', { ico: 'refresh', onClick: () => load() }));
     const render = () => {
       if (!items.length) {
-        content.replaceChildren(empty('film', 'Aucune vidéo', 'Copiez vos films dans le dossier « Vidéos » ou branchez une clé USB : ils apparaîtront ici automatiquement.',
-          button('Ouvrir Fichiers', { ico: 'folder', cls: 'primary', onClick: () => os.launch('files') })));
+        content.replaceChildren(empty('film', t('Aucune vidéo'), t('Copiez vos films dans le dossier « Vidéos » ou branchez une clé USB : ils apparaîtront ici automatiquement.'),
+          button(t('Ouvrir Fichiers'), { ico: 'folder', cls: 'primary', onClick: () => os.launch('files') })));
         return;
       }
       if (mode === 'recent') content.replaceChildren(h('div.grid.c4', {}, items.map(card)));
       else {
         const groups = {};
         items.forEach((it) => (groups[it.folder] ||= []).push(it));
-        content.replaceChildren(...Object.entries(groups).map(([f, list]) => h('div', {}, h('div.section', {}, f, h('small', { text: `${list.length} vidéo${list.length > 1 ? 's' : ''}` })), h('div.hscroll', { 'data-group': '', style: { margin: '0 -4rem', padding: '1rem 4rem 2rem' } }, list.map(card)))));
+        content.replaceChildren(...Object.entries(groups).map(([f, list]) => h('div', {}, h('div.section', {}, f, h('small', { text: list.length > 1 ? t('{n} vidéos', { n: list.length }) : t('{n} vidéo', { n: list.length }) })), h('div.hscroll', { 'data-group': '', style: { margin: '0 -4rem', padding: '1rem 4rem 2rem' } }, list.map(card)))));
       }
-      ctx.setSub(`${items.length} vidéo${items.length > 1 ? 's' : ''}`);
+      ctx.setSub(items.length > 1 ? t('{n} vidéos', { n: items.length }) : t('{n} vidéo', { n: items.length }));
     };
     const load = async () => {
       content.replaceChildren(spinner());
